@@ -148,18 +148,23 @@ func (m Model) dupPress(i int) (Model, tea.Cmd) {
 		return m, nil
 	}
 	items := f.rest
+	var pin tea.Cmd
 	switch i {
 	case dupAgain:
 		again := f.dupItem
 		again.p.Force = true
 		items = append([]addItem{again}, items...)
 	case dupShow:
+		f.chosen = true
 		if id := f.dup.ID; slices.ContainsFunc(m.jobs, func(j *store.Job) bool { return j.ID == id }) {
-			m.selWant, f.chosen = id, true
+			m.selWant = id
+		} else { // past the loaded rows: show it alone
+			pin = m.pinCmd(id, f.dup.Num)
 		}
 	}
 	f.dup, f.dupItem, f.rest, f.msg = nil, addItem{}, nil, ""
-	return m.submit(items)
+	m, cmd := m.submit(items)
+	return m, tea.Batch(pin, cmd)
 }
 
 // addNote says what a batch did, for a toast.

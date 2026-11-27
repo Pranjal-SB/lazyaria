@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -10,6 +12,7 @@ import (
 	"github.com/charmbracelet/colorprofile"
 
 	"github.com/Pranjal-SB/lazyaria/internal/daemon"
+	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 )
 
@@ -139,4 +142,71 @@ func TestFilterGolden(t *testing.T) {
 	tc := goldenCase{name: "filter_120x32_ansi", w: 120, h: 32, d: sampleDaemon(), profile: colorprofile.ANSI,
 		keys: []tea.Msg{key("/"), key("u"), key("b"), key("u")}, wait: `Results for "ubu"`}
 	t.Run(tc.name, func(t *testing.T) { runGolden(t, tc) })
+}
+
+// idsDaemon finds any job by id, loaded or not, as the daemon does.
+type idsDaemon struct {
+	*fakeDaemon
+	byID map[string]*store.Job
+}
+
+func (d idsDaemon) List(ctx context.Context, history bool, limit int, ids ...string) (ipc.SnapshotResult, error) {
+	if len(ids) == 0 {
+		return d.fakeDaemon.List(ctx, history, limit)
+	}
+	d.record(fmt.Sprintf("list %d %s", limit, strings.Join(ids, " ")))
+	var s ipc.SnapshotResult
+	for _, id := range ids {
+		if j := d.byID[id]; j != nil {
+			c := *j
+			s.Jobs = append(s.Jobs, &c)
+		}
+	}
+	return s, nil
+}
+
+// oldDupDaemon knows every link as #9 old.pdf, a job past the loaded rows.
+func oldDupDaemon(byID map[string]*store.Job) idsDaemon {
+	d := sampleDaemon()
+	d.add = func(context.Context, daemon.AddParams) (*store.Job, error) {
+		return nil, &daemon.DuplicateError{Existing: &store.Job{ID: "old.pdf", Num: 9, Name: "old.pdf", State: store.Done}}
+	}
+	return idsDaemon{d, byID}
+}
+
+// pressShowIt adds a link the daemon already has and answers "Show it".
+func pressShowIt(t *testing.T, d Daemon) tui {
+	t.Helper()
+	u := startTUI(t, options(t, d), 120, 32)
+	u.waitFor(t, textEngine)
+	u.Send(tea.PasteMsg{Content: "https://example.com/files/old.pdf"})
+	u.waitFor(t, titleAdd)
+	u.Send(key("enter"))
+	u.waitFor(t, "Already in the list")
+	u.Send(tea.KeyPressMsg{Code: tea.KeyRight})
+	u.Send(key("enter"))
+	return u
+}
+
+func TestShowItVanishedPinsJob(t *testing.T) {
+	d := oldDupDaemon(map[string]*store.Job{"old.pdf": job(9, "old.pdf", store.Done, daemon.ActRemove)})
+	u := pressShowIt(t, d)
+	u.waitFor(t, "#9 old.pdf")
+	u.Send(key("x")) // job keys act on the pinned job
+	u.waitFor(t, titleRemove)
+	u.Send(key("esc"))
+	u.Send(key("esc"))
+	u.waitFor(t, tabDownloading+" 3")
+	m := u.quit(t)
+	if m.add.open || m.filter.on || !slices.Contains(d.called(), "list 1 old.pdf") {
+		t.Fatalf("form open %v, filter %v, calls %q", m.add.open, m.filter.on, d.called())
+	}
+}
+
+func TestShowItGoneEntirely(t *testing.T) {
+	u := pressShowIt(t, oldDupDaemon(nil))
+	u.waitFor(t, "#9 is no longer in the list")
+	if m := u.quit(t); m.filter.on {
+		t.Fatal("a gone job opened the pinned view")
+	}
 }

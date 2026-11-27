@@ -82,7 +82,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m, cmd := m.update(msg)
 	m.syncSel()
 	switch msg.(type) {
-	case tea.KeyPressMsg, tea.MouseMsg:
+	case tea.KeyPressMsg, tea.MouseMsg, pinMsg: // a pin answers the person's "Show it"
 	default:
 		if after := m.selectedID(); before != "" && after != before {
 			m.selMoved = m.now()
@@ -166,6 +166,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		}
 	case searchMsg:
 		return m.gotSearch(msg)
+	case pinMsg:
+		return m.gotPin(msg)
 	case snapshotMsg:
 		// re-fetches can overlap: an older snapshot must not replace a newer one
 		if msg.gen == m.gen && msg.err == nil && msg.snap.Seq >= m.seq {

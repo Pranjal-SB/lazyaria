@@ -9,4 +9,7 @@ const (
 	emptyFilterKey   = "esc"
 	fmtEmptyFilter   = "Press %s to go back to the tabs."
 	textFilterPrompt = "/"
+	fmtPinnedHead    = "#%d %s"
+	fmtPinnedBack    = "Press %s to go back to the list."
+	fmtGone          = "#%d is no longer in the list"
 )
