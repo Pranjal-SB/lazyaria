@@ -42,7 +42,10 @@ type Options struct {
 	// Dial connects and says hello. The TUI reconnects by itself, so the
 	// client must not redial (ipc.Client.Redial unset).
 	Dial     func(ctx context.Context) (Daemon, error)
-	Settings *config.Settings    // effective values, daemon overrides applied
+	Settings *config.Settings // effective values, daemon overrides applied
+	// Reload re-reads the settings when the daemon says they changed; nil
+	// turns live reload off.
+	Reload   func(ctx context.Context, d Daemon) (*config.Settings, error)
 	CrashDir string              // crash-<time>.log goes here
 	Prog     string              // the name the binary was invoked as, for hints
 	Now      func() time.Time    // nil: time.Now; tests fix it for relative times

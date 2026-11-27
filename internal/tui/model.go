@@ -101,7 +101,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.added(msg)
 	case tea.EnvMsg:
 		if msg.Getenv("TERM") == "dumb" {
-			m.theme, m.dumb = NewTheme("ascii"), true
+			m.dumb = true
+			m.theme = m.newTheme()
 		}
 	case connectedMsg:
 		if msg.gen != m.gen {
@@ -147,6 +148,9 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			m.status.EngineState = p
 		}
 		cmds := []tea.Cmd{m.waitEvent()}
+		if msg.ev.Type == daemon.EvConfigChanged {
+			cmds = append(cmds, m.reload())
+		}
 		if !m.pending {
 			m.pending = true
 			gen := m.gen
@@ -173,6 +177,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			m.addSpeed(msg.f.Summary.Down)
 		}
 		return m, m.waitFrame()
+	case settingsMsg:
+		return m.applySettings(msg)
 	case detailsMsg:
 		m.gotDetails(msg)
 	case doneMsg:

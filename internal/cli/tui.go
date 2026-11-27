@@ -33,9 +33,8 @@ func TUI(ctx context.Context, args []string, out, errOut io.Writer) int {
 		c.Redial = nil // the TUI reconnects, re-subscribes and re-fetches itself
 		return c, nil
 	}
-	// shortcut: live ui.* changes need a restart, upgrade when the settings screen lands
 	if c, err := dial(ctx); err == nil {
-		applyOverrides(ctx, c, s)
+		applyOverrides(ctx, c, s) // a daemon that cannot list them leaves the local ones
 		c.Close()
 	}
 	note, err := tui.Run(ctx, tui.Options{
@@ -47,6 +46,7 @@ func TUI(ctx context.Context, args []string, out, errOut io.Writer) int {
 			return c, nil
 		},
 		Settings: s,
+		Reload:   reloader(os.Environ()),
 		CrashDir: p.StateDir,
 		Prog:     Prog,
 	})
@@ -59,16 +59,34 @@ func TUI(ctx context.Context, args []string, out, errOut io.Writer) int {
 	return exitOK
 }
 
+// reloader re-reads the settings the way the TUI started with them: the
+// config file and the environment, then the daemon's overrides.
+func reloader(env []string) func(context.Context, tui.Daemon) (*config.Settings, error) {
+	return func(ctx context.Context, d tui.Daemon) (*config.Settings, error) {
+		s, _, err := resolveLocal(env, nil)
+		if err != nil {
+			return nil, err
+		}
+		if err := applyOverrides(ctx, d, s); err != nil {
+			return nil, err
+		}
+		return s, nil
+	}
+}
+
 // applyOverrides puts the settings changed in the daemon (config set) on
-// top of the local ones. A daemon that cannot list them leaves s as it is.
-func applyOverrides(ctx context.Context, c *ipc.Client, s *config.Settings) {
+// top of the local ones.
+func applyOverrides(ctx context.Context, c interface {
+	ConfigList(context.Context) ([]ipc.ConfigEntry, error)
+}, s *config.Settings) error {
 	es, err := c.ConfigList(ctx)
 	if err != nil {
-		return
+		return err
 	}
 	for _, e := range es {
 		if e.Source == "override" {
-			config.Set(s, e.Key, fmtValue(e.Value))
+			config.Set(s, e.Key, e.Text()) // one this build does not know stays out
 		}
 	}
+	return nil
 }
