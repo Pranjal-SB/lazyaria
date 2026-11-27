@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/Pranjal-SB/lazyaria/internal/daemon"
+	"github.com/Pranjal-SB/lazyaria/internal/store"
 	"github.com/Pranjal-SB/lazyaria/internal/textutil"
 )
 
@@ -36,6 +37,12 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 	l := m.layout()
 	if slices.Contains(selectionKeys, a) {
 		m.selMoved = time.Time{} // the person moved; what they see is what they get
+	}
+	if slices.Contains(jobActions, a) {
+		if m.selJustMoved() {
+			return m, nil
+		}
+		return m.jobAction(a, m.selected())
 	}
 	switch a {
 	case actQuit:
@@ -68,15 +75,10 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 		m.detTop = min(m.detTop+1, m.detailsMaxTop())
 	case actDetUp:
 		m.detTop = max(m.detTop-1, 0)
-	case actToggle:
-		if m.selJustMoved() {
-			return m, nil
-		}
-		return m, m.toggle()
-	case actRemove:
-		if j := m.selected(); j != nil && slices.Contains(j.Actions, daemon.ActRemove) && !m.selJustMoved() {
-			m.remove = newRemoveModal(m.theme, j.ID, j.Name)
-		}
+	case actPauseAll:
+		return m, m.pauseAll()
+	case actResumeAll:
+		return m, m.resumeAll()
 	case actUndo:
 		return m.undo()
 	case actHelp:
@@ -86,6 +88,30 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 	}
 	return m, nil
 }
+
+// Actions on one job.
+var jobActions = []string{actToggle, actRemove, actStopSeeding}
+
+// jobAction runs an action on j: the selected job for a key.
+func (m Model) jobAction(a string, j *store.Job) (Model, tea.Cmd) {
+	if j == nil {
+		return m, nil
+	}
+	switch a {
+	case actToggle:
+		return m, m.toggle(j)
+	case actRemove:
+		if allows(j, daemon.ActRemove) {
+			m.remove = newRemoveModal(m.theme, j.ID, j.Name)
+		}
+	case actStopSeeding:
+		return m, m.stopSeeding(j)
+	}
+	return m, nil
+}
+
+// allows says whether the daemon lists action a for j.
+func allows(j *store.Job, a string) bool { return j != nil && slices.Contains(j.Actions, a) }
 
 // openAdd opens the add form with links filled in, saving to the daemon's
 // folder, which it only knows once connected.
@@ -116,17 +142,16 @@ func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
 	return m.openAdd(links)
 }
 
-// toggle pauses or resumes the selected job, whichever the daemon allows.
-func (m Model) toggle() tea.Cmd {
-	j := m.selected()
-	if j == nil || m.d == nil {
+// toggle pauses or resumes j, whichever the daemon allows.
+func (m Model) toggle(j *store.Job) tea.Cmd {
+	if m.d == nil {
 		return nil
 	}
 	ids := []string{j.ID}
 	switch {
-	case slices.Contains(j.Actions, daemon.ActPause):
+	case allows(j, daemon.ActPause):
 		return m.act(daemon.ActPause, ids, func(ctx context.Context, d Daemon) error { return d.Pause(ctx, ids...) })
-	case slices.Contains(j.Actions, daemon.ActResume):
+	case allows(j, daemon.ActResume):
 		return m.act(daemon.ActResume, ids, func(ctx context.Context, d Daemon) error { return d.Resume(ctx, ids...) })
 	}
 	return nil
@@ -168,6 +193,8 @@ func (m Model) done(msg doneMsg) (Model, tea.Cmd) {
 	switch {
 	case msg.err != nil:
 		return m, m.showToast(toast{text: msg.err.Error(), bad: true})
+	case msg.ok != "":
+		return m, m.showToast(toast{text: msg.ok})
 	case msg.act == daemon.ActRemove:
 		return m, m.showToast(toast{text: fmt.Sprintf(fmtRemoved, msg.name), undo: msg.undo, name: msg.name})
 	case msg.act == actUndo:
