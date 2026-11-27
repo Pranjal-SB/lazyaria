@@ -204,5 +204,8 @@ func (m Model) listTitle() string {
 	if m.filter.filtering() {
 		return fmt.Sprintf(fmtResults, m.filter.query, len(m.filter.results))
 	}
+	if m.loadingMore && m.tab == tabFinishedIx {
+		return fmt.Sprintf(fmtLoadingTitle, tabs[m.tab].name, textLoadingMore)
+	}
 	return tabs[m.tab].name
 }

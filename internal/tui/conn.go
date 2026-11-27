@@ -45,9 +45,10 @@ type (
 		f   daemon.Frame
 	}
 	snapshotMsg struct {
-		gen  int
-		snap ipc.SnapshotResult
-		err  error
+		gen   int
+		snap  ipc.SnapshotResult
+		limit int // the limit it was asked with
+		err   error
 	}
 	doneMsg struct {
 		act  string
@@ -61,7 +62,7 @@ type (
 // connect dials, subscribes, then takes the snapshot and the status, in
 // that order, so no change between them is missed.
 func (m Model) connect() tea.Cmd {
-	gen, o := m.gen, m.o
+	gen, o, limit := m.gen, m.o, m.limit()
 	return m.cmd(func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), connectTimeout)
 		defer cancel()
@@ -72,7 +73,7 @@ func (m Model) connect() tea.Cmd {
 		msg := connectedMsg{gen: gen, d: d}
 		msg.ev, msg.fr, err = d.Subscribe(ctx, true)
 		if err == nil {
-			msg.snap, err = d.List(ctx, true, o.Settings.History.ListLimit)
+			msg.snap, err = d.List(ctx, true, limit)
 		}
 		if err == nil {
 			msg.status, err = d.Status(ctx)
@@ -108,12 +109,12 @@ func (m Model) waitFrame() tea.Cmd {
 }
 
 func (m Model) refetch() tea.Cmd {
-	gen, d, limit := m.gen, m.d, m.o.Settings.History.ListLimit
+	gen, d, limit := m.gen, m.d, m.limit()
 	return m.cmd(func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
 		defer cancel()
 		snap, err := d.List(ctx, true, limit)
-		return snapshotMsg{gen, snap, err}
+		return snapshotMsg{gen, snap, limit, err}
 	})
 }
 

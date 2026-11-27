@@ -30,6 +30,9 @@ type Model struct {
 	backoff  time.Duration
 	pending  bool // a debounced re-fetch is scheduled
 
+	histLimit   int  // the snapshot limit once paging grew it; 0 before
+	loadingMore bool // a larger snapshot is on its way
+
 	jobs    []*store.Job
 	seq     uint64 // the applied snapshot's bus sequence
 	summary daemon.Summary
@@ -88,7 +91,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.selMoved = m.now()
 		}
 	}
-	return m, tea.Batch(cmd, m.watchDetails(msg))
+	return m, tea.Batch(cmd, m.watchDetails(msg), m.loadMore())
 }
 
 func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
@@ -126,7 +129,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			cmds = append(cmds, m.closeCmd(m.d))
 		}
 		m.gen++
-		m.d, m.ev, m.fr, m.pending = nil, nil, nil, false
+		m.d, m.ev, m.fr, m.pending, m.loadingMore = nil, nil, nil, false, false
 		m.failures++
 		if msg.err != nil {
 			m.lastErr = msg.err
@@ -169,8 +172,13 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 	case pinMsg:
 		return m.gotPin(msg)
 	case snapshotMsg:
-		// re-fetches can overlap: an older snapshot must not replace a newer one
-		if msg.gen == m.gen && msg.err == nil && msg.snap.Seq >= m.seq {
+		// Re-fetches can overlap: an older snapshot must not replace a
+		// newer one, nor one asked with a smaller limit the loaded pages.
+		if msg.gen != m.gen || msg.limit < m.limit() {
+			return m, nil
+		}
+		m.loadingMore = false
+		if msg.err == nil && msg.snap.Seq >= m.seq {
 			m.setSnapshot(msg.snap)
 		}
 	case frameMsg:
