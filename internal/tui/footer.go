@@ -20,6 +20,12 @@ type area struct {
 	x, w int
 }
 
+// maxHints is how many keys the footer shows; ? lists the rest.
+const maxHints = 6
+
+// hintPriority is which keys stay when there are more than maxHints.
+var hintPriority = []string{actAdd, actToggle, actRefresh, actRemove, actHelp, actDetails, actQuit}
+
 // hints are the keys for the selected job, built from what the daemon
 // says it allows, plus the ones that always work.
 func (m Model) hints() []hint {
@@ -31,6 +37,9 @@ func (m Model) hints() []hint {
 		case slices.Contains(j.Actions, daemon.ActResume):
 			hs = append(hs, hint{keyFor(actToggle), hintResume, actToggle})
 		}
+		if slices.Contains(j.Actions, daemon.ActRefresh) {
+			hs = append(hs, hint{keyFor(actRefresh), hintRefresh, actRefresh})
+		}
 		if slices.Contains(j.Actions, daemon.ActRemove) {
 			hs = append(hs, hint{keyFor(actRemove), hintRemove, actRemove})
 		}
@@ -38,7 +47,18 @@ func (m Model) hints() []hint {
 			hs = append(hs, hint{keyFor(actDetails), hintDetails, actDetails})
 		}
 	}
-	return append(hs, hint{keyFor(actHelp), hintHelp, actHelp}, hint{keyFor(actQuit), hintQuit, actQuit})
+	hs = append(hs, hint{keyFor(actHelp), hintHelp, actHelp}, hint{keyFor(actQuit), hintQuit, actQuit})
+	rank := func(i int) int { return slices.Index(hintPriority, hs[i].action) }
+	for len(hs) > maxHints { // drop the least important, keeping the order
+		worst := 0
+		for i := range hs {
+			if rank(i) > rank(worst) {
+				worst = i
+			}
+		}
+		hs = slices.Delete(hs, worst, worst+1)
+	}
+	return hs
 }
 
 // hintView is a key in bold and its label muted, or bold under the pointer.

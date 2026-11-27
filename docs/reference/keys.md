@@ -35,6 +35,7 @@ in a dialog are listed in [The terminal interface](../guides/terminal-interface.
 | `P` | pause every download |
 | `R` | resume every download, or restart aria2 when it failed |
 | `S` | stop seeding the selected torrent |
+| `r` | give a failed download a new link |
 | `u` | undo a remove while its note shows |
 | `?` | show or hide these keys |
 | `q` `ctrl+c` | quit; downloads keep going |

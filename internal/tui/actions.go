@@ -22,6 +22,8 @@ func (m Model) key(k tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m.removeKey(k)
 	case m.add.open:
 		return m.formKey(k)
+	case m.prompt.open():
+		return m.promptKey(k)
 	case m.help:
 		if a == actHelp || a == actQuit || k.String() == "esc" {
 			m.help = false
@@ -90,7 +92,7 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 }
 
 // Actions on one job.
-var jobActions = []string{actToggle, actRemove, actStopSeeding}
+var jobActions = []string{actToggle, actRemove, actStopSeeding, actRefresh}
 
 // jobAction runs an action on j: the selected job for a key.
 func (m Model) jobAction(a string, j *store.Job) (Model, tea.Cmd) {
@@ -106,6 +108,8 @@ func (m Model) jobAction(a string, j *store.Job) (Model, tea.Cmd) {
 		}
 	case actStopSeeding:
 		return m, m.stopSeeding(j)
+	case actRefresh:
+		return m.openRefresh(j), nil
 	}
 	return m, nil
 }
@@ -132,6 +136,10 @@ func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
 	switch {
 	case m.add.open:
 		return m.formInput(msg)
+	case m.prompt.open():
+		var cmd tea.Cmd
+		m.prompt, cmd = m.prompt.Update(msg)
+		return m, cmd
 	case m.remove.open() || m.help || !m.o.Settings.UI.PasteDetection:
 		return m, nil
 	}

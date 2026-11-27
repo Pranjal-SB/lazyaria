@@ -1,19 +1,18 @@
  [1mlazyaria[m   [34m↓[m 12.1 MiB/s [34m  ▁▂▂▃▅▆▅▄▆█[m   [90m↑ 512.0 KiB/s[m                          [90mabout 4 min to finish all[m     [32m●[m aria2 ok
-
-  [1mDownloading 3[m   Waiti[34m╭─[m [34;1mKeys[m [34m────────────────────────────────────────────────────────────────╮[m
-  [34m━━━━━━━━━━━━━[90m────────[34m│[m [1mj down       [m  move down                                              [34m│[90m──────────────────────[m
-[34m╭─[m [34;1mDownloading[m [34m────────│[m [1mk up         [m  move up                                                [34m│[90m───────────────────────╮[m
-[34m│▌[m [34m↓[m [90m#16[m [1mubuntu-26.04-d[34;22m│[m [1mg home       [m  go to the first download                               [34m│[39;1mesktop-amd64.iso[m       [90m│[m
-[34m│▌[m  [34m██████████████████▎│[m [1mG end        [m  go to the last download                                [34m│ading[m · 76%            [90m│[m
-[34m│[m                      [34m│[m [1mpgup ctrl+u  [m  move a page up                                         [34m│[m                       [90m│[m
-[34m│[m  [34m↓[m [90m#15[m conference-tal[34m│[m [1mpgdown ctrl+d[m  move a page down                                       [34m│[min left                [90m│[m
-[34m│[m   [34m███████▎[90m░░░░░░░░░░░[34m│[m [1m1            [m  show what is downloading                               [34m│[m                       [90m│[m
-[34m│[m                      [34m│[m [1m2            [m  show what is waiting                                   [34m│[m                       [90m│[m
-[34m│[m  [34m↓[m [90m#14[m a-file-whose-n[34m│[m [1m3            [m  show finished downloads                                [34m│[m]8;;file:///home/me/Downloadsoads]8;;                   [90m│[m
-[34m│[m   [34mstarting[m           [34m│[m [1m4            [m  show problems, when there are any                      [34m│[m                       [90m│[m
-[34m│[m                      [34m│[m [1m] tab        [m  next tab                                               [34m│[90mm[m                      [90m│[m
-[34m│[m                      [34m│[m [1m[ shift+tab  [m  previous tab                                           [34m│[me.com/file…p-amd64.iso [90m│[m
-[34m│[m                      [34m│[m [1menter        [m  open or close details on a narrow terminal             [34m│[m                       [90m│[m
+                       [34m╭─[m [34;1mKeys[m [34m────────────────────────────────────────────────────────────────╮[m
+  [1mDownloading 3[m   Waiti[34m│[m [1mj down       [m  move down                                              [34m│[m
+  [34m━━━━━━━━━━━━━[90m────────[34m│[m [1mk up         [m  move up                                                [34m│[90m──────────────────────[m
+[34m╭─[m [34;1mDownloading[m [34m────────│[m [1mg home       [m  go to the first download                               [34m│[90m───────────────────────╮[m
+[34m│▌[m [34m↓[m [90m#16[m [1mubuntu-26.04-d[34;22m│[m [1mG end        [m  go to the last download                                [34m│[39;1mesktop-amd64.iso[m       [90m│[m
+[34m│▌[m  [34m██████████████████▎│[m [1mpgup ctrl+u  [m  move a page up                                         [34m│ading[m · 76%            [90m│[m
+[34m│[m                      [34m│[m [1mpgdown ctrl+d[m  move a page down                                       [34m│[m                       [90m│[m
+[34m│[m  [34m↓[m [90m#15[m conference-tal[34m│[m [1m1            [m  show what is downloading                               [34m│[min left                [90m│[m
+[34m│[m   [34m███████▎[90m░░░░░░░░░░░[34m│[m [1m2            [m  show what is waiting                                   [34m│[m                       [90m│[m
+[34m│[m                      [34m│[m [1m3            [m  show finished downloads                                [34m│[m                       [90m│[m
+[34m│[m  [34m↓[m [90m#14[m a-file-whose-n[34m│[m [1m4            [m  show problems, when there are any                      [34m│[m]8;;file:///home/me/Downloadsoads]8;;                   [90m│[m
+[34m│[m   [34mstarting[m           [34m│[m [1m] tab        [m  next tab                                               [34m│[m                       [90m│[m
+[34m│[m                      [34m│[m [1m[ shift+tab  [m  previous tab                                           [34m│[90mm[m                      [90m│[m
+[34m│[m                      [34m│[m [1menter        [m  open or close details on a narrow terminal             [34m│[me.com/file…p-amd64.iso [90m│[m
 [34m│[m                      [34m│[m [1mJ            [m  scroll details down                                    [34m│[m                       [90m│[m
 [34m│[m                      [34m│[m [1mK            [m  scroll details up                                      [34m│[m                       [90m│[m
 [34m│[m                      [34m│[m [1ma            [m  add a download                                         [34m│[m                       [90m│[m
@@ -22,6 +21,7 @@
 [34m│[m                      [34m│[m [1mP            [m  pause every download                                   [34m│[m                       [90m│[m
 [34m│[m                      [34m│[m [1mR            [m  resume every download, or restart aria2 when it failed [34m│[m                       [90m│[m
 [34m│[m                      [34m│[m [1mS            [m  stop seeding the selected torrent                      [34m│[m                       [90m│[m
+[34m│[m                      [34m│[m [1mr            [m  give a failed download a new link                      [34m│[m                       [90m│[m
 [34m│[m                      [34m│[m [1mu            [m  undo a remove while its note shows                     [34m│[m                       [90m│[m
 [34m│[m                      [34m│[m [1m?            [m  show or hide these keys                                [34m│[m                       [90m│[m
 [34m│[m                      [34m│[m [1mq ctrl+c     [m  quit; downloads keep going                             [34m│[m                       [90m│[m
@@ -29,4 +29,4 @@
 [34m│[m                      [34m│[m [90mHold Shift to select text in your terminal.[m                           [34m│[m                       [90m│[m
 [34m│[m                      [34m╰───────────────────────────────────────────────────────────────────────╯[m                       [90m│[m
 [34m╰──────────────────────────────────────────────────────────────────────────────╯[90m╰──────────────────────────────────────╯[m
- [31m✗ [m1 failed, press 4 to see                                            [1ma[m [90madd[m   [1mspace[m [90mpause[m   [1mx[m [90mremove[m   [1m?[m [90mkeys[m   [1mq[m [90mquit[m
+ [31m✗ [m1 failed, press 4 to see                                [1ma[m [90madd[m   [1mspace[m [90mpause[m   [1mr[m [90mrefresh[m   [1mx[m [90mremove[m   [1m?[m [90mkeys[m   [1mq[m [90mquit[m

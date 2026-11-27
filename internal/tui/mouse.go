@@ -43,7 +43,7 @@ func (m Model) mouse(msg tea.MouseMsg) (Model, tea.Cmd) {
 			delta = -1
 		}
 		switch {
-		case m.remove.open() || m.help || m.add.open:
+		case m.remove.open() || m.help || m.add.open || m.prompt.open():
 		case kind == "pane" && id == "details":
 			m.detTop = min(max(m.detTop+delta, 0), m.detailsMaxTop())
 		case kind == "row" || kind == "pane" && id == "list":
@@ -53,11 +53,14 @@ func (m Model) mouse(msg tea.MouseMsg) (Model, tea.Cmd) {
 		if ms.Button != tea.MouseLeft {
 			return m, nil
 		}
-		wasOpen := m.remove.open()
+		wasOpen, promptWasOpen := m.remove.open(), m.prompt.open()
 		m.arm(ms.X, ms.Y)
 		m, cmd := m.click(kind, id)
 		if m.remove.open() && !wasOpen {
 			m.remove.armed, m.remove.openAt = false, [2]int{ms.X, ms.Y}
+		}
+		if m.prompt.open() && !promptWasOpen {
+			m.prompt.armed, m.prompt.openAt = false, [2]int{ms.X, ms.Y}
 		}
 		return m, cmd
 	}
@@ -82,6 +85,13 @@ func (m Model) click(kind, id string) (Model, tea.Cmd) {
 		case id != "" && m.remove.armed:
 			return m.press(id)
 		}
+	case m.prompt.open():
+		switch {
+		case kind != "modal":
+			m.prompt = prompt{}
+		case id != "":
+			return m.promptClick(id)
+		}
 	case kind == "row":
 		if i := slices.IndexFunc(m.rows(), func(j *store.Job) bool { return j.ID == id }); i >= 0 {
 			m.sel[m.tab], m.selIx[m.tab], m.selMoved = id, i, time.Time{}
@@ -105,10 +115,13 @@ func (m Model) detailsMaxTop() int {
 	return max(strings.Count(m.detailsText(l), "\n")+1-(l.details.h-2), 0)
 }
 
-// arm lets the remove dialog's buttons take clicks once the pointer is
-// on another cell than the click that opened it.
+// arm lets a dialog's buttons take clicks once the pointer is on another
+// cell than the click that opened it.
 func (m *Model) arm(x, y int) {
 	if m.remove.open() && [2]int{x, y} != m.remove.openAt {
 		m.remove.armed = true
+	}
+	if m.prompt.open() && [2]int{x, y} != m.prompt.openAt {
+		m.prompt.armed = true
 	}
 }
