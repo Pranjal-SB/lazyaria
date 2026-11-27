@@ -25,6 +25,7 @@ const (
 	actDetDown  = "details_down"
 	actDetUp    = "details_up"
 	actQuit     = "quit"
+	actFilter   = "filter"
 )
 
 // keyDef binds keys to an action. The table is the one place keys live:
@@ -53,6 +54,7 @@ var keyTable = []keyDef{
 	{actDetDown, []string{"J"}, helpDetDown},
 	{actDetUp, []string{"K"}, helpDetUp},
 	{actAdd, []string{"a"}, helpAdd},
+	{actFilter, []string{"/"}, helpFilter},
 	{actToggle, []string{"space"}, helpToggle},
 	{actRemove, []string{"x", "delete"}, helpRemove},
 	{actUndo, []string{"u"}, helpUndo},

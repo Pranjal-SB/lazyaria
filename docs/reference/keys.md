@@ -30,6 +30,7 @@ in a dialog are listed in [The terminal interface](../guides/terminal-interface.
 | `J` | scroll details down |
 | `K` | scroll details up |
 | `a` | add a download |
+| `/` | filter downloads by name or link |
 | `space` | pause or resume |
 | `x` `delete` | remove from the list |
 | `u` | undo a remove while its note shows |

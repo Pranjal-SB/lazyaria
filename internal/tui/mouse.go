@@ -84,7 +84,7 @@ func (m Model) click(kind, id string) (Model, tea.Cmd) {
 		}
 	case kind == "row":
 		if i := slices.IndexFunc(m.rows(), func(j *store.Job) bool { return j.ID == id }); i >= 0 {
-			m.sel[m.tab], m.selIx[m.tab], m.selMoved = id, i, time.Time{}
+			m.sel[m.slot()], m.selIx[m.slot()], m.selMoved = id, i, time.Time{}
 		}
 	case kind == "tab":
 		if i, err := strconv.Atoi(id); err == nil && i < m.tabsShown() {

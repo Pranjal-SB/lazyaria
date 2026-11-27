@@ -38,12 +38,12 @@ type Model struct {
 
 	w, h        int
 	tab         int
-	sel         [len(tabs)]string // the selected job's id, per tab
-	selIx       [len(tabs)]int    // its row, kept when the job leaves the tab
-	top         [len(tabs)]int    // the first row shown, per tab
-	showDetails bool              // narrow layouts: the pane under the list is open
-	hover       string            // the layer under the pointer
-	toast       toast             // the note in the footer
+	sel         [len(tabs) + 1]string // the selected job's id, per tab, then for the filter's results
+	selIx       [len(tabs) + 1]int    // its row, kept when the job leaves the tab
+	top         [len(tabs) + 1]int    // the first row shown, per tab and for results
+	showDetails bool                  // narrow layouts: the pane under the list is open
+	hover       string                // the layer under the pointer
+	toast       toast                 // the note in the footer
 	toastSeq    int
 	remove      removeModal // the remove dialog, when open
 	add         addForm     // the add form, when open
@@ -53,6 +53,7 @@ type Model struct {
 	help        bool        // the key help is open
 	detTop      int         // the first details line shown
 	dumb        bool        // TERM=dumb: ASCII glyphs, no links
+	filter      filter      // the search that / opens
 
 	det     daemon.Details // the last details reply
 	detID   string         // the job the pane shows; "" while it is hidden
@@ -158,7 +159,13 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			return m, nil
 		}
 		m.pending = false
-		return m, m.refetch()
+		return m, tea.Batch(m.refetch(), m.searchCmd())
+	case filterTickMsg:
+		if msg.gen == m.filter.gen {
+			return m, m.searchCmd()
+		}
+	case searchMsg:
+		return m.gotSearch(msg)
 	case snapshotMsg:
 		// re-fetches can overlap: an older snapshot must not replace a newer one
 		if msg.gen == m.gen && msg.err == nil && msg.snap.Seq >= m.seq {
@@ -197,10 +204,10 @@ func (m Model) cursor() int {
 	if len(rows) == 0 {
 		return -1
 	}
-	if i := slices.IndexFunc(rows, func(j *store.Job) bool { return j.ID == m.sel[m.tab] }); i >= 0 {
+	if i := slices.IndexFunc(rows, func(j *store.Job) bool { return j.ID == m.sel[m.slot()] }); i >= 0 {
 		return i
 	}
-	return min(m.selIx[m.tab], len(rows)-1)
+	return min(m.selIx[m.slot()], len(rows)-1)
 }
 
 func (m Model) selectedID() string {
@@ -222,7 +229,7 @@ func (m *Model) move(delta int) {
 	rows := m.rows()
 	if i := m.cursor(); i >= 0 {
 		i = min(max(i+delta, 0), len(rows)-1)
-		m.sel[m.tab], m.selIx[m.tab] = rows[i].ID, i
+		m.sel[m.slot()], m.selIx[m.slot()] = rows[i].ID, i
 	}
 }
 
@@ -230,6 +237,7 @@ func (m *Model) move(delta int) {
 func (m *Model) syncSel() {
 	if i := slices.IndexFunc(m.jobs, func(j *store.Job) bool { return j.ID == m.selWant }); i >= 0 {
 		if t := tabOf(m.jobs[i].State); t < m.tabsShown() {
+			m.closeFilter() // the job is shown in its tab
 			m.tab, m.sel[t] = t, m.selWant
 		}
 		m.selWant = ""
@@ -239,16 +247,16 @@ func (m *Model) syncSel() {
 	}
 	i := m.cursor()
 	if i < 0 {
-		m.top[m.tab] = 0
+		m.top[m.slot()] = 0
 		return
 	}
-	m.sel[m.tab], m.selIx[m.tab] = m.rows()[i].ID, i
+	m.sel[m.slot()], m.selIx[m.slot()] = m.rows()[i].ID, i
 	vis := m.layout().visibleRows()
-	top := min(m.top[m.tab], i)
+	top := min(m.top[m.slot()], i)
 	if i >= top+vis {
 		top = i - vis + 1
 	}
-	m.top[m.tab] = min(max(top, 0), max(len(m.rows())-vis, 0))
+	m.top[m.slot()] = min(max(top, 0), max(len(m.rows())-vis, 0))
 }
 
 // setSnapshot replaces the list; the daemon owns the order.
@@ -264,15 +272,21 @@ func (m *Model) addSpeed(v int64) {
 	}
 }
 
-// patch applies a progress frame to the rows it names.
+// patch applies a progress frame to the rows it names, in the tabs and
+// in the filter's results.
 func (m *Model) patch(f daemon.Frame) {
 	m.summary = f.Summary
-	for _, it := range f.Items {
-		i := slices.IndexFunc(m.jobs, func(j *store.Job) bool { return j.ID == it.ID })
+	patchJobs(m.jobs, f.Items)
+	patchJobs(m.filter.results, f.Items)
+}
+
+func patchJobs(jobs []*store.Job, items []daemon.ProgressItem) {
+	for _, it := range items {
+		i := slices.IndexFunc(jobs, func(j *store.Job) bool { return j.ID == it.ID })
 		if i < 0 {
 			continue
 		}
-		j := *m.jobs[i]
+		j := *jobs[i]
 		j.DoneBytes, j.SpeedDown, j.SpeedUp, j.ETASeconds = &it.Done, it.Down, it.Up, nil
 		if it.Total > 0 {
 			j.TotalBytes = &it.Total
@@ -281,7 +295,7 @@ func (m *Model) patch(f daemon.Frame) {
 			s := int64(*it.ETA / time.Second)
 			j.ETASeconds = &s
 		}
-		m.jobs[i] = &j
+		jobs[i] = &j
 	}
 }
 

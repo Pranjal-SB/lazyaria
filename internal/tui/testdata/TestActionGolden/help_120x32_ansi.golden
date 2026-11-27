@@ -18,6 +18,7 @@
 [34m│[m                            [34m│[m [1mJ            [m  scroll details down                        [34m│[m                             [90m│[m
 [34m│[m                            [34m│[m [1mK            [m  scroll details up                          [34m│[m                             [90m│[m
 [34m│[m                            [34m│[m [1ma            [m  add a download                             [34m│[m                             [90m│[m
+[34m│[m                            [34m│[m [1m/            [m  filter downloads by name or link           [34m│[m                             [90m│[m
 [34m│[m                            [34m│[m [1mspace        [m  pause or resume                            [34m│[m                             [90m│[m
 [34m│[m                            [34m│[m [1mx delete     [m  remove from the list                       [34m│[m                             [90m│[m
 [34m│[m                            [34m│[m [1mu            [m  undo a remove while its note shows         [34m│[m                             [90m│[m
@@ -26,7 +27,6 @@
 [34m│[m                            [34m│[m                                                           [34m│[m                             [90m│[m
 [34m│[m                            [34m│[m [90mHold Shift to select text in your terminal.[m               [34m│[m                             [90m│[m
 [34m│[m                            [34m╰───────────────────────────────────────────────────────────╯[m                             [90m│[m
-[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m╰──────────────────────────────────────────────────────────────────────────────╯[90m╰──────────────────────────────────────╯[m
  [31m✗ [m1 failed, press 4 to see                                            [1ma[m [90madd[m   [1mspace[m [90mpause[m   [1mx[m [90mremove[m   [1m?[m [90mkeys[m   [1mq[m [90mquit[m

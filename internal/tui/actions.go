@@ -26,6 +26,11 @@ func (m Model) key(k tea.KeyPressMsg) (Model, tea.Cmd) {
 			m.help = false
 		}
 		return m, nil
+	case m.filter.focused:
+		return m.filterKey(k)
+	case m.filter.on && k.String() == "esc":
+		m.closeFilter()
+		return m, nil
 	}
 	return m.run(a)
 }
@@ -36,6 +41,9 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 	l := m.layout()
 	if slices.Contains(selectionKeys, a) {
 		m.selMoved = time.Time{} // the person moved; what they see is what they get
+	}
+	if m.filter.on && slices.Contains(tabActions, a) {
+		m.closeFilter()
 	}
 	switch a {
 	case actQuit:
@@ -83,6 +91,8 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 		m.help = true
 	case actAdd:
 		return m.openAdd(nil)
+	case actFilter:
+		return m.openFilter()
 	}
 	return m, nil
 }
@@ -106,6 +116,8 @@ func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
 	switch {
 	case m.add.open:
 		return m.formInput(msg)
+	case m.filter.focused && !m.remove.open() && !m.help:
+		return m.filterInput(msg)
 	case m.remove.open() || m.help || !m.o.Settings.UI.PasteDetection:
 		return m, nil
 	}

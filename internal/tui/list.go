@@ -59,8 +59,12 @@ func (m Model) tabsShown() int {
 	return 3
 }
 
-// rows are the current tab's jobs, in the daemon's order.
+// rows are the filter's results, else the current tab's jobs, in the
+// daemon's order.
 func (m Model) rows() []*store.Job {
+	if m.filter.filtering() {
+		return m.filter.results
+	}
 	var out []*store.Job
 	for _, j := range m.jobs {
 		if slices.Contains(tabs[m.tab].states, j.State) {
@@ -283,7 +287,10 @@ func maxNum(js []*store.Job) int64 {
 func (m Model) emptyView(w, h int) string {
 	t := m.theme
 	lines := []string{tabs[m.tab].empty, keyLine(t, fmtEmptyBack, emptyBackKey)}
-	if m.tab == 0 {
+	switch {
+	case m.filter.filtering():
+		lines = []string{fmt.Sprintf(fmtNoMatches, m.filter.query), keyLine(t, fmtEmptyFilter, emptyFilterKey)}
+	case m.tab == 0:
 		lines = []string{lines[0], keyLine(t, fmtEmptyAdd, emptyAddKey), "", t.muted.Render(emptyKeepGoing)}
 	}
 	return lipgloss.Place(w, h, lipgloss.Center, lipgloss.Center, lipgloss.JoinVertical(lipgloss.Center, lines...))
