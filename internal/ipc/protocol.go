@@ -75,6 +75,19 @@ type Status struct {
 	Aria2Version    string `json:"aria2_version"`
 	DownloadDir     string `json:"download_dir"`
 	InhibitingSleep bool   `json:"inhibiting_sleep"`
+	// Update is what the daemon knows about newer releases; a daemon
+	// that predates it sends none.
+	Update Update `json:"update,omitzero"`
+}
+
+// Update is the daemon's view of releases, in daemon.status and in the
+// data of the update.available and update.installed events.
+type Update struct {
+	Latest    string `json:"latest,omitempty"`
+	Available bool   `json:"available,omitempty"` // Latest is newer than the daemon
+	Installed string `json:"installed,omitempty"` // the version lazyaria last installed itself
+	NotesURL  string `json:"notes_url,omitempty"`
+	Command   string `json:"command,omitempty"` // how to update, when lazyaria does not do it itself
 }
 
 type SnapshotParams struct {

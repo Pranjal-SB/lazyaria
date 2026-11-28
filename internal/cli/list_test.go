@@ -14,12 +14,12 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 )
 
-var update = flag.Bool("update", false, "rewrite golden files")
+var updateGolden = flag.Bool("update", false, "rewrite golden files")
 
 func golden(t *testing.T, name, got string) {
 	t.Helper()
 	path := "../../testdata/cli/" + name
-	if *update {
+	if *updateGolden {
 		os.MkdirAll("../../testdata/cli", 0o755)
 		os.WriteFile(path, []byte(got), 0o644)
 	}

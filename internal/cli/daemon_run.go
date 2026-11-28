@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Pranjal-SB/lazyaria/internal/aria2"
+	"github.com/Pranjal-SB/lazyaria/internal/buildinfo"
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/daemon"
 	"github.com/Pranjal-SB/lazyaria/internal/engine"
@@ -20,6 +21,7 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/logging"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 	"github.com/Pranjal-SB/lazyaria/internal/supervisor"
+	"github.com/Pranjal-SB/lazyaria/internal/update"
 )
 
 // daemonProc is one running daemon and everything it owns.
@@ -128,6 +130,7 @@ func (d *daemonProc) run(ctx context.Context, ready func()) (int, error) {
 	runCtx, stopRun := context.WithCancel(context.Background())
 	runDone := make(chan struct{})
 	go func() { d.m.Run(runCtx); close(runDone) }()
+	go d.updates(runCtx)
 	serveCtx, stopServe := context.WithCancel(context.Background())
 	serveDone := make(chan struct{})
 	go func() { ipc.Serve(serveCtx, d.l, handler{Manager: d.m, d: d}); close(serveDone) }()
@@ -149,12 +152,14 @@ func (d *daemonProc) run(ctx context.Context, ready func()) (int, error) {
 		// Only reached when the exec failed: shut down for real, and the
 		// next client starts a fresh daemon.
 		d.log.Error("upgrade failed; shutting down instead", "err", err)
+		rollbackUpdate(d.paths.StateDir, "could not start")
 		d.st = nil
 	}
 	d.shutdown()
 	if upgrade { // the upgrade did not happen
 		return 1, nil
 	}
+	update.Settle(d.updateState(), buildinfo.Version) // it came up and stopped cleanly
 	return 0, nil
 }
 
