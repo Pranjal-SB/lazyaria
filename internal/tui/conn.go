@@ -54,6 +54,8 @@ type (
 		ids  []string
 		name string // the job's name, for the toast
 		undo string // a remove's undo token
+		note string // the toast when it worked, if any
+		bad  bool   // the note says something went wrong
 		err  error
 	}
 )

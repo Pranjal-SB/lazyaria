@@ -47,6 +47,10 @@ type Model struct {
 	toastSeq    int
 	remove      removeModal // the remove dialog, when open
 	add         addForm     // the add form, when open
+	prompt      prompt      // a small dialog such as the refresh link, when open
+	promptSeq   int         // numbers prompts
+	menu        menu        // the right-click menu, when open
+	click1      lastClick   // the last left click on a row, for double clicks
 	selWant     string      // a job to select once the list has it
 	addSeq      int         // numbers add batches, so a stale one is known
 	selMoved    time.Time   // when the daemon last moved the selection to another job
@@ -95,6 +99,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.w, m.h = msg.Width, msg.Height
 		m.add.setWidth(m.formFieldWidth())
+		m.prompt.setWidth(m.formFieldWidth())
 	case tea.PasteMsg:
 		return m.paste(msg)
 	case addMsg:
@@ -177,6 +182,10 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		m.gotDetails(msg)
 	case doneMsg:
 		return m.done(msg)
+	case promptDoneMsg:
+		return m.promptDone(msg)
+	case globalLimitsMsg:
+		return m.gotGlobalLimits(msg)
 	case toastDoneMsg:
 		if msg.seq == m.toast.seq {
 			m.toast = toast{}

@@ -32,6 +32,16 @@ in a dialog are listed in [The terminal interface](../guides/terminal-interface.
 | `a` | add a download |
 | `space` | pause or resume |
 | `x` `delete` | remove from the list |
+| `P` | pause all |
+| `R` | resume all; restart aria2 if it failed |
+| `S` | stop seeding the selected torrent |
+| `r` | give a failed download a new link |
+| `o` | open a finished file |
+| `O` | open the download's folder |
+| `y` | copy the download's link |
+| `Y` | copy where the download is saved |
+| `l` | speed limit for the selected download |
+| `L` | speed limit for all downloads |
 | `u` | undo a remove while its note shows |
 | `?` | show or hide these keys |
 | `q` `ctrl+c` | quit; downloads keep going |

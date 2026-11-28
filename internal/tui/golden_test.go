@@ -39,8 +39,8 @@ func progressJob(num int64, name string, st store.State, label string, done, tot
 
 // sampleJobs is one job per state, in the daemon's order.
 func sampleJobs() []*store.Job {
-	pr := []string{daemon.ActPause, daemon.ActRemove, daemon.ActRefresh}
-	rs := []string{daemon.ActResume, daemon.ActRemove, daemon.ActRefresh}
+	pr := []string{daemon.ActPause, daemon.ActRemove, daemon.ActRefresh, daemon.ActLimit}
+	rs := []string{daemon.ActResume, daemon.ActRemove, daemon.ActRefresh, daemon.ActLimit}
 	done := progressJob(9, "paper.pdf", store.Done, "done", 1258291, 1258291, 0, 0, daemon.ActRemove, daemon.ActOpen)
 	done.FinishedAt = ptr(goldenNow.Add(-2 * time.Minute))
 	seed := progressJob(8, "debian-13.0.0-amd64-netinst.iso", store.Seeding, "seeding", 700*mib, 700*mib, 0, 0, daemon.ActStopSeeding, daemon.ActRemove, daemon.ActOpen)

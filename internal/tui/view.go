@@ -98,6 +98,9 @@ func (m Model) layers() []*lipgloss.Layer {
 			layers = append(layers, lipgloss.NewLayer(blank(a.w, a.h)).ID(a.id).X(x+a.x).Y(y+a.y).Z(zModalBtn))
 		}
 	}
+	if m.menu.open() {
+		layers = append(layers, m.menuLayers(l)...)
+	}
 	return layers
 }
 
@@ -108,6 +111,8 @@ func (m Model) overlay(l layout) overlay {
 		return m.removeView(l.w - 2)
 	case m.add.open:
 		return m.formView(l.w - 2)
+	case m.prompt.open():
+		return m.promptView(l.w - 2)
 	case m.help:
 		return m.helpView(l.w-2, l.h-2)
 	}

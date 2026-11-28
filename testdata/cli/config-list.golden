@@ -793,7 +793,7 @@
     "live": true,
     "enum": [],
     "help": "Double click interval in milliseconds.",
-    "not_used_yet": true
+    "not_used_yet": false
   },
   {
     "key": "ui.glyphs",
@@ -991,7 +991,7 @@
       "off"
     ],
     "help": "Clipboard backend.",
-    "not_used_yet": true
+    "not_used_yet": false
   },
   {
     "key": "ui.open_command",
@@ -1001,8 +1001,8 @@
     "source": "default",
     "live": true,
     "enum": [],
-    "help": "Command used to open files.",
-    "not_used_yet": true
+    "help": "Command used to open files; the default xdg-open runs as gio open when gio is installed.",
+    "not_used_yet": false
   },
   {
     "key": "ui.open_folder_command",
@@ -1013,7 +1013,7 @@
     "live": true,
     "enum": [],
     "help": "Command used to open folders; empty uses open_command.",
-    "not_used_yet": true
+    "not_used_yet": false
   },
   {
     "key": "ui.reduced_motion",

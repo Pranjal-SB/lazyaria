@@ -25,6 +25,17 @@ const (
 	actDetDown  = "details_down"
 	actDetUp    = "details_up"
 	actQuit     = "quit"
+
+	actPauseAll    = "pause_all"
+	actResumeAll   = "resume_all"
+	actStopSeeding = "stop_seeding"
+	actRefresh     = "refresh"
+	actOpen        = "open"
+	actOpenFolder  = "open_folder"
+	actCopyLink    = "copy_link"
+	actCopyPath    = "copy_path"
+	actLimit       = "limit"
+	actGlobalLimit = "global_limit"
 )
 
 // keyDef binds keys to an action. The table is the one place keys live:
@@ -55,6 +66,16 @@ var keyTable = []keyDef{
 	{actAdd, []string{"a"}, helpAdd},
 	{actToggle, []string{"space"}, helpToggle},
 	{actRemove, []string{"x", "delete"}, helpRemove},
+	{actPauseAll, []string{"P"}, helpPauseAll},
+	{actResumeAll, []string{"R"}, helpResumeAll},
+	{actStopSeeding, []string{"S"}, helpStopSeeding},
+	{actRefresh, []string{"r"}, helpRefresh},
+	{actOpen, []string{"o"}, helpOpen},
+	{actOpenFolder, []string{"O"}, helpOpenFolder},
+	{actCopyLink, []string{"y"}, helpCopyLink},
+	{actCopyPath, []string{"Y"}, helpCopyPath},
+	{actLimit, []string{"l"}, helpLimit},
+	{actGlobalLimit, []string{"L"}, helpGlobalLimit},
 	{actUndo, []string{"u"}, helpUndo},
 	{actHelp, []string{"?"}, helpHelp},
 	{actQuit, []string{"q", "ctrl+c"}, helpQuit},

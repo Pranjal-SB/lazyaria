@@ -177,7 +177,7 @@ warning.
 | Setting | Default | Applies | Description |
 |---|---|---|---|
 | `ui.mouse` | `all` | now | Mouse reporting mode. One of: `all`, `cell`, `off`. |
-| `ui.double_click_ms` | `400` | now | Double click interval in milliseconds. *Not used yet.* |
+| `ui.double_click_ms` | `400` | now | Double click interval in milliseconds. |
 | `ui.glyphs` | `unicode` | now | Glyph set; nerd needs a Nerd Font. One of: `unicode`, `ascii`, `nerd`. |
 | `ui.units` | `iec` | now | Size units (1024 or 1000 based). One of: `iec`, `si`. |
 | `ui.speed_unit` | `bytes` | now | Show speeds in bytes or bits. One of: `bytes`, `bits`. *Not used yet.* |
@@ -192,9 +192,9 @@ warning.
 | `ui.window_title` | `true` | now | Set the terminal window title. *Not used yet.* |
 | `ui.title_format` | `lazyaria ↓ {down} · {active} active` | now | Window title template. *Not used yet.* |
 | `ui.osc_links` | `true` | now | Use OSC 8 hyperlinks. |
-| `ui.clipboard` | `auto` | now | Clipboard backend. One of: `auto`, `osc52`, `wl-copy`, `xclip`, `off`. *Not used yet.* |
-| `ui.open_command` | `xdg-open` | now | Command used to open files. *Not used yet.* |
-| `ui.open_folder_command` | empty | now | Command used to open folders; empty uses open_command. *Not used yet.* |
+| `ui.clipboard` | `auto` | now | Clipboard backend. One of: `auto`, `osc52`, `wl-copy`, `xclip`, `off`. |
+| `ui.open_command` | `xdg-open` | now | Command used to open files; the default xdg-open runs as gio open when gio is installed. |
+| `ui.open_folder_command` | empty | now | Command used to open folders; empty uses open_command. |
 | `ui.reduced_motion` | `false` | now | Turn off animation. *Not used yet.* |
 | `ui.first_run` | `true` | restart | Show the first-run screen; cleared after it is shown. *Not used yet.* |
 
