@@ -21,6 +21,8 @@ func (m Model) key(k tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m.removeKey(k)
 	case m.add.open:
 		return m.formKey(k)
+	case m.upd.open:
+		return m.whatsNewKey(k)
 	case m.help:
 		if a == actHelp || a == actQuit || k.String() == "esc" {
 			m.help = false
@@ -40,6 +42,8 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 	switch a {
 	case actQuit:
 		return m, tea.Quit
+	case actWhatsNew:
+		return m.openWhatsNew()
 	case actDown:
 		m.move(1)
 	case actUp:

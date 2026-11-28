@@ -110,6 +110,8 @@ func (m Model) overlay(l layout) overlay {
 		return m.formView(l.w - 2)
 	case m.help:
 		return m.helpView(l.w-2, l.h-2)
+	case m.upd.open:
+		return m.whatsNewView(l.w-2, l.h-2)
 	}
 	return overlay{}
 }

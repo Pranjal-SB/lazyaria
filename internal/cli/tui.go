@@ -5,11 +5,17 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 
+	"github.com/Pranjal-SB/lazyaria/internal/buildinfo"
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/tui"
+	"github.com/Pranjal-SB/lazyaria/internal/update"
 )
+
+// Changelog is CHANGELOG.md, embedded by main, for the What's new screen.
+var Changelog string
 
 // TUI runs the terminal interface, which `lazyaria` with no command opens
 // in a terminal.
@@ -38,6 +44,10 @@ func TUI(ctx context.Context, args []string, out, errOut io.Writer) int {
 		applyOverrides(ctx, c, s)
 		c.Close()
 	}
+	updatedTo := "" // the first run of a new version says so, once
+	if buildinfo.Version != "dev" && update.FirstRunOf(filepath.Join(p.StateDir, "seen-version"), buildinfo.Version) != "" {
+		updatedTo = buildinfo.Version
+	}
 	note, err := tui.Run(ctx, tui.Options{
 		Dial: func(ctx context.Context) (tui.Daemon, error) {
 			c, err := dial(ctx)
@@ -49,6 +59,10 @@ func TUI(ctx context.Context, args []string, out, errOut io.Writer) int {
 		Settings: s,
 		CrashDir: p.StateDir,
 		Prog:     Prog,
+
+		Changelog: Changelog,
+		Notes:     update.New().Notes,
+		UpdatedTo: updatedTo,
 	})
 	if err != nil {
 		return fail(errOut, "", err)

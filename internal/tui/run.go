@@ -48,6 +48,11 @@ type Options struct {
 	Now      func() time.Time    // nil: time.Now; tests fix it for relative times
 	Program  []tea.ProgramOption // tests: input, output, size, colour profile
 
+	Changelog string                                                    // CHANGELOG.md, for the What's new screen
+	Notes     func(ctx context.Context, version string) (string, error) // a release's notes, fetched when asked for
+	UpdatedTo string                                                    // set on the first run after an update: the new version
+	Version   string                                                    // this binary's version; "" is buildinfo.Version
+
 	ctx context.Context // ends when Run returns; calls with no deadline use it
 }
 

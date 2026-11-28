@@ -53,6 +53,7 @@ type Model struct {
 	help        bool        // the key help is open
 	detTop      int         // the first details line shown
 	dumb        bool        // TERM=dumb: ASCII glyphs, no links
+	upd         updateUI    // the update notice and What's new screen
 
 	det     daemon.Details // the last details reply
 	detID   string         // the job the pane shows; "" while it is hidden
@@ -146,6 +147,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		if p, ok := msg.ev.Data["phase"].(string); ok && msg.ev.Type == "engine.state" {
 			m.status.EngineState = p
 		}
+		m.updateEvent(msg.ev)
 		cmds := []tea.Cmd{m.waitEvent()}
 		if !m.pending {
 			m.pending = true
@@ -175,6 +177,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m, m.waitFrame()
 	case detailsMsg:
 		m.gotDetails(msg)
+	case notesMsg:
+		m.gotNotes(msg)
 	case doneMsg:
 		return m.done(msg)
 	case toastDoneMsg:

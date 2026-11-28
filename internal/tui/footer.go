@@ -84,6 +84,9 @@ func (m Model) footer(l layout) (string, []area) {
 	left, undoX, undoW := m.footerLeft(l)
 	left = " " + left
 	room := l.w - lipgloss.Width(right) - 2
+	if left == " " {
+		left = m.noticeLeft(room)
+	}
 	if lipgloss.Width(left) > room {
 		left = truncate(left, max(room, 0), m.theme.G.ellipsis)
 	}
