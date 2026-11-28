@@ -1,7 +1,11 @@
 package tui
 
 import (
+	"context"
+	"io"
+	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -47,5 +51,53 @@ func TestWindowTitleStripsControls(t *testing.T) {
 	got := windowTitle("a\x1b]0;evil\x07b\u009c{active}\n", titleSummary, false)
 	if want := "a]0;evilb3"; got != want {
 		t.Fatalf("title %q, want %q", got, want)
+	}
+}
+
+// runToQuit runs the TUI on a buffer until q, with TERM set to term.
+func runToQuit(t *testing.T, term string, set func(o *Options)) string {
+	t.Setenv("TERM", term)
+	o := options(t)
+	if set != nil {
+		set(&o)
+	}
+	in, keys := io.Pipe()
+	out := &lockedBuf{}
+	o.Output = out
+	o.Program = []tea.ProgramOption{tea.WithInput(in), tea.WithoutSignals(), tea.WithWindowSize(80, 24)}
+	done := make(chan error, 1)
+	go func() { _, err := Run(context.Background(), o); done <- err }()
+	go keys.Write([]byte("q"))
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Run did not return after q")
+	}
+	keys.Close()
+	return out.String()
+}
+
+// The terminal's own title comes back on exit: it is saved before the
+// first title is set and restored after the program clears its own.
+func TestWindowTitleRestoredOnExit(t *testing.T) {
+	out := runToQuit(t, "xterm-256color", nil)
+	push, pop := strings.Index(out, titlePush), strings.LastIndex(out, titlePop)
+	first, last := strings.Index(out, "\x1b]2;"), strings.LastIndex(out, "\x1b]2;")
+	if push != 0 || first < 0 || !(push < first && last < pop) || !strings.HasSuffix(out, titlePop) {
+		t.Fatalf("push at %d, titles %d..%d, pop at %d in %q", push, first, last, pop, out)
+	}
+}
+
+func TestWindowTitleNotSavedWhenOff(t *testing.T) {
+	for name, out := range map[string]string{
+		"dumb": runToQuit(t, "dumb", nil),
+		"off":  runToQuit(t, "xterm-256color", func(o *Options) { o.Settings.UI.WindowTitle = false }),
+	} {
+		if strings.Contains(out, titlePush) || strings.Contains(out, titlePop) {
+			t.Errorf("%s: the title was saved or restored: %q", name, out)
+		}
 	}
 }

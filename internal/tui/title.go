@@ -10,6 +10,12 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/textutil"
 )
 
+// XTWINOPS: save the window title on the terminal's stack, and restore it.
+const (
+	titlePush = "\x1b[22;0t"
+	titlePop  = "\x1b[23;0t"
+)
+
 // windowTitle fills ui.title_format from the summary: {down} and {up}
 // are speeds, {active}, {waiting} and {done} counts. Anything else in
 // braces stays as typed. Control characters are dropped, so the title
