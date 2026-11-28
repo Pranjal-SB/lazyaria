@@ -228,13 +228,16 @@ func (sv *Supervisor) supervise(first *chan<- startResult) ([]string, error) {
 		}
 		ready := c != nil
 		if ready {
-			if *first != nil {
-				*first <- startResult{c: c}
-				*first = nil
-			} else {
+			// Ready is published before Start returns and after the new
+			// client is on Clients, so a reader that sees it finds both.
+			if *first == nil {
 				push(sv.clients, c)
 			}
 			push(sv.state, EngineState{Phase: PhaseReady})
+			if *first != nil {
+				*first <- startResult{c: c}
+				*first = nil
+			}
 			select {
 			case <-pr.exited:
 			case <-sv.ctx.Done():
