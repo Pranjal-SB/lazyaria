@@ -166,17 +166,25 @@ func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
 
 // toggle pauses or resumes j, whichever the daemon allows.
 func (m Model) toggle(j *store.Job) tea.Cmd {
+	switch {
+	case allows(j, daemon.ActPause):
+		return m.pauseResume(j.ID, daemon.ActPause)
+	case allows(j, daemon.ActResume):
+		return m.pauseResume(j.ID, daemon.ActResume)
+	}
+	return nil
+}
+
+// pauseResume pauses (daemon.ActPause) or resumes the job with id.
+func (m Model) pauseResume(id, act string) tea.Cmd {
 	if m.d == nil {
 		return nil
 	}
-	ids := []string{j.ID}
-	switch {
-	case allows(j, daemon.ActPause):
-		return m.act(daemon.ActPause, ids, func(ctx context.Context, d Daemon) error { return d.Pause(ctx, ids...) })
-	case allows(j, daemon.ActResume):
-		return m.act(daemon.ActResume, ids, func(ctx context.Context, d Daemon) error { return d.Resume(ctx, ids...) })
+	ids := []string{id}
+	if act == daemon.ActPause {
+		return m.act(act, ids, func(ctx context.Context, d Daemon) error { return d.Pause(ctx, ids...) })
 	}
-	return nil
+	return m.act(act, ids, func(ctx context.Context, d Daemon) error { return d.Resume(ctx, ids...) })
 }
 
 // removeJobs asks the daemon to remove jobs; the reply carries the undo token.

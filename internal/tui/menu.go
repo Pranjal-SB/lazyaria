@@ -29,7 +29,9 @@ type menu struct {
 	openAt [2]int
 }
 
-type menuItem struct{ action, label, key string }
+// menuItem runs action. A pause or resume item also names the daemon
+// action it showed (act), and runs exactly that.
+type menuItem struct{ action, label, key, act string }
 
 func (mu menu) open() bool { return mu.jobID != "" }
 
@@ -37,12 +39,12 @@ func (mu menu) open() bool { return mu.jobID != "" }
 // the client does itself.
 func menuItems(j *store.Job) []menuItem {
 	var out []menuItem
-	add := func(a, label string) { out = append(out, menuItem{a, label, keyFor(a)}) }
+	add := func(a, label string) { out = append(out, menuItem{a, label, keyFor(a), ""}) }
 	switch {
 	case allows(j, daemon.ActPause):
-		add(actToggle, menuPause)
+		out = append(out, menuItem{actToggle, menuPause, keyFor(actToggle), daemon.ActPause})
 	case allows(j, daemon.ActResume):
-		add(actToggle, menuResume)
+		out = append(out, menuItem{actToggle, menuResume, keyFor(actToggle), daemon.ActResume})
 	}
 	if allows(j, daemon.ActStopSeeding) {
 		add(actStopSeeding, menuStopSeeding)
@@ -112,10 +114,19 @@ func (m Model) menuKey(k tea.KeyPressMsg) (Model, tea.Cmd) {
 }
 
 // runMenu closes the menu and runs action on the job it was opened on.
+// Pause or resume is the one the item showed, even if the job changed
+// since; the daemon refuses it when it no longer applies.
 func (m Model) runMenu(action string) (Model, tea.Cmd) {
-	id := m.menu.jobID
+	mu := m.menu
 	m.menu = menu{}
-	return m.jobAction(action, m.jobByID(id))
+	j := m.jobByID(mu.jobID)
+	if i := slices.IndexFunc(mu.items, func(it menuItem) bool { return it.action == action }); i >= 0 && mu.items[i].act != "" {
+		if j == nil {
+			return m, nil
+		}
+		return m, m.pauseResume(j.ID, mu.items[i].act)
+	}
+	return m.jobAction(action, j)
 }
 
 // menuClick runs the item under the pointer; a click outside closes.

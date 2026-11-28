@@ -72,7 +72,7 @@ func TestMenuItemsFollowActions(t *testing.T) {
 }
 
 // The menu acts on the job it was opened on, even after it left the
-// selection.
+// selection, and does what its item said: Pause never resumes.
 func TestMenuActsOnCapturedJob(t *testing.T) {
 	a := job(1, "a.iso", store.Active, daemon.ActPause, daemon.ActRemove)
 	b := job(2, "b.iso", store.Active, daemon.ActPause, daemon.ActRemove)
@@ -92,7 +92,7 @@ func TestMenuActsOnCapturedJob(t *testing.T) {
 		t.Fatal("enter made no call")
 	}
 	cmd()
-	waitCalls(t, d, "resume b.iso") // b as it is now: paused, so resume
+	waitCalls(t, d, "pause b.iso") // what the menu said, never the opposite
 }
 
 func TestMenuClickOutsideCloses(t *testing.T) {
