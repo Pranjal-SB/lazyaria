@@ -152,7 +152,7 @@ func renderDetails(t Theme, d daemon.Details, o detailOpts) string {
 		}
 		add(s)
 	}
-	if s := limitText(j.LimitDown, j.LimitUp, o.si); s != "" {
+	if s := limitText(j.LimitDown, j.LimitUp); s != "" {
 		add(truncate(fmt.Sprintf(fmtSpeedLimitLine, s), w, t.G.ellipsis))
 	}
 	if j.ErrorMsg != nil {

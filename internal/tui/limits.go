@@ -94,22 +94,24 @@ func (m *Model) submitLimit() tea.Cmd {
 			return nil
 		}
 	}
-	id, subject, si := m.prompt.jobID, m.prompt.subject, m.o.Settings.UI.Units == "si"
+	id, subject := m.prompt.jobID, m.prompt.subject
 	return m.promptCall(func(ctx context.Context, d Daemon) (string, error) {
 		if err := d.SetLimit(ctx, id, n[0], n[1]); err != nil {
 			return "", err
 		}
-		if s := limitText(n[0], n[1], si); s != "" {
+		if s := limitText(n[0], n[1]); s != "" {
 			return fmt.Sprintf(fmtLimited, subject, s), nil
 		}
 		return fmt.Sprintf(fmtUnlimited, subject), nil
 	})
 }
 
-// limitText says a pair of limits in words, "" for none.
-func limitText(down, up int64, si bool) string {
-	d := fmt.Sprintf(fmtLimitDown, textutil.Bytes(down, si))
-	u := fmt.Sprintf(fmtLimitUp, textutil.Bytes(up, si))
+// limitText says a pair of limits in words, "" for none. Limits are
+// typed in 1024 steps (2M), so they are shown that way too, whatever
+// ui.units says.
+func limitText(down, up int64) string {
+	d := fmt.Sprintf(fmtLimitDown, textutil.Bytes(down, false))
+	u := fmt.Sprintf(fmtLimitUp, textutil.Bytes(up, false))
 	switch {
 	case down > 0 && up > 0:
 		return fmt.Sprintf(fmtLimitBoth, d, u)

@@ -57,6 +57,32 @@ func TestJobLimitCallsSetLimit(t *testing.T) {
 	}
 }
 
+// Limits are typed in 1024 steps, so the toast and details say them in
+// the same units, whatever ui.units shows elsewhere.
+func TestLimitToastInInputUnits(t *testing.T) {
+	d := newFakeDaemon(limitJob(16, "a.iso"))
+	m := connectedModel(t, 90, 30, d)
+	m.o.Settings.UI.Units = "si"
+	m = submit(t, update(m, key("l"), tea.PasteMsg{Content: "2M"}))
+	if m.toast.text != "#16 limited to 2.0 MiB/s down" {
+		t.Fatalf("toast %q", m.toast.text)
+	}
+	j := limitJob(16, "a.iso")
+	j.LimitDown = 2 << 20
+	if s := renderDetails(NewTheme("unicode"), daemon.Details{Job: j}, detailOpts{width: 60, si: true}); !strings.Contains(s, "Speed limit 2.0 MiB/s down") {
+		t.Fatalf("details:\n%s", s)
+	}
+}
+
+func TestLimitBelowOneByteRejected(t *testing.T) {
+	d := newFakeDaemon(limitJob(16, "a.iso"))
+	m := submit(t, update(connectedModel(t, 90, 30, d), key("l"), tea.PasteMsg{Content: "0.5"}))
+	if !m.prompt.open() || m.prompt.err == "" {
+		t.Fatalf("prompt open %v, error %q", m.prompt.open(), m.prompt.err)
+	}
+	noCalls(t, d)
+}
+
 func TestJobLimitKeepsCapturedJob(t *testing.T) {
 	a, b := limitJob(1, "a.iso"), limitJob(2, "b.iso")
 	d := newFakeDaemon(a, b)

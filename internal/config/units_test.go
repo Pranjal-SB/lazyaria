@@ -2,6 +2,21 @@ package config
 
 import "testing"
 
+// A size above zero that rounds down to no bytes is an error, not 0,
+// which would mean no limit at all.
+func TestParseSizeRejectsBelowOneByte(t *testing.T) {
+	for _, s := range []string{"0.5", "0.0001K", "1e-12M"} {
+		if n, err := ParseSize(s); err == nil {
+			t.Errorf("ParseSize(%q) = %d, want an error", s, n)
+		}
+	}
+	for s, want := range map[string]int64{"0": 0, "0.0": 0, "0.5K": 512, "1": 1} {
+		if n, err := ParseSize(s); err != nil || n != want {
+			t.Errorf("ParseSize(%q) = %d, %v; want %d", s, n, err, want)
+		}
+	}
+}
+
 func TestFormatSizeRoundTrip(t *testing.T) {
 	for _, tc := range []struct {
 		n    int64
