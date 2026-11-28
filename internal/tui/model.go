@@ -130,7 +130,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		for _, s := range msg.snap.Speed {
 			m.addSpeed(s.Down)
 		}
-		return m, tea.Batch(m.waitEvent(), m.waitFrame())
+		search := m.searchCmd() // the results may have changed while away
+		return m, tea.Batch(m.waitEvent(), m.waitFrame(), search)
 	case disconnectedMsg:
 		if msg.gen != m.gen {
 			return m, nil
@@ -173,10 +174,12 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			return m, nil
 		}
 		m.pending = false
-		return m, tea.Batch(m.refetch(), m.searchCmd())
+		search := m.searchCmd()
+		return m, tea.Batch(m.refetch(), search)
 	case filterTickMsg:
 		if msg.gen == m.filter.gen {
-			return m, m.searchCmd()
+			search := m.searchCmd()
+			return m, search
 		}
 	case searchMsg:
 		return m.gotSearch(msg)

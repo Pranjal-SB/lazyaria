@@ -28,6 +28,7 @@ type filter struct {
 	head        string       // the pinned job's title
 	results     []*store.Job // in the daemon's order
 	gen         int          // bumped on every edit, so older replies are dropped
+	sent, shown int          // searches asked, and the newest one whose reply is shown
 }
 
 type (
@@ -40,6 +41,7 @@ type (
 	}
 	searchMsg struct {
 		conn, gen int // the connection and filter generations it was asked in
+		req       int // which search of this filter it answers
 		query     string
 		jobs      []*store.Job
 		err       error
@@ -103,7 +105,8 @@ func (m Model) filterKey(k tea.KeyPressMsg) (Model, tea.Cmd) {
 		m.filter.focused = false
 		m.filter.field.Blur()
 		if m.filter.stale() { // no need to wait out the typing pause
-			return m, m.searchCmd()
+			cmd := m.searchCmd()
+			return m, cmd
 		}
 		return m, nil
 	}
@@ -130,21 +133,22 @@ func (m Model) filterInput(msg tea.Msg) (Model, tea.Cmd) {
 
 // searchCmd asks the daemon for the field's matches, or for the pinned job.
 // shortcut: shows the first history.list_limit matches; add offset paging if someone needs more
-func (m Model) searchCmd() tea.Cmd {
+func (m *Model) searchCmd() tea.Cmd {
 	q, pinned := strings.TrimSpace(m.filter.field.Value()), m.filter.pinned
 	if !m.filter.on || q == "" && pinned == "" || m.d == nil {
 		return nil
 	}
-	d, conn, gen, limit := m.d, m.gen, m.filter.gen, m.o.Settings.History.ListLimit
+	m.filter.sent++
+	d, conn, gen, req, limit := m.d, m.gen, m.filter.gen, m.filter.sent, m.o.Settings.History.ListLimit
 	return m.cmd(func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
 		defer cancel()
 		if pinned != "" {
 			snap, err := d.List(ctx, true, 1, pinned)
-			return searchMsg{conn, gen, "", snap.Jobs, err}
+			return searchMsg{conn, gen, req, "", snap.Jobs, err}
 		}
 		js, err := d.Search(ctx, q, limit, 0)
-		return searchMsg{conn, gen, q, js, err}
+		return searchMsg{conn, gen, req, q, js, err}
 	})
 }
 
@@ -182,9 +186,10 @@ func (m Model) gotPin(msg pinMsg) (Model, tea.Cmd) {
 
 // gotSearch shows a reply for the field as it is now.
 func (m Model) gotSearch(msg searchMsg) (Model, tea.Cmd) {
-	if msg.conn != m.gen || msg.gen != m.filter.gen || !m.filter.on {
+	if msg.conn != m.gen || msg.gen != m.filter.gen || !m.filter.on || msg.req <= m.filter.shown {
 		return m, nil
 	}
+	m.filter.shown = msg.req
 	if msg.err != nil {
 		return m, m.showToast(toast{text: msg.err.Error(), bad: true})
 	}

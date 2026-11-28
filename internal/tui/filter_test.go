@@ -45,7 +45,7 @@ func TestFilterCallsSearchDebounced(t *testing.T) {
 func TestFilterStaleReplyDropped(t *testing.T) {
 	m := update(sampleModel(t, 120, 32), key("/"), key("u"))
 	m.filter.gen++ // typed again since the search went out
-	m = update(m, searchMsg{conn: m.gen, gen: m.filter.gen - 1, query: "u", jobs: []*store.Job{job(1, "u.iso", store.Done)}})
+	m = update(m, searchMsg{conn: m.gen, req: 1, gen: m.filter.gen - 1, query: "u", jobs: []*store.Job{job(1, "u.iso", store.Done)}})
 	if m.filter.query != "" || m.filter.results != nil {
 		t.Fatalf("a stale reply was shown: %q %v", m.filter.query, m.filter.results)
 	}
@@ -69,7 +69,7 @@ func TestFilterEscRestoresTabs(t *testing.T) {
 
 func TestFilterEmptyQueryGoesBack(t *testing.T) {
 	m := update(sampleModel(t, 120, 32), key("/"), key("u"))
-	m = update(m, searchMsg{conn: m.gen, gen: m.filter.gen, query: "u", jobs: []*store.Job{job(1, "u.iso", store.Done)}})
+	m = update(m, searchMsg{conn: m.gen, req: 1, gen: m.filter.gen, query: "u", jobs: []*store.Job{job(1, "u.iso", store.Done)}})
 	if len(m.rows()) != 1 {
 		t.Fatalf("rows %v, want the result", m.rows())
 	}
@@ -86,7 +86,7 @@ func TestFilterEmptyQueryGoesBack(t *testing.T) {
 func TestFilterResultsPatchedByFrames(t *testing.T) {
 	m := update(sampleModel(t, 120, 32), key("/"), key("u"))
 	r := job(1, "u.iso", store.Active)
-	m = update(m, searchMsg{conn: m.gen, gen: m.filter.gen, query: "u", jobs: []*store.Job{r}},
+	m = update(m, searchMsg{conn: m.gen, req: 1, gen: m.filter.gen, query: "u", jobs: []*store.Job{r}},
 		frameMsg{gen: m.gen, f: daemon.Frame{Items: []daemon.ProgressItem{{ID: "u.iso", Done: 5, Total: 10, Down: 7}}}})
 	if got := m.rows()[0]; got.DoneBytes == nil || *got.DoneBytes != 5 || got.SpeedDown != 7 {
 		t.Fatalf("result row %+v not patched", got)
@@ -132,6 +132,36 @@ func TestFilterFieldFollowsResize(t *testing.T) {
 	if w := lipgloss.Width(m.filter.field.View()); w > 80-6+1 { // the text plus the cursor cell
 		t.Fatalf("field %d cells wide at 80 columns", w)
 	}
+}
+
+// Two searches for the same text can answer out of order; the older
+// reply must not replace the newer one.
+func TestFilterOlderSameQueryDropped(t *testing.T) {
+	m := update(sampleModel(t, 120, 32), key("/"), key("u"))
+	d := m.d.(*fakeDaemon)
+	first, second := m.searchCmd(), m.searchCmd()
+	d.found = []*store.Job{job(1, "old.iso", store.Done)}
+	older := first()
+	d.found = []*store.Job{job(2, "new.iso", store.Done)}
+	newer := second()
+	m = update(m, newer, older)
+	if len(m.rows()) != 1 || m.rows()[0].Name != "new.iso" {
+		t.Fatalf("rows %v, want the newer reply's", m.rows())
+	}
+}
+
+// A new connection may have changed while the old one was down.
+func TestFilterRerunsOnReconnect(t *testing.T) {
+	d1, d2 := sampleDaemon(), sampleDaemon()
+	d2.found = []*store.Job{job(30, "only.iso", store.Done)}
+	u := startTUI(t, options(t, d1, d2), 120, 32)
+	u.waitFor(t, textEngine)
+	u.Send(key("/"))
+	typeText(u, "iso")
+	u.waitFor(t, `Results for "iso" (3)`)
+	close(d1.ev)
+	u.waitFor(t, `Results for "iso" (1)`)
+	u.quit(t)
 }
 
 func TestFilterPasteGoesToField(t *testing.T) {
