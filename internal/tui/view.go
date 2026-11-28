@@ -44,6 +44,9 @@ func (m Model) compose() *lipgloss.Compositor { return lipgloss.NewCompositor(m.
 // layers are the screen's layers: the drawn lines, and blank layers with
 // ids over the parts a click can reach.
 func (m Model) layers() []*lipgloss.Layer {
+	if m.set.open {
+		return m.settingsLayers()
+	}
 	l := m.layout()
 	var hits []*lipgloss.Layer
 	hitBox := func(id string, x, y, w, h, z int) {
@@ -112,6 +115,8 @@ func (m Model) layers() []*lipgloss.Layer {
 // overlay is the dialog or help drawn over the screen, if one is open.
 func (m Model) overlay(l layout) overlay {
 	switch {
+	case m.first.open:
+		return m.firstRunView(l.w-2, l.h-2)
 	case m.remove.open():
 		return m.removeView(l.w - 2)
 	case m.add.open:

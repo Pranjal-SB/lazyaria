@@ -68,16 +68,16 @@ func TestMenuItemsFollowActions(t *testing.T) {
 	jobs := sampleJobs()
 	done := jobs[len(jobs)-1]
 	done.Path = "/home/me/Downloads/paper.pdf"
-	if got := menuLabels(menuItems(done)); !slices.Equal(got, []string{menuOpen, menuCopyLink, menuCopyPath, menuRemove}) {
+	if got := menuLabels(Model{}.menuItems(done)); !slices.Equal(got, []string{menuOpen, menuCopyLink, menuCopyPath, menuRemove}) {
 		t.Fatalf("a finished job offers %q", got)
 	}
 	tor := job(3, "t", store.Active, daemon.ActPause, daemon.ActRemove, daemon.ActOpenFolder, daemon.ActLimit)
 	tor.Kind, tor.Dir = "torrent", "/dl" // a torrent file: no link
-	if got := menuLabels(menuItems(tor)); !slices.Equal(got, []string{menuPause, menuOpenFolder, menuCopyPath, menuLimit, menuRemove}) {
+	if got := menuLabels(Model{}.menuItems(tor)); !slices.Equal(got, []string{menuPause, menuOpenFolder, menuCopyPath, menuLimit, menuRemove}) {
 		t.Fatalf("a torrent file offers %q", got)
 	}
 	failed := jobs[0]
-	if got := menuLabels(menuItems(failed)); !slices.Equal(got, []string{menuResume, menuRefresh, menuCopyLink, menuCopyPath, menuLimit, menuRemove}) {
+	if got := menuLabels(Model{}.menuItems(failed)); !slices.Equal(got, []string{menuResume, menuRefresh, menuCopyLink, menuCopyPath, menuLimit, menuRemove}) {
 		t.Fatalf("a failed job offers %q", got)
 	}
 }

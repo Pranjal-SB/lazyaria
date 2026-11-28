@@ -4,6 +4,9 @@ package ipc
 
 import (
 	"context"
+	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/daemon"
@@ -163,6 +166,27 @@ type ConfigEntry struct {
 
 type ConfigListResult struct {
 	Entries []ConfigEntry `json:"entries"`
+}
+
+// Text is the value as `config set` takes it: lists comma separated, an
+// empty string empty. Values decoded off the wire are strings, bools,
+// float64s and lists of those.
+func (e ConfigEntry) Text() string {
+	switch v := e.Value.(type) {
+	case nil:
+		return ""
+	case float64:
+		return strconv.FormatFloat(v, 'f', -1, 64)
+	case []string:
+		return strings.Join(v, ",")
+	case []any:
+		parts := make([]string, len(v))
+		for i, x := range v {
+			parts[i] = ConfigEntry{Value: x}.Text()
+		}
+		return strings.Join(parts, ",")
+	}
+	return fmt.Sprint(e.Value)
 }
 
 func wireEntry(e config.Entry) ConfigEntry {

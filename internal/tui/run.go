@@ -45,12 +45,20 @@ type Options struct {
 	// Dial connects and says hello. The TUI reconnects by itself, so the
 	// client must not redial (ipc.Client.Redial unset).
 	Dial     func(ctx context.Context) (Daemon, error)
-	Settings *config.Settings    // effective values, daemon overrides applied
-	CrashDir string              // crash-<time>.log goes here
-	Prog     string              // the name the binary was invoked as, for hints
-	Now      func() time.Time    // nil: time.Now; tests fix it for relative times
-	Program  []tea.ProgramOption // tests: input, size, colour profile
-	Output   io.Writer           // where the screen is drawn; nil: standard output
+	Settings *config.Settings // effective values, daemon overrides applied
+	// Reload re-reads the settings when the daemon says they changed; nil
+	// turns live reload off.
+	Reload func(ctx context.Context, d Daemon) (*config.Settings, error)
+	// Setup opens the first-run screen even when ui.first_run is off.
+	Setup bool
+	// StartAtLogin sets the daemon up to start with the user's session;
+	// nil leaves the choice off the first-run screen.
+	StartAtLogin func(ctx context.Context) error
+	CrashDir     string              // crash-<time>.log goes here
+	Prog         string              // the name the binary was invoked as, for hints
+	Now          func() time.Time    // nil: time.Now; tests fix it for relative times
+	Program      []tea.ProgramOption // tests: input, size, colour profile
+	Output       io.Writer           // where the screen is drawn; nil: standard output
 	// Exec runs the commands that open files and copy text; nil starts
 	// them detached from the terminal. Tests capture the command.
 	Exec func(*exec.Cmd) error

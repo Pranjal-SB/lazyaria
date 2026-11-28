@@ -44,7 +44,7 @@ func TestConfigSetInvalid(t *testing.T) {
 func TestConfigNotUsedYet(t *testing.T) {
 	startFake(t)
 	_, out, _ := run(t, Config, "", "list")
-	want := map[string]bool{"ui.sort": true, "ui.units": false, "remove.confirm": true, "keys.preset": true, "downloads.dir": false, "remove.undo_seconds": false}
+	want := map[string]bool{"ui.sort": true, "ui.units": false, "remove.confirm": true, "downloads.dir": false, "remove.undo_seconds": false}
 	for _, line := range strings.Split(out, "\n") {
 		k, _, _ := strings.Cut(line, " ")
 		if w, ok := want[k]; ok && strings.HasSuffix(line, "(not used yet)") != w {
@@ -117,7 +117,8 @@ func TestConfigPathAndKeys(t *testing.T) {
 	if code, out, _ := run(t, Config, "", "path"); code != 0 || out != p.ConfigFile+"\n" {
 		t.Fatalf("path: exit %d %q", code, out)
 	}
-	if code, out, _ := run(t, Config, "", "keys"); code != 0 || !strings.Contains(out, "keys.preset") || strings.Contains(out, "ui.units") {
+	run(t, Config, "", "set", "keys.quit", "Q")
+	if code, out, _ := run(t, Config, "", "keys"); code != 0 || !strings.Contains(out, "keys.quit") || strings.Contains(out, "ui.units") {
 		t.Fatalf("keys: exit %d %q", code, out)
 	}
 }
@@ -220,17 +221,19 @@ func TestConfigEditPromptEOF(t *testing.T) {
 	}
 }
 
-// A setting the daemon reads only at start, or one the terminal interface
-// reads when it opens, says when it takes effect; a live one says nothing.
+// A setting the daemon reads only at start says when it takes effect; a
+// live one says nothing, interface settings included: an open terminal
+// interface re-reads them at once.
 func TestConfigSetSaysWhenItApplies(t *testing.T) {
 	startFake(t)
+	dir := filepath.Join(t.TempDir(), "x")
 	for _, tc := range []struct {
 		args []string
 		want string
 	}{
-		{[]string{"set", "downloads.dir", "/tmp/x"}, "downloads.dir saved; it takes effect after the daemon restarts\n"},
+		{[]string{"set", "downloads.dir", dir}, "downloads.dir saved; it takes effect after the daemon restarts\n"},
 		{[]string{"reset", "downloads.dir"}, "downloads.dir reset; it takes effect after the daemon restarts\n"},
-		{[]string{"set", "ui.glyphs", "ascii"}, "ui.glyphs saved; it takes effect the next time you open lazyaria\n"},
+		{[]string{"set", "ui.glyphs", "ascii"}, ""},
 		{[]string{"set", "downloads.max_concurrent", "2"}, ""},
 	} {
 		if code, out, errOut := run(t, Config, "", tc.args...); code != 0 || out != tc.want {

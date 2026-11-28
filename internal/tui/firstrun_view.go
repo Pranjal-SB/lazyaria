@@ -1,0 +1,122 @@
+package tui
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/Pranjal-SB/lazyaria/internal/store"
+	"github.com/Pranjal-SB/lazyaria/internal/tui/form"
+)
+
+const (
+	firstRunMaxW   = 76
+	firstRunLabelW = 8 // "Glyphs" and "Mouse", padded
+)
+
+var (
+	boxNotes   = [3]string{noteCheckUpdates, noteAutoUpdate, noteStartAtLogin}
+	mouseNotes = []string{noteMouseAll, noteMouseCell, noteMouseOff}
+)
+
+// glyphNote shows a glyph set's icons for downloading, paused and done.
+func glyphNote(i int) string {
+	g := NewTheme(glyphChoices[i]).G
+	s := g.icon(store.Active) + " " + g.icon(store.Paused) + " " + g.icon(store.Done)
+	if glyphChoices[i] == "nerd" {
+		s += "  " + noteNerdFont
+	}
+	return s
+}
+
+// firstRunView draws the screen at most maxW by maxH, with its clickable parts.
+func (m Model) firstRunView(maxW, maxH int) overlay {
+	t, f := m.theme, m.first
+	w := min(firstRunMaxW, maxW)
+	in := max(w-6, 1)
+	var lines []string
+	var hits []hitArea
+	add := func(s string) { lines = append(lines, "  "+s) }
+	hit := func(stop int, opt string, x, w int) {
+		hits = append(hits, hitArea{layerModal + frIDs[stop] + opt, 3 + x, len(lines), w, 1})
+	}
+	focused := func(stop int, s string) string {
+		if f.focus == stop {
+			return t.accent.Bold(true).Render(s)
+		}
+		return s
+	}
+	for _, l := range strings.Split(ansi.Wordwrap(textWelcome, in, ""), "\n") {
+		add(l)
+	}
+	lines = append(lines, "")
+	label := t.muted.Render(labelSaveTo)
+	if f.focus == frDir {
+		label = t.accent.Bold(true).Render(labelSaveTo)
+	}
+	add(label)
+	hit(frDir, "", 0, in)
+	add(f.dir.View())
+	hit(frDir, "", 0, in)
+	lines = append(lines, "")
+	for i, b := range f.boxes {
+		stop := frCheck + i
+		if stop == frLogin && !f.login {
+			continue
+		}
+		box := focused(stop, b.View())
+		bw := lipgloss.Width(box)
+		add(box + "  " + t.muted.Render(truncate(boxNotes[i], max(in-bw-2, 0), t.G.ellipsis)))
+		hit(stop, "", 0, bw)
+	}
+	choice := func(stop int, label string, opts []string, note string) {
+		row := focused(stop, fmt.Sprintf("%-*s", firstRunLabelW, label))
+		x := lipgloss.Width(row)
+		for i, o := range opts {
+			s := " " + o + " "
+			if i == f.choice[stop-frMouse] {
+				s = "[" + o + "]"
+				if f.focus == stop {
+					s = t.accent.Bold(true).Render(s)
+				}
+			}
+			row += " " + s
+			hits = append(hits, hitArea{layerModal + frIDs[stop] + "=" + strconv.Itoa(i), 3 + x + 1, len(lines) + 1, lipgloss.Width(s), 1})
+			x += 1 + lipgloss.Width(s)
+		}
+		add(row + "   " + t.muted.Render(truncate(note, max(in-x-3, 0), t.G.ellipsis)))
+	}
+	choice(frMouse, labelMouse, mouseChoices, mouseNotes[f.choice[0]])
+	choice(frGlyphs, labelGlyphs, glyphChoices, glyphNote(f.choice[1]))
+	lines = append(lines, "")
+	for _, l := range strings.Split(ansi.Wordwrap(textLater, in, ""), "\n") {
+		add(t.muted.Render(l))
+	}
+	lines = append(lines, "")
+	btn := form.Buttons{Labels: []string{btnStart}, Focus: -1}
+	if f.focus == frStart {
+		btn.Focus = 0
+	}
+	row, spans := btn.View(func(_ int, focused bool) lipgloss.Style {
+		if focused {
+			return t.accent.Bold(true).Reverse(true)
+		}
+		return lipgloss.NewStyle()
+	})
+	label = fmt.Sprintf(fmtFirstRunLater, m.o.Prog)
+	if f.busy {
+		label = textSaving
+	}
+	add(row + "  " + t.muted.Render(truncate(label, max(in-lipgloss.Width(row)-2, 0), t.G.ellipsis)))
+	hit(frStart, "", spans[0][0], spans[0][1])
+	if f.err != "" {
+		add(t.bad.Render(truncate(f.err, in, t.G.ellipsis)))
+	} else {
+		lines = append(lines, "")
+	}
+	add(t.muted.Render(truncate(textFirstRunKeys, in, t.G.ellipsis)))
+	return overlay{pane(t, titleWelcome, strings.Join(lines, "\n"), w, min(len(lines)+2, maxH), true), clipHits(hits, w)}
+}

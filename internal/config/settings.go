@@ -21,8 +21,8 @@ type Settings struct {
 	UI          UISettings          `toml:"ui"`
 	Updates     UpdatesSettings     `toml:"updates"`
 
-	// Keys maps an action to its key list. The "preset" entry is a single
-	// element list holding the validated preset name (default|vim).
+	// Keys maps an action (one of KeyActions) to the keys that replace its
+	// default ones in the terminal interface.
 	Keys map[string][]string `toml:"keys"`
 	// Theme maps a role to an ANSI index 0-15, "#rrggbb", "none" or "reverse".
 	Theme map[string]string `toml:"theme"`
@@ -32,7 +32,7 @@ type Settings struct {
 }
 
 type DownloadsSettings struct {
-	Dir                  string `toml:"dir" default:"" live:"false" help:"Download directory; empty uses the XDG download dir or ~/Downloads."`
+	Dir                  string `toml:"dir" default:"" live:"false" kind:"dir" help:"Download directory; empty uses the XDG download dir or ~/Downloads."`
 	RememberLastDir      bool   `toml:"remember_last_dir" default:"true" live:"true" help:"Offer the last used directory for new jobs." unused:"true"`
 	MaxConcurrent        int    `toml:"max_concurrent" default:"5" live:"true" min:"1" help:"Maximum downloads running at once."`
 	ConnectionsPerServer int    `toml:"connections_per_server" default:"16" live:"true" min:"1" max:"16" help:"Connections per server (aria2 caps this at 16)."`
@@ -151,7 +151,7 @@ type UISettings struct {
 	OpenCommand         string `toml:"open_command" default:"xdg-open" live:"true" help:"Command used to open files; the default xdg-open runs as gio open when gio is installed."`
 	OpenFolderCommand   string `toml:"open_folder_command" default:"" live:"true" help:"Command used to open folders; empty uses open_command."`
 	ReducedMotion       bool   `toml:"reduced_motion" default:"false" live:"true" help:"Turn off animation." unused:"true"`
-	FirstRun            bool   `toml:"first_run" default:"true" live:"false" help:"Show the first-run screen; cleared after it is shown." unused:"true"`
+	FirstRun            bool   `toml:"first_run" default:"true" live:"true" help:"Show the first-run screen; cleared after it is shown."`
 }
 
 type UpdatesSettings struct {

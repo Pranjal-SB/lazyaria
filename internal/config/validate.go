@@ -2,6 +2,8 @@ package config
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"strconv"
@@ -163,6 +165,8 @@ func (f *field) checkKind(s string) error {
 		_, err = ParseDuration(s)
 	case "extra_args":
 		_, _, err = ParseExtraArg(s)
+	case "dir":
+		err = checkDir(s)
 	case "keys":
 		if s == "" {
 			err = fmt.Errorf("key names must not be empty")
@@ -213,6 +217,35 @@ func ParseExtraArg(arg string) (name, value string, err error) {
 	return name, value, nil
 }
 
+// expand turns a leading ~ or ~/ in a folder into the home folder, so a
+// hand-written ~/Downloads works wherever the value comes from.
+func (f *field) expand(v any) any {
+	s, ok := v.(string)
+	if !ok || f.kind != "dir" || (s != "~" && !strings.HasPrefix(s, "~/")) {
+		return v
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return v // checkDir then says it is not absolute
+	}
+	return filepath.Join(home, s[1:])
+}
+
+// checkDir takes an empty value (the default folder) or a full path that
+// is a folder or does not exist yet.
+func checkDir(s string) error {
+	if s == "" {
+		return nil
+	}
+	if !filepath.IsAbs(s) {
+		return fmt.Errorf("%q is not an absolute path; give the full path, such as /home/me/Downloads", s)
+	}
+	if fi, err := os.Stat(s); err == nil && !fi.IsDir() {
+		return fmt.Errorf("%s is not a folder", s)
+	}
+	return nil
+}
+
 // rpcName also catches getopt_long abbreviations like enable-rp.
 func rpcName(name string) bool {
 	return strings.HasPrefix(name, "rpc") ||
@@ -229,7 +262,7 @@ func (f *field) fail(where string, line int, err error) error {
 	if where != "" {
 		loc += " from " + where
 	}
-	if f.mapName != "" && f.mapKey != "preset" {
+	if f.mapName != "" {
 		return &ValueError{fmt.Errorf("%s: %w", loc, err)}
 	}
 	return &ValueError{fmt.Errorf("%s: %w; default %q", loc, err, f.def)}

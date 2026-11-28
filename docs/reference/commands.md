@@ -54,6 +54,8 @@ commands:
   logs [-f]  show the daemon log; -f keeps following it
   service install|uninstall
             run the daemon as a systemd user service
+  setup     go through the first-run choices again in the
+            terminal interface
   daemon [--detach] [--mode on-demand|always]
             run the daemon (normally started automatically)
   version   print the version and IPC protocol
@@ -202,6 +204,13 @@ pause|resume <job>...
 ```text
 service install|uninstall
           run the daemon as a systemd user service
+```
+
+## setup
+
+```text
+setup     go through the first-run choices again in the
+          terminal interface
 ```
 
 ## show

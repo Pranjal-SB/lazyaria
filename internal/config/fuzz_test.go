@@ -21,7 +21,7 @@ func FuzzLoad(f *testing.F) {
 		"[downloads]\ndir = 5\n",
 		"[keys]\nquit = [\"q\"]\n[keys]\nquit = [\"x\"]\n",
 		"a = {b = {c = {d = {e = {f = {g = 1}}}}}}\n",
-		"[keys]\npreset = \"default\"\nx.y = [\"z\"]\n",
+		"[keys]\nquit = [\"Q\"]\nx.y = [\"z\"]\n",
 	} {
 		f.Add(s)
 	}

@@ -1,0 +1,24 @@
+[34m╭─[m [34;1mSettings[m [34m───────────────────────────────────────────────────────────────────╮[m
+[34m│[m [1mdownloads[m                                                                    [34m│[m
+[34m│[1m▌ dir                     [m  /home/me/Downloads        [90moverride[m                [34m│[m
+[34m│[m    [90mApplies after the daemon restarts. Download directory; empty uses the XDG…[34m│[m
+[34m│[m  remember_last_dir         true                      [90mdefault (not used yet)[m  [34m│[m
+[34m│[m    [90mOffer the last used directory for new jobs.[m                               [34m│[m
+[34m│[m  max_concurrent            3                         [90mfile[m                    [34m│[m
+[34m│[m    [90mMaximum downloads running at once.[m                                        [34m│[m
+[34m│[m  connections_per_server    16                        [90mdefault[m                 [34m│[m
+[34m│[m    [90mConnections per server (aria2 caps this at 16).[m                           [34m│[m
+[34m│[m  split                     16                        [90mdefault[m                 [34m│[m
+[34m│[m    [90mPieces a file is split into.[m                                              [34m│[m
+[34m│[m  min_split_size            4M                        [90mdefault[m                 [34m│[m
+[34m│[m    [90mDo not split pieces smaller than this.[m                                    [34m│[m
+[34m│[m  start_paused              false                     [90mdefault[m                 [34m│[m
+[34m│[m    [90mAdd new jobs in the paused state.[m                                         [34m│[m
+[34m│[m  on_exists                 rename                    [90mdefault[m                 [34m│[m
+[34m│[m    [90mWhat to do when the target file exists.[m                                   [34m│[m
+[34m│[m  file_allocation           auto                      [90mdefault[m                 [34m│[m
+[34m│[m    [90mApplies after the daemon restarts. File allocation method; auto picks per…[34m│[m
+[34m│[m  user_agent                [90mnot set                 [m  [90mdefault[m                 [34m│[m
+[34m╰──────────────────────────────────────────────────────────────────────────────╯[m
+ [90m↑ ↓ choose   enter change   backspace undo a change   esc close[m
+ [90mKeys and colours: edit with lazyaria config edit[m

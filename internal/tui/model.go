@@ -17,8 +17,10 @@ import (
 
 // Model is the whole TUI state.
 type Model struct {
-	o     Options
-	theme Theme
+	o           Options
+	theme       Theme
+	keys        []keyDef // the key table with the [keys] bindings
+	keyProblems []string // what is wrong with those bindings
 
 	gen      int // connection generation; bumped on every disconnect
 	d        Daemon
@@ -49,18 +51,23 @@ type Model struct {
 	toast       toast                 // the note in the footer
 	toastSeq    int
 	remove      removeModal // the remove dialog, when open
-	add         addForm     // the add form, when open
-	prompt      prompt      // a small dialog such as the refresh link, when open
-	promptSeq   int         // numbers prompts
-	menu        menu        // the right-click menu, when open
-	click1      lastClick   // the last left click on a row, for double clicks
-	selWant     string      // a job to select once the list has it
-	addSeq      int         // numbers add batches, so a stale one is known
-	selMoved    time.Time   // when the daemon last moved the selection to another job
-	help        bool        // the key help is open
-	detTop      int         // the first details line shown
-	dumb        bool        // TERM=dumb: ASCII glyphs, no links
-	filter      filter      // the search that / opens
+	set         settingsScreen
+	first       firstRun  // the first-run screen, when open
+	firstShown  bool      // it opened once already this session
+	reloadSeq   int       // the newest settings reload asked for
+	listSeq     int       // the newest settings list asked for
+	add         addForm   // the add form, when open
+	prompt      prompt    // a small dialog such as the refresh link, when open
+	promptSeq   int       // numbers prompts
+	menu        menu      // the right-click menu, when open
+	click1      lastClick // the last left click on a row, for double clicks
+	selWant     string    // a job to select once the list has it
+	addSeq      int       // numbers add batches, so a stale one is known
+	selMoved    time.Time // when the daemon last moved the selection to another job
+	help        bool      // the key help is open
+	detTop      int       // the first details line shown
+	dumb        bool      // TERM=dumb: ASCII glyphs, no links
+	filter      filter    // the search that / opens
 
 	det     daemon.Details // the last details reply
 	detID   string         // the job the pane shows; "" while it is hidden
@@ -70,9 +77,13 @@ type Model struct {
 	detDue  bool           // a fetch is scheduled
 }
 
-func New(o Options) Model { return Model{o: o, theme: NewTheme(o.Settings.UI.Glyphs)} }
+func New(o Options) Model {
+	m := Model{o: o, theme: NewTheme(o.Settings.UI.Glyphs)}
+	m.keys, m.keyProblems = keymap(o.Settings)
+	return m
+}
 
-func (m Model) Init() tea.Cmd { return m.connect() }
+func (m Model) Init() tea.Cmd { return tea.Batch(m.connect(), m.keysToast()) }
 
 func (m Model) cmd(c tea.Cmd) tea.Cmd { return guard(c, m.o.CrashDir) }
 
@@ -115,13 +126,18 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		if m.filter.on && m.filter.pinned == "" { // a pinned view has no field
 			m.filter.field.SetWidth(m.filterFieldWidth())
 		}
+		m.fitSettings()
+		if m.first.open {
+			m.first.dir.SetWidth(m.firstFieldWidth())
+		}
 	case tea.PasteMsg:
 		return m.paste(msg)
 	case addMsg:
 		return m.added(msg)
 	case tea.EnvMsg:
 		if msg.Getenv("TERM") == "dumb" {
-			m.theme, m.dumb = NewTheme("ascii"), true
+			m.dumb = true
+			m.theme = m.newTheme()
 		}
 	case connectedMsg:
 		if msg.gen != m.gen {
@@ -136,7 +152,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			m.addSpeed(s.Down)
 		}
 		search := m.searchCmd() // the results may have changed while away
-		return m, tea.Batch(m.waitEvent(), m.waitFrame(), search)
+		m, first := m.maybeFirstRun()
+		return m, tea.Batch(m.waitEvent(), m.waitFrame(), search, first)
 	case disconnectedMsg:
 		if msg.gen != m.gen {
 			return m, nil
@@ -168,6 +185,12 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			m.status.EngineState = p
 		}
 		cmds := []tea.Cmd{m.waitEvent()}
+		if msg.ev.Type == daemon.EvConfigChanged {
+			cmds = append(cmds, m.reload())
+			if m.set.open {
+				cmds = append(cmds, m.fetchSettings(false))
+			}
+		}
 		if !m.pending {
 			m.pending = true
 			gen := m.gen
@@ -212,6 +235,19 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			m.addSpeed(msg.f.Summary.Down)
 		}
 		return m, m.waitFrame()
+	case settingsMsg:
+		return m.applySettings(msg)
+	case keyProblemsMsg:
+		return m, m.showToast(toast{text: msg.text, bad: true})
+	case firstRunListMsg:
+		return m.openFirstRun(msg.es), nil
+	case firstRunMsg:
+		return m.firstRunDone(msg)
+	case configListMsg:
+		return m.gotSettings(msg)
+	case settingDoneMsg:
+		m.set = m.set.done(msg)
+		m.fitSettings()
 	case detailsMsg:
 		m.gotDetails(msg)
 	case doneMsg:

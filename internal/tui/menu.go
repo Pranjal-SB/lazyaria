@@ -37,14 +37,14 @@ func (mu menu) open() bool { return mu.jobID != "" }
 
 // menuItems are what j allows, in a fixed order, plus copying, which
 // the client does itself.
-func menuItems(j *store.Job) []menuItem {
+func (m Model) menuItems(j *store.Job) []menuItem {
 	var out []menuItem
-	add := func(a, label string) { out = append(out, menuItem{a, label, keyFor(a), ""}) }
+	add := func(a, label string) { out = append(out, menuItem{a, label, m.keyFor(a), ""}) }
 	switch {
 	case allows(j, daemon.ActPause):
-		out = append(out, menuItem{actToggle, menuPause, keyFor(actToggle), daemon.ActPause})
+		out = append(out, menuItem{actToggle, menuPause, m.keyFor(actToggle), daemon.ActPause})
 	case allows(j, daemon.ActResume):
-		out = append(out, menuItem{actToggle, menuResume, keyFor(actToggle), daemon.ActResume})
+		out = append(out, menuItem{actToggle, menuResume, m.keyFor(actToggle), daemon.ActResume})
 	}
 	if allows(j, daemon.ActStopSeeding) {
 		add(actStopSeeding, menuStopSeeding)
@@ -94,7 +94,7 @@ func (m Model) rightClick(kind, id string, x, y int) (Model, tea.Cmd) {
 		return m, nil
 	}
 	if j := m.jobByID(id); j != nil {
-		if items := menuItems(j); len(items) > 0 {
+		if items := m.menuItems(j); len(items) > 0 {
 			m.menu = menu{jobID: j.ID, title: fmt.Sprintf(fmtNum, j.Num), items: items, x: x, y: y, openAt: [2]int{x, y}}
 		}
 	}

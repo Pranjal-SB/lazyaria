@@ -53,6 +53,7 @@ func TestTUISmoke(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	s.UI.FirstRun = false
 	o := tui.Options{
 		Settings: s,
 		CrashDir: t.TempDir(),

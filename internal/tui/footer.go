@@ -29,28 +29,30 @@ var hintPriority = []string{actAdd, actToggle, actRefresh, actOpen, actRemove, a
 // hints are the keys for the selected job, built from what the daemon
 // says it allows, plus the ones that always work.
 func (m Model) hints() []hint {
-	hs := []hint{{keyFor(actAdd), hintAdd, actAdd}}
+	hs := []hint{{m.keyFor(actAdd), hintAdd, actAdd}}
 	if j := m.selected(); j != nil {
 		switch {
 		case slices.Contains(j.Actions, daemon.ActPause):
-			hs = append(hs, hint{keyFor(actToggle), hintPause, actToggle})
+			hs = append(hs, hint{m.keyFor(actToggle), hintPause, actToggle})
 		case slices.Contains(j.Actions, daemon.ActResume):
-			hs = append(hs, hint{keyFor(actToggle), hintResume, actToggle})
+			hs = append(hs, hint{m.keyFor(actToggle), hintResume, actToggle})
 		}
 		if slices.Contains(j.Actions, daemon.ActRefresh) {
-			hs = append(hs, hint{keyFor(actRefresh), hintRefresh, actRefresh})
+			hs = append(hs, hint{m.keyFor(actRefresh), hintRefresh, actRefresh})
 		}
 		if slices.Contains(j.Actions, daemon.ActOpen) && j.Path != "" {
-			hs = append(hs, hint{keyFor(actOpen), hintOpen, actOpen})
+			hs = append(hs, hint{m.keyFor(actOpen), hintOpen, actOpen})
 		}
 		if slices.Contains(j.Actions, daemon.ActRemove) {
-			hs = append(hs, hint{keyFor(actRemove), hintRemove, actRemove})
+			hs = append(hs, hint{m.keyFor(actRemove), hintRemove, actRemove})
 		}
 		if m.layout().narrow() && m.o.Settings.UI.DetailsPosition != "hidden" {
-			hs = append(hs, hint{keyFor(actDetails), hintDetails, actDetails})
+			hs = append(hs, hint{m.keyFor(actDetails), hintDetails, actDetails})
 		}
 	}
-	hs = append(hs, hint{keyFor(actHelp), hintHelp, actHelp}, hint{keyFor(actQuit), hintQuit, actQuit})
+	hs = append(hs, hint{m.keyFor(actHelp), hintHelp, actHelp}, hint{m.keyFor(actQuit), hintQuit, actQuit})
+	// an action a binding left with no key has nothing to show
+	hs = slices.DeleteFunc(hs, func(h hint) bool { return h.key == "" })
 	rank := func(i int) int { return slices.Index(hintPriority, hs[i].action) }
 	for len(hs) > maxHints { // drop the least important, keeping the order
 		worst := 0

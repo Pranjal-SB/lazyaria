@@ -43,6 +43,11 @@ func (m Model) mouse(msg tea.MouseMsg) (Model, tea.Cmd) {
 			delta = -1
 		}
 		switch {
+		case m.set.open && m.set.editing: // the field keeps its row
+		case m.set.open:
+			m.set.move(delta)
+			m.fitSettings()
+		case m.first.open:
 		case m.add.open && m.add.list && m.add.dup == nil:
 			m.listScroll(delta)
 		case m.remove.open() || m.help || m.add.open || m.prompt.open() || m.menu.open():
@@ -74,6 +79,12 @@ func (m Model) mouse(msg tea.MouseMsg) (Model, tea.Cmd) {
 
 func (m Model) click(kind, id string) (Model, tea.Cmd) {
 	switch {
+	case m.set.open:
+		return m.settingsClick(kind, id)
+	case m.first.open:
+		if kind == "modal" && id != "" {
+			return m.firstRunClick(id)
+		}
 	case m.help:
 		m.help = false
 	case m.add.open:

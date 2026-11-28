@@ -14,10 +14,14 @@ import (
 )
 
 func (m Model) key(k tea.KeyPressMsg) (Model, tea.Cmd) {
-	a := actionFor(k.String())
+	a := m.actionFor(k.String())
 	switch {
 	case k.String() == "ctrl+c":
 		return m, tea.Quit
+	case m.set.open:
+		return m.settingsInput(k)
+	case m.first.open:
+		return m.firstRunKey(k)
 	case m.remove.open():
 		return m.removeKey(k)
 	case m.add.open:
@@ -101,6 +105,8 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 		return m.openAdd(nil)
 	case actFilter:
 		return m.openFilter()
+	case actSettings:
+		return m.openSettings()
 	}
 	return m, nil
 }
@@ -159,6 +165,13 @@ func (m Model) formFieldWidth() int { return min(formMaxW, m.layout().w-2) - 7 }
 // the add form, unless ui.paste_detection is off.
 func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
 	switch {
+	case m.set.open:
+		return m.settingsInput(msg)
+	case m.first.open:
+		if m.first.focus == frDir && !m.first.busy {
+			m.first.dir, _ = m.first.dir.Update(msg)
+		}
+		return m, nil
 	case m.add.open:
 		return m.formInput(msg)
 	case m.prompt.open():

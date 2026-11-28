@@ -264,6 +264,7 @@ func options(t *testing.T, ds ...Daemon) Options {
 	if err != nil {
 		t.Fatal(err)
 	}
+	s.UI.FirstRun = false // the first-run tests turn it back on
 	var mu sync.Mutex
 	return Options{
 		Settings: s,

@@ -13,10 +13,10 @@ func (m Model) helpView(maxW, maxH int) overlay {
 	t := m.theme
 	var keys []string
 	kw := 0
-	for _, d := range keyTable {
+	for _, d := range m.keyTable() {
 		kw = max(kw, lipgloss.Width(strings.Join(d.keys, " ")))
 	}
-	for _, d := range keyTable {
+	for _, d := range m.keyTable() {
 		keys = append(keys, " "+t.bold.Render(fmt.Sprintf("%-*s", kw, strings.Join(d.keys, " ")))+"  "+d.help)
 	}
 	if len(keys)+4 > maxH {

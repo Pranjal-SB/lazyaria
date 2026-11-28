@@ -115,6 +115,7 @@ func fileValue(s *Settings, src map[string]Source, key string, v any, lines map[
 	}
 	val, err := f.fromTOML(v)
 	if err == nil {
+		val = f.expand(val)
 		err = f.check(val)
 	}
 	if err != nil {
@@ -163,6 +164,7 @@ func applyMap(s *Settings, src map[string]Source, m map[string]string, kind Sour
 func assign(s *Settings, src map[string]Source, f *field, raw string, kind Source, where string) error {
 	v, err := f.fromString(raw)
 	if err == nil {
+		v = f.expand(v)
 		err = f.check(v)
 	}
 	if err != nil {
@@ -187,9 +189,7 @@ func Set(s *Settings, key, raw string) error {
 func withDynamic(s *Settings, src map[string]Source) []Entry {
 	out := entries(s, src)
 	for _, a := range sortedKeys(s.Keys) {
-		if a != "preset" {
-			out = append(out, lookup("keys."+a).entry(s, src["keys."+a]))
-		}
+		out = append(out, lookup("keys."+a).entry(s, src["keys."+a]))
 	}
 	for _, r := range sortedKeys(s.Theme) {
 		out = append(out, lookup("theme."+r).entry(s, src["theme."+r]))
@@ -202,9 +202,6 @@ func keyConflicts(s *Settings) []Warning {
 	owner := map[string]string{}
 	var w []Warning
 	for _, a := range sortedKeys(s.Keys) {
-		if a == "preset" {
-			continue
-		}
 		for _, k := range s.Keys[a] {
 			if o, ok := owner[k]; ok {
 				w = append(w, Warning{Key: "keys." + a, Msg: fmt.Sprintf("key %q is bound to both %s and %s", k, o, a)})

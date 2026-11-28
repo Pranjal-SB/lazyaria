@@ -26,6 +26,7 @@ const (
 	actDetUp    = "details_up"
 	actQuit     = "quit"
 	actFilter   = "filter"
+	actSettings = "settings"
 
 	actPauseAll    = "pause_all"
 	actResumeAll   = "resume_all"
@@ -40,8 +41,9 @@ const (
 )
 
 // keyDef binds keys to an action. The table is the one place keys live:
-// the key handler, the footer and the help read it, so rebinding keys
-// later only has to edit it.
+// the key handler, the footer and the help read it, through keymap,
+// which applies the [keys] bindings. A new action is a new row here and
+// a new name in config.KeyActions.
 type keyDef struct {
 	action string
 	keys   []string // as tea.KeyPressMsg.String() names them
@@ -79,28 +81,9 @@ var keyTable = []keyDef{
 	{actLimit, []string{"l"}, helpLimit},
 	{actGlobalLimit, []string{"L"}, helpGlobalLimit},
 	{actUndo, []string{"u"}, helpUndo},
+	{actSettings, []string{","}, helpSettings},
 	{actHelp, []string{"?"}, helpHelp},
 	{actQuit, []string{"q", "ctrl+c"}, helpQuit},
-}
-
-// actionFor is the action bound to key, or "".
-func actionFor(key string) string {
-	for _, d := range keyTable {
-		if slices.Contains(d.keys, key) {
-			return d.action
-		}
-	}
-	return ""
-}
-
-// keyFor is the first key bound to action, as the footer shows it.
-func keyFor(action string) string {
-	for _, d := range keyTable {
-		if d.action == action {
-			return d.keys[0]
-		}
-	}
-	return ""
 }
 
 // KeyDoc is one line of the key reference: the keys, the action they run
@@ -110,7 +93,7 @@ type KeyDoc struct {
 	Action, Help string
 }
 
-// KeyHelp is the key table, for the generated key reference.
+// KeyHelp is the default key table, for the generated key reference.
 func KeyHelp() []KeyDoc {
 	out := make([]KeyDoc, len(keyTable))
 	for i, d := range keyTable {
