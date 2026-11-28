@@ -19,6 +19,7 @@ type prompt struct {
 	act     string // what submitting does: an act* name; "" while closed
 	title   string
 	note    string // a muted line under the fields
+	subject string // who the toast says it acted on: "#16", "All downloads"
 	fields  []form.Field
 	buttons form.Buttons
 	focus   int // the fields, then the buttons
@@ -155,6 +156,8 @@ func (m *Model) submitPrompt() tea.Cmd {
 	switch m.prompt.act {
 	case actRefresh:
 		return m.submitRefresh()
+	case actLimit, actGlobalLimit:
+		return m.submitLimit()
 	}
 	return nil
 }

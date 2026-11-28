@@ -81,6 +81,8 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 		return m, m.pauseAll()
 	case actResumeAll:
 		return m, m.resumeAll()
+	case actGlobalLimit:
+		return m, m.askGlobalLimits()
 	case actUndo:
 		return m.undo()
 	case actHelp:
@@ -92,7 +94,7 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 }
 
 // Actions on one job.
-var jobActions = []string{actToggle, actRemove, actStopSeeding, actRefresh, actOpen, actOpenFolder, actCopyLink, actCopyPath}
+var jobActions = []string{actToggle, actRemove, actStopSeeding, actRefresh, actOpen, actOpenFolder, actCopyLink, actCopyPath, actLimit}
 
 // jobAction runs an action on j: the selected job for a key.
 func (m Model) jobAction(a string, j *store.Job) (Model, tea.Cmd) {
@@ -118,6 +120,8 @@ func (m Model) jobAction(a string, j *store.Job) (Model, tea.Cmd) {
 		return m, m.copyLink(j)
 	case actCopyPath:
 		return m, m.copyPath(j)
+	case actLimit:
+		return m.openJobLimit(j), nil
 	}
 	return m, nil
 }

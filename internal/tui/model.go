@@ -181,6 +181,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.done(msg)
 	case promptDoneMsg:
 		return m.promptDone(msg)
+	case globalLimitsMsg:
+		return m.gotGlobalLimits(msg)
 	case toastDoneMsg:
 		if msg.seq == m.toast.seq {
 			m.toast = toast{}

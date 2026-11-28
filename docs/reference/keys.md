@@ -40,6 +40,8 @@ in a dialog are listed in [The terminal interface](../guides/terminal-interface.
 | `O` | open the download's folder |
 | `y` | copy the download's link |
 | `Y` | copy where the download is saved |
+| `l` | speed limit for the selected download |
+| `L` | speed limit for all downloads |
 | `u` | undo a remove while its note shows |
 | `?` | show or hide these keys |
 | `q` `ctrl+c` | quit; downloads keep going |

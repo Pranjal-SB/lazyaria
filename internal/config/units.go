@@ -36,3 +36,14 @@ func ParseDuration(s string) (time.Duration, error) {
 	}
 	return d, nil
 }
+
+// FormatSize writes n with the largest IEC suffix that keeps it exact
+// ("2M", "512K", "1536"), so ParseSize(FormatSize(n)) == n.
+func FormatSize(n int64) string {
+	for i := 4; i >= 1; i-- {
+		if u := int64(1) << (10 * i); n >= u && n%u == 0 {
+			return strconv.FormatInt(n/u, 10) + string("KMGT"[i-1])
+		}
+	}
+	return strconv.FormatInt(n, 10)
+}
