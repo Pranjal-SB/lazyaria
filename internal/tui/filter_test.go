@@ -203,6 +203,20 @@ func TestShowItVanishedPinsJob(t *testing.T) {
 	}
 }
 
+// The pinned view has no field; / opens a fresh one that searches.
+func TestFilterAfterPinSearches(t *testing.T) {
+	d := oldDupDaemon(map[string]*store.Job{"old.pdf": job(9, "old.pdf", store.Done, daemon.ActRemove)})
+	u := pressShowIt(t, d)
+	u.waitFor(t, "#9 old.pdf")
+	u.Send(key("/"))
+	typeText(u, "ubu")
+	u.waitFor(t, `Results for "ubu" (1)`)
+	m := u.quit(t)
+	if m.filter.pinned != "" || !slices.Contains(d.called(), "search ubu 200 0") {
+		t.Fatalf("pinned %q, calls %q", m.filter.pinned, d.called())
+	}
+}
+
 func TestShowItGoneEntirely(t *testing.T) {
 	u := pressShowIt(t, oldDupDaemon(nil))
 	u.waitFor(t, "#9 is no longer in the list")

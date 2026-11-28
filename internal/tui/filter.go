@@ -61,7 +61,7 @@ func (m Model) slot() int {
 }
 
 func (m Model) openFilter() (Model, tea.Cmd) {
-	if !m.filter.on {
+	if !m.filter.on || m.filter.pinned != "" { // a pinned view has no field
 		m.filter = filter{on: true, field: form.NewField("", "", placeFilter, m.theme.muted), gen: m.filter.gen + 1}
 		m.sel[resultsSlot], m.selIx[resultsSlot], m.top[resultsSlot] = "", 0, 0
 	}
