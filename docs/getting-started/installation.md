@@ -38,7 +38,8 @@ curl -fsSL https://pranjal-sb.github.io/lazyaria/install.sh | sh -s -- --version
 | `--help` | list the options |
 
 An existing `laria` that is not a link to lazyaria is left alone. To
-upgrade, run the same command again. `--uninstall` keeps your settings,
+upgrade, run the same command again, or `lazyaria update`; a copy the
+script installed also updates itself (see [Updates](../guides/updates.md)). `--uninstall` keeps your settings,
 job list and logs, and prints where they are.
 
 If the docs site is down, the same script is in the repository:

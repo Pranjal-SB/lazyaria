@@ -56,6 +56,8 @@ commands:
             run the daemon as a systemd user service
   setup     go through the first-run choices again in the
             terminal interface
+  update    install a newer lazyaria now if one is out, or print
+            the command that updates this copy
   daemon [--detach] [--mode on-demand|always]
             run the daemon (normally started automatically)
   version   print the version and IPC protocol
@@ -246,6 +248,13 @@ Flags:
 ```text
 undo <token>
           bring back what a remove took, files included
+```
+
+## update
+
+```text
+update    install a newer lazyaria now if one is out, or print
+          the command that updates this copy
 ```
 
 ## version

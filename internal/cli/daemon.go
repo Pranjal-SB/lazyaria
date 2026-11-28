@@ -44,6 +44,11 @@ func Daemon(ctx context.Context, args []string, _, errOut io.Writer) int {
 		return detachDaemon(*mode, errOut)
 	}
 
+	flags := map[string]string{}
+	if *mode != "" {
+		flags["daemon.mode"] = *mode
+	}
+	guardCrashLoop(flags) // before the hand-off is taken, so a rollback keeps it
 	ho, err := takeHandoff()
 	if err != nil {
 		fmt.Fprintln(errOut, "lazyaria daemon:", err)

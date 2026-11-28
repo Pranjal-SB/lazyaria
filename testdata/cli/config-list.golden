@@ -1046,7 +1046,7 @@
     "live": true,
     "enum": [],
     "help": "Check GitHub for a newer lazyaria in the background; only the latest version number is fetched, nothing about you is sent.",
-    "not_used_yet": true
+    "not_used_yet": false
   },
   {
     "key": "updates.auto",
@@ -1057,7 +1057,7 @@
     "live": true,
     "enum": [],
     "help": "Install updates by itself when nothing is downloading, if lazyaria was installed with the install script.",
-    "not_used_yet": true
+    "not_used_yet": false
   },
   {
     "key": "log.level",

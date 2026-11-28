@@ -7,6 +7,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"flag"
 	"fmt"
@@ -44,6 +45,7 @@ var commands = map[string]func(ctx context.Context, args []string, out, errOut i
 	"logs":    cli.Logs,
 	"service": cli.Service,
 	"setup":   cli.Setup,
+	"update":  cli.Update,
 }
 
 const usage = `usage: lazyaria <command> [args]
@@ -80,6 +82,8 @@ commands:
             run the daemon as a systemd user service
   setup     go through the first-run choices again in the
             terminal interface
+  update    install a newer lazyaria now if one is out, or print
+            the command that updates this copy
   daemon [--detach] [--mode on-demand|always]
             run the daemon (normally started automatically)
   version   print the version and IPC protocol
@@ -88,7 +92,13 @@ commands:
 exit codes: 0 ok, 1 error, 2 usage, 3 daemon unreachable, 4 duplicate or refused
 `
 
+// changelog is shown in the terminal interface's What's new screen.
+//
+//go:embed CHANGELOG.md
+var changelog string
+
 func main() {
+	cli.Changelog = changelog
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	// After the first signal the default action is back, so a second one
 	// ends a slow shutdown at once.
@@ -156,6 +166,7 @@ func cmdVersion(_ context.Context, args []string, out, errOut io.Writer) int {
 		return 2
 	}
 	fmt.Fprintf(out, "lazyaria %s (protocol %d)\n", buildinfo.Version, buildinfo.Protocol)
+	cli.UpdateNote(errOut) // stderr, so scripts reading the version are unaffected
 	return 0
 }
 

@@ -68,6 +68,7 @@ type Model struct {
 	detTop      int       // the first details line shown
 	dumb        bool      // TERM=dumb: ASCII glyphs, no links
 	filter      filter    // the search that / opens
+	upd         updateUI  // the update notice and What's new screen
 
 	det     daemon.Details // the last details reply
 	detID   string         // the job the pane shows; "" while it is hidden
@@ -184,6 +185,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		if p, ok := msg.ev.Data["phase"].(string); ok && msg.ev.Type == "engine.state" {
 			m.status.EngineState = p
 		}
+		m.updateEvent(msg.ev)
 		cmds := []tea.Cmd{m.waitEvent()}
 		if msg.ev.Type == daemon.EvConfigChanged {
 			cmds = append(cmds, m.reload())
@@ -250,6 +252,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		m.fitSettings()
 	case detailsMsg:
 		m.gotDetails(msg)
+	case notesMsg:
+		m.gotNotes(msg)
 	case doneMsg:
 		return m.done(msg)
 	case promptDoneMsg:

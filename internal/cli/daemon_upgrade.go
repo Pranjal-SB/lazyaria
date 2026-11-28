@@ -45,7 +45,7 @@ func takeHandoff() (*handoff, error) {
 // than us. Re-executing the same version would leave every newer client
 // asking again, forever.
 func checkUpgrade(ctx context.Context) error {
-	exe, err := os.Executable()
+	exe, err := executable()
 	if err != nil {
 		return fmt.Errorf("not upgrading: cannot find the daemon binary: %w; run `lazyaria doctor`", err)
 	}
@@ -99,12 +99,12 @@ func (d *daemonProc) prepareUpgrade() *upgradeState {
 // aria2c's --stop-with-process still points at us. It returns only on failure.
 func (u *upgradeState) exec() error {
 	defer syscall.Close(u.listenFD)
-	exe, err := os.Executable()
+	exe, err := executable()
 	if err == nil {
 		err = ipc.KeepOnExec(u.listenFD, u.lockFD)
 	}
 	if err == nil {
-		err = syscall.Exec(exe, os.Args, u.env)
+		err = execve(exe, os.Args, u.env)
 	}
 	return fmt.Errorf("exec %s: %w", exe, err)
 }

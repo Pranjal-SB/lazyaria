@@ -18,9 +18,9 @@
 [34m││[m [1m[ shift+tab  [m  previous tab                                  [1mL            [m  speed limit for all downloads          [34m│[90m│[m
 [34m││[m [1menter        [m  open or close details on a narrow terminal    [1mu            [m  undo a remove while its note shows     [34m│[90m│[m
 [34m││[m [1mJ            [m  scroll details down                           [1m,            [m  change settings                        [34m│[90m│[m
-[34m││[m [1mK            [m  scroll details up                             [1m?            [m  show or hide these keys                [34m│[90m│[m
-[34m││[m [1ma            [m  add a download                                [1mq ctrl+c     [m  quit; downloads keep going             [34m│[90m│[m
-[34m││[m [1m/            [m  filter downloads by name or link                                                                    [34m│[90m│[m
+[34m││[m [1mK            [m  scroll details up                             [1mn            [m  show what is new in lazyaria           [34m│[90m│[m
+[34m││[m [1ma            [m  add a download                                [1m?            [m  show or hide these keys                [34m│[90m│[m
+[34m││[m [1m/            [m  filter downloads by name or link              [1mq ctrl+c     [m  quit; downloads keep going             [34m│[90m│[m
 [34m││[m                                                                                                                    [34m│[90m│[m
 [34m││[m [90mHold Shift to select text in your terminal.[m                                                                        [34m│[90m│[m
 [34m│╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯[90m│[m

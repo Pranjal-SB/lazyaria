@@ -60,5 +60,6 @@ dialogs, forms and the settings screen cannot be changed.
 | `global_limit` | `L` | speed limit for all downloads |
 | `undo` | `u` | undo a remove while its note shows |
 | `settings` | `,` | change settings |
+| `whats_new` | `n` | show what is new in lazyaria |
 | `help` | `?` | show or hide these keys |
 | `quit` | `q` `ctrl+c` | quit; downloads keep going |

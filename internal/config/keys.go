@@ -11,5 +11,5 @@ var KeyActions = []string{
 	"add", "filter", "pause_resume", "remove",
 	"pause_all", "resume_all", "stop_seeding", "refresh",
 	"open", "open_folder", "copy_link", "copy_path", "limit", "global_limit",
-	"undo", "settings", "help", "quit",
+	"undo", "settings", "whats_new", "help", "quit",
 }

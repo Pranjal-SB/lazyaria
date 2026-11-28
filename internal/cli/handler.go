@@ -35,21 +35,12 @@ func (h handler) Status(context.Context) (ipc.Status, error) {
 		Aria2Version:    h.d.ariaVer,
 		DownloadDir:     s.Downloads.Dir,
 		InhibitingSleep: h.d.inhibiting.Load(),
+		Update:          h.d.updateInfo(),
 	}, nil
 }
 
 // Upgrade only queues the upgrade, so this call's reply goes out first.
-func (h handler) Upgrade(ctx context.Context) error {
-	if err := checkUpgrade(ctx); err != nil {
-		h.d.log.Warn("upgrade refused", "err", err)
-		return err
-	}
-	select {
-	case h.d.upgradeReq <- struct{}{}:
-	default:
-	}
-	return nil
-}
+func (h handler) Upgrade(ctx context.Context) error { return h.d.requestUpgrade(ctx) }
 
 func (h handler) RestartEngine(context.Context) error { return h.d.restartEngine() }
 

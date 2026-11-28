@@ -8,15 +8,21 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 
 	"github.com/charmbracelet/x/term"
 
+	"github.com/Pranjal-SB/lazyaria/internal/buildinfo"
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/tui"
+	"github.com/Pranjal-SB/lazyaria/internal/update"
 )
+
+// Changelog is CHANGELOG.md, embedded by main, for the What's new screen.
+var Changelog string
 
 // TUI runs the terminal interface, which `lazyaria` with no command opens
 // in a terminal.
@@ -76,6 +82,10 @@ func runTUI(ctx context.Context, out, errOut io.Writer, setup bool) int {
 		StartAtLogin: startAtLogin(&installing, serviceInstaller()),
 		CrashDir:     p.StateDir,
 		Prog:         Prog,
+
+		Changelog: Changelog,
+		Notes:     update.New().Notes,
+		UpdatedTo: updatedTo(p.StateDir, buildinfo.Version),
 	})
 	if err != nil {
 		return fail(errOut, "", err)
@@ -157,4 +167,17 @@ func applyOverrides(ctx context.Context, c interface {
 		}
 	}
 	return nil
+}
+
+// updatedTo is version on its first run after an update, so the interface
+// says so once; otherwise "". A rollback or downgrade is not an update.
+func updatedTo(stateDir, version string) string {
+	if version == "dev" {
+		return ""
+	}
+	prev := update.FirstRunOf(filepath.Join(stateDir, "seen-version"), version)
+	if prev == "" || !ipc.Older(prev, version) {
+		return ""
+	}
+	return version
 }

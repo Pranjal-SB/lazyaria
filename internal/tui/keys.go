@@ -27,6 +27,7 @@ const (
 	actQuit     = "quit"
 	actFilter   = "filter"
 	actSettings = "settings"
+	actWhatsNew = "whats_new"
 
 	actPauseAll    = "pause_all"
 	actResumeAll   = "resume_all"
@@ -82,6 +83,7 @@ var keyTable = []keyDef{
 	{actGlobalLimit, []string{"L"}, helpGlobalLimit},
 	{actUndo, []string{"u"}, helpUndo},
 	{actSettings, []string{","}, helpSettings},
+	{actWhatsNew, []string{"n"}, helpWhatsNew},
 	{actHelp, []string{"?"}, helpHelp},
 	{actQuit, []string{"q", "ctrl+c"}, helpQuit},
 }

@@ -65,6 +65,11 @@ type Options struct {
 	// LookPath finds programs on PATH; nil: exec.LookPath.
 	LookPath func(string) (string, error)
 
+	Changelog string                                                    // CHANGELOG.md, for the What's new screen
+	Notes     func(ctx context.Context, version string) (string, error) // a release's notes, fetched when asked for
+	UpdatedTo string                                                    // set on the first run after an update: the new version
+	Version   string                                                    // this binary's version; "" is buildinfo.Version
+
 	ctx context.Context // ends when Run returns; calls with no deadline use it
 }
 

@@ -155,8 +155,8 @@ type UISettings struct {
 }
 
 type UpdatesSettings struct {
-	Check bool `toml:"check" default:"true" live:"true" help:"Check GitHub for a newer lazyaria in the background; only the latest version number is fetched, nothing about you is sent." unused:"true"`
-	Auto  bool `toml:"auto" default:"true" live:"true" help:"Install updates by itself when nothing is downloading, if lazyaria was installed with the install script." unused:"true"`
+	Check bool `toml:"check" default:"true" live:"true" help:"Check GitHub for a newer lazyaria in the background; only the latest version number is fetched, nothing about you is sent."`
+	Auto  bool `toml:"auto" default:"true" live:"true" help:"Install updates by itself when nothing is downloading, if lazyaria was installed with the install script."`
 }
 
 type LogSettings struct {
