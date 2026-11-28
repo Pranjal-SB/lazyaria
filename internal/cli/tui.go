@@ -49,20 +49,15 @@ func runTUI(ctx context.Context, out, errOut io.Writer, setup bool) int {
 	if err != nil {
 		return fail(errOut, "", err)
 	}
-	// Setting up the login service stops the running daemon. A dial in
-	// that gap would start another one, which would take the lock from
-	// the service's, so no dial runs while it does.
 	var installing sync.RWMutex
-	dial := func(ctx context.Context) (*ipc.Client, error) {
-		installing.RLock()
-		defer installing.RUnlock()
+	dial := notWhileInstalling(&installing, func(ctx context.Context) (*ipc.Client, error) {
 		c, err := handshake(ctx, p, s.Daemon.AutoStart, exe)
 		if err != nil {
 			return nil, err
 		}
 		c.Redial = nil // the TUI reconnects, re-subscribes and re-fetches itself
 		return c, nil
-	}
+	})
 	if c, err := dial(ctx); err == nil {
 		applyOverrides(ctx, c, s) // a daemon that cannot list them leaves the local ones
 		c.Close()
@@ -78,7 +73,7 @@ func runTUI(ctx context.Context, out, errOut io.Writer, setup bool) int {
 		Settings:     s,
 		Reload:       reloader(os.Environ()),
 		Setup:        setup,
-		StartAtLogin: startAtLogin(&installing),
+		StartAtLogin: startAtLogin(&installing, serviceInstaller()),
 		CrashDir:     p.StateDir,
 		Prog:         Prog,
 	})
@@ -91,15 +86,39 @@ func runTUI(ctx context.Context, out, errOut io.Writer, setup bool) int {
 	return exitOK
 }
 
-// startAtLogin runs `service install` for the first-run screen, or is
-// nil where there is no systemd user service to install.
-func startAtLogin(installing *sync.RWMutex) func(context.Context) error {
-	if _, err := exec.LookPath("systemctl"); err != nil {
+// Setting up the login service stops the running daemon. A dial in that
+// gap would start another one, which would take the lock from the
+// service's, so no dial runs while an install does.
+
+// notWhileInstalling makes dial wait for an install that is running.
+func notWhileInstalling(installing *sync.RWMutex, dial func(context.Context) (*ipc.Client, error)) func(context.Context) (*ipc.Client, error) {
+	return func(ctx context.Context) (*ipc.Client, error) {
+		installing.RLock()
+		defer installing.RUnlock()
+		return dial(ctx)
+	}
+}
+
+// startAtLogin runs install for the first-run screen with no dial at the
+// same time, or is nil when there is nothing to install with.
+func startAtLogin(installing *sync.RWMutex, install func(context.Context) error) func(context.Context) error {
+	if install == nil {
 		return nil
 	}
 	return func(ctx context.Context) error {
 		installing.Lock()
 		defer installing.Unlock()
+		return install(ctx)
+	}
+}
+
+// serviceInstaller runs `service install`, or is nil where there is no
+// systemd user service to install.
+func serviceInstaller() func(context.Context) error {
+	if _, err := exec.LookPath("systemctl"); err != nil {
+		return nil
+	}
+	return func(ctx context.Context) error {
 		var b bytes.Buffer
 		if Service(ctx, []string{"install"}, &b, &b) != exitOK {
 			return errors.New(strings.Join(strings.Fields(b.String()), " "))
