@@ -17,6 +17,7 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/buildinfo"
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/daemon"
+	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 	"github.com/Pranjal-SB/lazyaria/internal/update"
 )
@@ -124,6 +125,52 @@ func TestGuardCrashLoopKeepsNewerSchema(t *testing.T) {
 	}
 	if s := r.state(); s.IsBad(buildinfo.Version) || s.Pending != nil {
 		t.Fatalf("state: %+v", s)
+	}
+}
+
+// An update installed before any daemon made the database still guards
+// it: no database counts as schema 0, and the new version created one.
+func TestGuardCrashLoopFreshDatabaseCountsAsSchemaZero(t *testing.T) {
+	r := newRollbackEnv(t, -1)
+	state := update.StatePath(r.p.StateDir)
+	if got := schemaOf(r.p.DB); got != 0 {
+		t.Fatalf("schemaOf with no database = %d, want 0", got)
+	}
+	update.Installed(state, "", "0.0.9", buildinfo.Version, schemaOf(r.p.DB))
+	st, err := store.Open(r.p.DB) // the new version's daemon creates the database
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+	update.Started(state, buildinfo.Version)
+	update.Started(state, buildinfo.Version)
+	guardCrashLoop(nil)
+	if r.binary(t) != string(versionScript("new")) || len(r.execs) > 0 {
+		t.Fatal("rolled back to a binary that never saw this database")
+	}
+}
+
+// A daemon of the pending version is serving: one that lost the lock race
+// must not roll it back, whatever the count says.
+func TestGuardCrashLoopSparesAServingDaemon(t *testing.T) {
+	r := newRollbackEnv(t, -1)
+	l, lock, err := ipc.Listen(r.p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Close()
+	defer l.Close()
+	state := update.StatePath(r.p.StateDir)
+	update.Started(state, buildinfo.Version)
+	update.Started(state, buildinfo.Version)
+	guardCrashLoop(nil)
+	if r.binary(t) != string(versionScript("new")) || len(r.execs) > 0 {
+		t.Fatal("rolled back while a daemon answers on the socket")
+	}
+	l.Close()
+	guardCrashLoop(nil)
+	if r.binary(t) != string(versionScript("old")) {
+		t.Fatal("no rollback once nothing answers")
 	}
 }
 

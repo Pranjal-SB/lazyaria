@@ -17,6 +17,7 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Pranjal-SB/lazyaria/internal/buildinfo"
@@ -37,6 +38,8 @@ type Client struct {
 	API  string // REST API for the fallback and release notes; "" turns both off
 }
 
+var warnBase sync.Once
+
 // New is the client for GitHub, or for the server in LAZYARIA_BASE_URL.
 func New() *Client {
 	c := &Client{Base: defaultBase, API: defaultAPI}
@@ -44,7 +47,8 @@ func New() *Client {
 		if allowedBase(b) {
 			c.Base, c.API = strings.TrimRight(b, "/"), ""
 		} else {
-			slog.Warn("ignoring "+BaseEnv+": it must be https, or http to this machine", "value", b)
+			// New runs on every status call; say it once.
+			warnBase.Do(func() { slog.Warn("ignoring "+BaseEnv+": it must be https, or http to this machine", "value", b) })
 		}
 	}
 	c.HTTP = &http.Client{Timeout: 5 * time.Minute, CheckRedirect: noDowngrade}
