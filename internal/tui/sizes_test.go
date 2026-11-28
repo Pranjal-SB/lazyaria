@@ -53,6 +53,7 @@ func TestTinySizesDraw(t *testing.T) {
 // buttons, at any width.
 func TestDoubleClickNeverDeletes(t *testing.T) {
 	t.Parallel()
+	es := schemaEntries(t)
 	for _, h := range []int{5, 24} {
 		for w := 66; w <= 86; w++ {
 			t.Run(fmt.Sprintf("%dx%d", w, h), func(t *testing.T) {
@@ -94,6 +95,34 @@ func TestDoubleClickNeverDeletes(t *testing.T) {
 				}
 				if footer && tested == 0 {
 					t.Fatal("the footer is drawn but none of its keys was clicked")
+				}
+				// Over the settings and first-run screens a double click on
+				// a footer key or a row under them opens no dialog.
+				set, _ := m.run(actSettings)
+				set = update(set, configListMsg{seq: set.listSeq, es: es, show: true})
+				if !set.set.open || len(set.set.entries) == 0 {
+					t.Fatal("the settings screen did not open with its list")
+				}
+				for name, s := range map[string]Model{"settings": set, "first run": m.openFirstRun(nil)} {
+					for _, l := range m.layers() {
+						if !strings.HasPrefix(l.GetID(), layerBtn) && !strings.HasPrefix(l.GetID(), layerRow) {
+							continue
+						}
+						x, y := l.GetX(), l.GetY()
+						c := update(s, tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}, tea.MouseReleaseMsg{X: x, Y: y, Button: tea.MouseLeft},
+							tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}, tea.MouseReleaseMsg{X: x, Y: y, Button: tea.MouseLeft})
+						if c.remove.open() {
+							t.Fatalf("a double click at %d,%d over the %s screen opened the remove dialog", x, y, name)
+						}
+						// The screen's backdrop takes the clicks; routing must hold without it too.
+						kind, id, _ := strings.Cut(l.GetID(), ":")
+						c = s
+						for range 2 { // each click: a second one would close what the first opened
+							if c, _ = c.click(kind, id); c.remove.open() {
+								t.Fatalf("a double click on %s under the %s screen opened the remove dialog", l.GetID(), name)
+							}
+						}
+					}
 				}
 			})
 		}

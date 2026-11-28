@@ -50,6 +50,17 @@ func TestMenuOnFilterResultNotLoaded(t *testing.T) {
 	}
 }
 
+func TestNoMenuOverSettingsOrFirstRun(t *testing.T) {
+	m := sampleModel(t, 120, 32)
+	set := m
+	set.set = settingsScreen{open: true}
+	for name, s := range map[string]Model{"settings": set, "first run": m.openFirstRun(nil)} {
+		if s, _ = s.rightClick("row", "conference-talk-1080p.mkv", 10, 8); s.menu.open() {
+			t.Fatalf("a right click opened the menu over the %s screen", name)
+		}
+	}
+}
+
 func TestMenuClampedAtEdge(t *testing.T) {
 	m := update(sampleModel(t, 90, 30), rightClick(88, 5))
 	if !m.menu.open() {
