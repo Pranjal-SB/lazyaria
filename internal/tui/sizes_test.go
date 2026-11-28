@@ -96,16 +96,27 @@ func TestDoubleClickNeverDeletes(t *testing.T) {
 				if footer && tested == 0 {
 					t.Fatal("the footer is drawn but none of its keys was clicked")
 				}
-				// Over the settings and first-run screens a double click on
-				// a footer key or a row under them opens no dialog.
+				// Over the settings and first-run screens a double click on a
+				// footer key or a row under them opens no dialog. What's new,
+				// like the key help, closes on the first click, so only the
+				// click that closes it is checked.
 				set, _ := m.run(actSettings)
 				set = update(set, configListMsg{seq: set.listSeq, es: es, show: true})
 				if !set.set.open || len(set.set.entries) == 0 {
 					t.Fatal("the settings screen did not open with its list")
 				}
-				for name, s := range map[string]Model{"settings": set, "first run": m.openFirstRun(nil)} {
+				news, _ := m.openWhatsNew()
+				for name, s := range map[string]Model{"settings": set, "first run": m.openFirstRun(nil), "what's new": news} {
 					for _, l := range m.layers() {
 						if !strings.HasPrefix(l.GetID(), layerBtn) && !strings.HasPrefix(l.GetID(), layerRow) {
+							continue
+						}
+						// The screen's backdrop takes the clicks; routing must hold without it too.
+						kind, id, _ := strings.Cut(l.GetID(), ":")
+						if c, _ := s.click(kind, id); c.remove.open() {
+							t.Fatalf("a click on %s under the %s screen opened the remove dialog", l.GetID(), name)
+						}
+						if name == "what's new" {
 							continue
 						}
 						x, y := l.GetX(), l.GetY()
@@ -113,14 +124,6 @@ func TestDoubleClickNeverDeletes(t *testing.T) {
 							tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}, tea.MouseReleaseMsg{X: x, Y: y, Button: tea.MouseLeft})
 						if c.remove.open() {
 							t.Fatalf("a double click at %d,%d over the %s screen opened the remove dialog", x, y, name)
-						}
-						// The screen's backdrop takes the clicks; routing must hold without it too.
-						kind, id, _ := strings.Cut(l.GetID(), ":")
-						c = s
-						for range 2 { // each click: a second one would close what the first opened
-							if c, _ = c.click(kind, id); c.remove.open() {
-								t.Fatalf("a double click on %s under the %s screen opened the remove dialog", l.GetID(), name)
-							}
 						}
 					}
 				}

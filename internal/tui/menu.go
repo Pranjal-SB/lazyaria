@@ -86,7 +86,7 @@ func (m Model) jobByID(id string) *store.Job {
 
 // rightClick selects the row under the pointer and opens its menu there.
 func (m Model) rightClick(kind, id string, x, y int) (Model, tea.Cmd) {
-	if m.set.open || m.first.open || m.remove.open() || m.add.open || m.prompt.open() || m.help {
+	if m.set.open || m.first.open || m.remove.open() || m.add.open || m.prompt.open() || m.help || m.upd.open {
 		return m, nil
 	}
 	m.menu = menu{}

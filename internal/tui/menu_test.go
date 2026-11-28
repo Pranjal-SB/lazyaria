@@ -54,7 +54,8 @@ func TestNoMenuOverSettingsOrFirstRun(t *testing.T) {
 	m := sampleModel(t, 120, 32)
 	set := m
 	set.set = settingsScreen{open: true}
-	for name, s := range map[string]Model{"settings": set, "first run": m.openFirstRun(nil)} {
+	news, _ := m.openWhatsNew()
+	for name, s := range map[string]Model{"settings": set, "first run": m.openFirstRun(nil), "what's new": news} {
 		if s, _ = s.rightClick("row", "conference-talk-1080p.mkv", 10, 8); s.menu.open() {
 			t.Fatalf("a right click opened the menu over the %s screen", name)
 		}

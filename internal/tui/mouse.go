@@ -50,7 +50,7 @@ func (m Model) mouse(msg tea.MouseMsg) (Model, tea.Cmd) {
 		case m.first.open:
 		case m.add.open && m.add.list && m.add.dup == nil:
 			m.listScroll(delta)
-		case m.remove.open() || m.help || m.add.open || m.prompt.open() || m.menu.open():
+		case m.remove.open() || m.help || m.add.open || m.prompt.open() || m.menu.open() || m.upd.open:
 		case kind == "pane" && id == "details":
 			m.detTop = min(max(m.detTop+delta, 0), m.detailsMaxTop())
 		case kind == "row" || kind == "pane" && id == "list":
@@ -110,6 +110,8 @@ func (m Model) click(kind, id string) (Model, tea.Cmd) {
 		}
 	case m.menu.open():
 		return m.menuClick(kind, id)
+	case m.upd.open: // like the key help, a click closes it
+		m.upd.open = false
 	case kind == "row":
 		if m.selectRow(id) {
 			return m.rowClicked(id)
