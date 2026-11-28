@@ -1,6 +1,14 @@
 package tui
 
-// Settings: live reload.
+// The settings screen and live reload.
 const (
 	fmtReloadFailed = "Could not read the new settings: %v"
+
+	helpSettings         = "change settings"
+	titleSettings        = "Settings"
+	textNotSet           = "not set"
+	textRestartMark      = "Applies after the daemon restarts"
+	textSettingsKeys     = "↑ ↓ choose   enter change   backspace undo a change   esc close"
+	textSettingsEditKeys = "enter save   esc cancel"
+	fmtSettingsKeysNote  = "Keys and colours: edit with %s config edit"
 )

@@ -43,6 +43,9 @@ func (m Model) compose() *lipgloss.Compositor { return lipgloss.NewCompositor(m.
 // layers are the screen's layers: the drawn lines, and blank layers with
 // ids over the parts a click can reach.
 func (m Model) layers() []*lipgloss.Layer {
+	if m.set.open {
+		return m.settingsLayers()
+	}
 	l := m.layout()
 	var hits []*lipgloss.Layer
 	hitBox := func(id string, x, y, w, h, z int) {

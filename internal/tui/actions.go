@@ -17,6 +17,8 @@ func (m Model) key(k tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch {
 	case k.String() == "ctrl+c":
 		return m, tea.Quit
+	case m.set.open:
+		return m.settingsInput(k)
 	case m.remove.open():
 		return m.removeKey(k)
 	case m.add.open:
@@ -83,6 +85,8 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 		m.help = true
 	case actAdd:
 		return m.openAdd(nil)
+	case actSettings:
+		return m.openSettings()
 	}
 	return m, nil
 }
@@ -106,6 +110,8 @@ func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
 	switch {
 	case m.add.open:
 		return m.formInput(msg)
+	case m.set.open:
+		return m.settingsInput(msg)
 	case m.remove.open() || m.help || !m.o.Settings.UI.PasteDetection:
 		return m, nil
 	}

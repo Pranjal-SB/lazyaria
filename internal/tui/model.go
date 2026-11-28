@@ -46,13 +46,14 @@ type Model struct {
 	toast       toast             // the note in the footer
 	toastSeq    int
 	remove      removeModal // the remove dialog, when open
-	add         addForm     // the add form, when open
-	selWant     string      // a job to select once the list has it
-	addSeq      int         // numbers add batches, so a stale one is known
-	selMoved    time.Time   // when the daemon last moved the selection to another job
-	help        bool        // the key help is open
-	detTop      int         // the first details line shown
-	dumb        bool        // TERM=dumb: ASCII glyphs, no links
+	set         settingsScreen
+	add         addForm   // the add form, when open
+	selWant     string    // a job to select once the list has it
+	addSeq      int       // numbers add batches, so a stale one is known
+	selMoved    time.Time // when the daemon last moved the selection to another job
+	help        bool      // the key help is open
+	detTop      int       // the first details line shown
+	dumb        bool      // TERM=dumb: ASCII glyphs, no links
 
 	det     daemon.Details // the last details reply
 	detID   string         // the job the pane shows; "" while it is hidden
@@ -95,6 +96,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.w, m.h = msg.Width, msg.Height
 		m.add.setWidth(m.formFieldWidth())
+		m.fitSettings()
 	case tea.PasteMsg:
 		return m.paste(msg)
 	case addMsg:
@@ -150,6 +152,9 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		cmds := []tea.Cmd{m.waitEvent()}
 		if msg.ev.Type == daemon.EvConfigChanged {
 			cmds = append(cmds, m.reload())
+			if m.set.open {
+				cmds = append(cmds, m.fetchSettings(false))
+			}
 		}
 		if !m.pending {
 			m.pending = true
@@ -179,6 +184,11 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m, m.waitFrame()
 	case settingsMsg:
 		return m.applySettings(msg)
+	case configListMsg:
+		return m.gotSettings(msg)
+	case settingDoneMsg:
+		m.set = m.set.done(msg)
+		m.fitSettings()
 	case detailsMsg:
 		m.gotDetails(msg)
 	case doneMsg:

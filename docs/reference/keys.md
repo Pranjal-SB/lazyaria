@@ -33,5 +33,6 @@ in a dialog are listed in [The terminal interface](../guides/terminal-interface.
 | `space` | pause or resume |
 | `x` `delete` | remove from the list |
 | `u` | undo a remove while its note shows |
+| `,` | change settings |
 | `?` | show or hide these keys |
 | `q` `ctrl+c` | quit; downloads keep going |

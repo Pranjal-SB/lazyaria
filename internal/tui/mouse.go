@@ -43,6 +43,9 @@ func (m Model) mouse(msg tea.MouseMsg) (Model, tea.Cmd) {
 			delta = -1
 		}
 		switch {
+		case m.set.open:
+			m.set.move(delta)
+			m.fitSettings()
 		case m.remove.open() || m.help || m.add.open:
 		case kind == "pane" && id == "details":
 			m.detTop = min(max(m.detTop+delta, 0), m.detailsMaxTop())
@@ -66,6 +69,8 @@ func (m Model) mouse(msg tea.MouseMsg) (Model, tea.Cmd) {
 
 func (m Model) click(kind, id string) (Model, tea.Cmd) {
 	switch {
+	case m.set.open:
+		return m.settingsClick(kind, id)
 	case m.help:
 		m.help = false
 	case m.add.open:
