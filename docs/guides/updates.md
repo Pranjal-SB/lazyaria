@@ -93,10 +93,15 @@ version until you quit and start it again.
 
 ## If an update goes wrong
 
-If the new daemon cannot start, or fails to start twice in a row, lazyaria
-puts `lazyaria.old` back, records that version, and never installs it
-again. If a new version cannot run at all, the step that runs
-`lazyaria version` stops it before anything is replaced.
+If the switch to the new binary fails, or the new daemon fails twice in a
+row before it has run for a minute, lazyaria puts `lazyaria.old` back,
+records that version, and never installs it again. If a new version cannot
+run at all, the step that runs `lazyaria version` stops it before anything
+is replaced.
+
+There is one exception. If the new version has already upgraded the
+job database, the old version could not open it, so lazyaria keeps the
+new version and says why in the log (`lazyaria logs`).
 
 To go back by hand:
 
