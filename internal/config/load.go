@@ -115,6 +115,7 @@ func fileValue(s *Settings, src map[string]Source, key string, v any, lines map[
 	}
 	val, err := f.fromTOML(v)
 	if err == nil {
+		val = f.expand(val)
 		err = f.check(val)
 	}
 	if err != nil {
@@ -163,6 +164,7 @@ func applyMap(s *Settings, src map[string]Source, m map[string]string, kind Sour
 func assign(s *Settings, src map[string]Source, f *field, raw string, kind Source, where string) error {
 	v, err := f.fromString(raw)
 	if err == nil {
+		v = f.expand(v)
 		err = f.check(v)
 	}
 	if err != nil {

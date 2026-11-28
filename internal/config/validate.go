@@ -217,6 +217,20 @@ func ParseExtraArg(arg string) (name, value string, err error) {
 	return name, value, nil
 }
 
+// expand turns a leading ~ or ~/ in a folder into the home folder, so a
+// hand-written ~/Downloads works wherever the value comes from.
+func (f *field) expand(v any) any {
+	s, ok := v.(string)
+	if !ok || f.kind != "dir" || (s != "~" && !strings.HasPrefix(s, "~/")) {
+		return v
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return v // checkDir then says it is not absolute
+	}
+	return filepath.Join(home, s[1:])
+}
+
 // checkDir takes an empty value (the default folder) or a full path that
 // is a folder or does not exist yet.
 func checkDir(s string) error {
