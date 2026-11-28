@@ -10,6 +10,7 @@ import (
 
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
+	"github.com/Pranjal-SB/lazyaria/internal/textutil"
 )
 
 const configUsage = "usage: lazyaria config list [--json] | get KEY | set KEY VALUE | reset KEY | edit | path | keys"
@@ -86,7 +87,7 @@ func Config(ctx context.Context, args []string, out, errOut io.Writer) int {
 		if err != nil {
 			return fail(errOut, "config", err)
 		}
-		fmt.Fprintf(out, "%s (%s)\n", fmtValue(maskSetting(e.Key, e.Value)), e.Source)
+		fmt.Fprintf(out, "%s (%s)\n", fmtValue(textutil.MaskSetting(e.Key, e.Value)), e.Source)
 	case "set":
 		if err := c.ConfigSet(ctx, pos[0], pos[1]); err != nil {
 			return fail(errOut, "config", err)
@@ -137,7 +138,7 @@ func printSettings(out io.Writer, ents []ipc.ConfigEntry) {
 		if config.Unused(e.Key) {
 			note += "  (not used yet)"
 		}
-		fmt.Fprintf(tw, "%s\t%s\t%s%s\n", e.Key, fmtValue(maskSetting(e.Key, e.Value)), e.Source, note)
+		fmt.Fprintf(tw, "%s\t%s\t%s%s\n", e.Key, fmtValue(textutil.MaskSetting(e.Key, e.Value)), e.Source, note)
 	}
 	tw.Flush()
 }

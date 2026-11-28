@@ -6,6 +6,7 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
+	"github.com/Pranjal-SB/lazyaria/internal/textutil"
 )
 
 // The documents below are what --json prints. Scripts depend on them:
@@ -72,7 +73,7 @@ func settingDocs(entries []ipc.ConfigEntry) []settingDoc {
 		if enum == nil {
 			enum = []string{}
 		}
-		out[i] = settingDoc{Key: e.Key, Type: typ, Value: maskSetting(e.Key, e.Value), Default: maskSetting(e.Key, def.Value), Source: e.Source, Live: e.Live, Enum: enum, Help: e.Help, Unused: config.Unused(e.Key)}
+		out[i] = settingDoc{Key: e.Key, Type: typ, Value: textutil.MaskSetting(e.Key, e.Value), Default: textutil.MaskSetting(e.Key, def.Value), Source: e.Source, Live: e.Live, Enum: enum, Help: e.Help, Unused: config.Unused(e.Key)}
 	}
 	return out
 }

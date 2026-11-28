@@ -179,7 +179,7 @@ func checkProxy(d daemonView, s *config.Settings) checkDoc {
 		k, v, _ := strings.Cut(kv, "=")
 		for _, name := range proxyVars {
 			if k == name && v != "" {
-				seen = append(seen, k+"="+maskProxy(v))
+				seen = append(seen, k+"="+textutil.MaskProxy(v))
 			}
 		}
 	}
@@ -188,7 +188,7 @@ func checkProxy(d daemonView, s *config.Settings) checkDoc {
 		proxy = v
 	}
 	if proxy != "" {
-		seen = append(seen, "network.all_proxy="+maskProxy(proxy))
+		seen = append(seen, "network.all_proxy="+textutil.MaskProxy(proxy))
 	}
 	if len(seen) == 0 {
 		return checkDoc{Check: "proxy", OK: true, Detail: "none (" + from + ")"}

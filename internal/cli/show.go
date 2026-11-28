@@ -91,7 +91,7 @@ func printDetails(out io.Writer, d daemon.Details) {
 		row("peers", fmt.Sprint(d.Peers))
 	}
 	for _, s := range d.Servers {
-		row("server", maskURL(s))
+		row("server", textutil.MaskURL(s))
 	}
 	if len(d.Files) > 0 {
 		fmt.Fprintln(out, "files")
