@@ -94,7 +94,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// Both change m, so they run before m is returned: Go leaves the order
 	// of a plain operand and the calls in one return statement open.
 	details := m.watchDetails(msg)
-	more := m.loadMore()
+	var more tea.Cmd
+	switch msg.(type) {
+	case tea.KeyPressMsg, tea.MouseMsg: // only a move loads, so a failing load is not retried in a loop
+		more = m.loadMore()
+	}
 	return m, tea.Batch(cmd, details, more)
 }
 
@@ -182,6 +186,9 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			return m, nil
 		}
 		m.loadingMore = false
+		if msg.err != nil && msg.limit == m.histLimit {
+			m.histLimit -= m.o.Settings.History.ListLimit // the page did not come; ask again on the next move
+		}
 		if msg.err == nil && msg.snap.Seq >= m.seq {
 			m.setSnapshot(msg.snap)
 		}

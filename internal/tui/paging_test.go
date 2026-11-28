@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -15,11 +16,13 @@ import (
 )
 
 // pageDaemon returns the first limit jobs, as the daemon's ordered
-// snapshot does, and records each limit.
+// snapshot does, records each limit and returns the error scripted for "List".
 type pageDaemon struct{ *fakeDaemon }
 
 func (d pageDaemon) List(ctx context.Context, history bool, limit int, ids ...string) (ipc.SnapshotResult, error) {
-	d.record(fmt.Sprintf("list %d", limit))
+	if err := d.do("List", fmt.Sprintf("list %d", limit)); err != nil {
+		return ipc.SnapshotResult{}, err
+	}
 	s, err := d.fakeDaemon.List(ctx, history, limit, ids...)
 	s.Jobs = s.Jobs[:min(limit, len(s.Jobs))]
 	return s, err
@@ -119,6 +122,28 @@ func TestOlderLimitSnapshotDropped(t *testing.T) {
 	m = update(m, snapshotMsg{gen: m.gen, snap: small, limit: 200})
 	if n := len(m.rows()); n != 400 {
 		t.Fatalf("%d rows after an older reply, want 400", n)
+	}
+}
+
+// A page that failed to load is asked for again on the next move, not
+// in a loop, and not skipped.
+func TestFailedLoadRetriesOnMove(t *testing.T) {
+	m, d := pageModel(t, 450)
+	d.fail = map[string]error{"List": errors.New("boom")}
+	m, cmd := step(m, key("G"))
+	msgs := snapshots(cmd)
+	if len(msgs) != 1 {
+		t.Fatalf("%d replies, want the failed one", len(msgs))
+	}
+	m, again := step(m, msgs[0])
+	if m.limit() != 200 || m.loadingMore || len(snapshots(again)) != 0 {
+		t.Fatalf("after a failed load: limit %d, loading %v, calls %q", m.limit(), m.loadingMore, lists(d))
+	}
+	d.fail = nil
+	m, cmd = step(m, key("G"))
+	m = update(m, snapshots(cmd)...)
+	if got := lists(d); len(m.rows()) != 400 || got[len(got)-1] != "list 400" {
+		t.Fatalf("%d rows, calls %q; want the page asked for again", len(m.rows()), got)
 	}
 }
 
