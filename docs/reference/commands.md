@@ -54,6 +54,8 @@ commands:
   logs [-f]  show the daemon log; -f keeps following it
   service install|uninstall
             run the daemon as a systemd user service
+  update    install a newer lazyaria now if one is out, or print
+            the command that updates this copy
   daemon [--detach] [--mode on-demand|always]
             run the daemon (normally started automatically)
   version   print the version and IPC protocol
@@ -237,6 +239,13 @@ Flags:
 ```text
 undo <token>
           bring back what a remove took, files included
+```
+
+## update
+
+```text
+update    install a newer lazyaria now if one is out, or print
+          the command that updates this copy
 ```
 
 ## version
