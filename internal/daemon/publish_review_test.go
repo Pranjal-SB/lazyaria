@@ -7,6 +7,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+	"time"
 
 	"golang.org/x/sys/unix"
 
@@ -253,12 +254,16 @@ func TestPublishCopiesWithoutTheLock(t *testing.T) {
 	var removeErr error
 	orig := publishCopy
 	publishCopy = func(s, tmp string) error {
-		if r.m.mu.TryLock() {
-			r.m.mu.Unlock()
-		} else {
+		// Remove takes mu, so it can only finish here if the copy does not
+		// hold it. TryLock would also fail while the event handler that
+		// started this copy is still unlocking.
+		done := make(chan error, 1)
+		go func() { _, _, err := r.m.Remove(bg, []string{j.ID}, true); done <- err }()
+		select {
+		case removeErr = <-done:
+		case <-time.After(10 * time.Second):
 			locked = true
 		}
-		_, _, removeErr = r.m.Remove(bg, []string{j.ID}, true)
 		return orig(s, tmp)
 	}
 	t.Cleanup(func() { publishCopy = orig })
