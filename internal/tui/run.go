@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"os/exec"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -47,6 +48,9 @@ type Options struct {
 	Prog     string              // the name the binary was invoked as, for hints
 	Now      func() time.Time    // nil: time.Now; tests fix it for relative times
 	Program  []tea.ProgramOption // tests: input, output, size, colour profile
+	// Exec runs the commands that open files and copy text; nil starts
+	// them detached from the terminal. Tests capture the command.
+	Exec func(*exec.Cmd) error
 
 	ctx context.Context // ends when Run returns; calls with no deadline use it
 }

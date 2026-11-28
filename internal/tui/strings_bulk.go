@@ -2,8 +2,8 @@ package tui
 
 // Pause all, resume all and stop seeding.
 const (
-	helpPauseAll      = "pause every download"
-	helpResumeAll     = "resume every download, or restart aria2 when it failed"
+	helpPauseAll      = "pause all"
+	helpResumeAll     = "resume all; restart aria2 if it failed"
 	helpStopSeeding   = "stop seeding the selected torrent"
 	textPausedAll     = "Paused all downloads"
 	textResumedAll    = "Resumed all downloads"

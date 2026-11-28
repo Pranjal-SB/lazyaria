@@ -25,7 +25,7 @@ func (m Model) call(ok string, do func(context.Context, Daemon) error) tea.Cmd {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
 		defer cancel()
-		return doneMsg{ok: ok, err: do(ctx, d)}
+		return doneMsg{note: ok, err: do(ctx, d)}
 	})
 }
 

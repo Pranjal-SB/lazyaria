@@ -92,7 +92,7 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 }
 
 // Actions on one job.
-var jobActions = []string{actToggle, actRemove, actStopSeeding, actRefresh}
+var jobActions = []string{actToggle, actRemove, actStopSeeding, actRefresh, actOpen, actOpenFolder}
 
 // jobAction runs an action on j: the selected job for a key.
 func (m Model) jobAction(a string, j *store.Job) (Model, tea.Cmd) {
@@ -110,6 +110,10 @@ func (m Model) jobAction(a string, j *store.Job) (Model, tea.Cmd) {
 		return m, m.stopSeeding(j)
 	case actRefresh:
 		return m.openRefresh(j), nil
+	case actOpen:
+		return m, m.openFile(j)
+	case actOpenFolder:
+		return m, m.openFolder(j)
 	}
 	return m, nil
 }
@@ -201,8 +205,8 @@ func (m Model) done(msg doneMsg) (Model, tea.Cmd) {
 	switch {
 	case msg.err != nil:
 		return m, m.showToast(toast{text: msg.err.Error(), bad: true})
-	case msg.ok != "":
-		return m, m.showToast(toast{text: msg.ok})
+	case msg.note != "":
+		return m, m.showToast(toast{text: msg.note, bad: msg.bad})
 	case msg.act == daemon.ActRemove:
 		return m, m.showToast(toast{text: fmt.Sprintf(fmtRemoved, msg.name), undo: msg.undo, name: msg.name})
 	case msg.act == actUndo:

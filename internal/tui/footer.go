@@ -24,7 +24,7 @@ type area struct {
 const maxHints = 6
 
 // hintPriority is which keys stay when there are more than maxHints.
-var hintPriority = []string{actAdd, actToggle, actRefresh, actRemove, actHelp, actDetails, actQuit}
+var hintPriority = []string{actAdd, actToggle, actRefresh, actOpen, actRemove, actHelp, actDetails, actQuit}
 
 // hints are the keys for the selected job, built from what the daemon
 // says it allows, plus the ones that always work.
@@ -39,6 +39,9 @@ func (m Model) hints() []hint {
 		}
 		if slices.Contains(j.Actions, daemon.ActRefresh) {
 			hs = append(hs, hint{keyFor(actRefresh), hintRefresh, actRefresh})
+		}
+		if slices.Contains(j.Actions, daemon.ActOpen) && j.Path != "" {
+			hs = append(hs, hint{keyFor(actOpen), hintOpen, actOpen})
 		}
 		if slices.Contains(j.Actions, daemon.ActRemove) {
 			hs = append(hs, hint{keyFor(actRemove), hintRemove, actRemove})
