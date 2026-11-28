@@ -107,6 +107,9 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.w, m.h = msg.Width, msg.Height
 		m.add.setWidth(m.formFieldWidth())
+		if m.filter.on && m.filter.pinned == "" { // a pinned view has no field
+			m.filter.field.SetWidth(m.filterFieldWidth())
+		}
 	case tea.PasteMsg:
 		return m.paste(msg)
 	case addMsg:

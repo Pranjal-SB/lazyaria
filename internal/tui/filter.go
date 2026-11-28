@@ -77,10 +77,14 @@ func (m Model) openFilter() (Model, tea.Cmd) {
 	}
 	m.selWant = "" // a late job to select would close the field under the typing
 	m.filter.focused = true
-	m.filter.field.SetWidth(max(m.layout().w-6, 1))
+	m.filter.field.SetWidth(m.filterFieldWidth())
 	m.filter.field.Focus()
 	return m, nil
 }
+
+// filterFieldWidth is the field's text width: the line less the indent,
+// the prompt and the cursor.
+func (m Model) filterFieldWidth() int { return max(m.layout().w-6, 1) }
 
 func (m *Model) closeFilter() { m.filter = filter{gen: m.filter.gen + 1} }
 

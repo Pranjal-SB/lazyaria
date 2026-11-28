@@ -9,6 +9,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 
 	"github.com/Pranjal-SB/lazyaria/internal/daemon"
@@ -121,6 +122,15 @@ func TestFilterIgnoresLateSelection(t *testing.T) {
 	m = update(m, snapshotMsg{gen: m.gen, limit: snap, snap: ipc.SnapshotResult{Jobs: jobs, Seq: m.seq, Summary: m.summary}}, key("q"))
 	if !m.filter.on || m.filter.field.Value() != "q" {
 		t.Fatalf("filter on %v, field %q after the late job came in", m.filter.on, m.filter.field.Value())
+	}
+}
+
+// The field follows the terminal's width, so long text scrolls inside it.
+func TestFilterFieldFollowsResize(t *testing.T) {
+	m := update(sampleModel(t, 120, 32), key("/"), tea.PasteMsg{Content: strings.Repeat("x", 200)})
+	m = update(m, tea.WindowSizeMsg{Width: 80, Height: 24})
+	if w := lipgloss.Width(m.filter.field.View()); w > 80-6+1 { // the text plus the cursor cell
+		t.Fatalf("field %d cells wide at 80 columns", w)
 	}
 }
 
