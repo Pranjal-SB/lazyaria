@@ -110,6 +110,20 @@ func TestFilterRerunsOnEvent(t *testing.T) {
 	}
 }
 
+// A job the add chose to select that shows up after / was pressed must
+// not close the field, or the next letters would run as keys.
+func TestFilterIgnoresLateSelection(t *testing.T) {
+	m := sampleModel(t, 120, 32)
+	m.selWant = "late.iso"
+	m = update(m, key("/"))
+	snap := m.o.Settings.History.ListLimit
+	jobs := append(sampleJobs(), job(30, "late.iso", store.Queued))
+	m = update(m, snapshotMsg{gen: m.gen, limit: snap, snap: ipc.SnapshotResult{Jobs: jobs, Seq: m.seq, Summary: m.summary}}, key("q"))
+	if !m.filter.on || m.filter.field.Value() != "q" {
+		t.Fatalf("filter on %v, field %q after the late job came in", m.filter.on, m.filter.field.Value())
+	}
+}
+
 func TestFilterPasteGoesToField(t *testing.T) {
 	m := update(sampleModel(t, 120, 32), key("/"), tea.PasteMsg{Content: "https://example.com/x.iso"})
 	if m.add.open || m.filter.field.Value() != "https://example.com/x.iso" {

@@ -65,6 +65,7 @@ func (m Model) openFilter() (Model, tea.Cmd) {
 		m.filter = filter{on: true, field: form.NewField("", "", placeFilter, m.theme.muted), gen: m.filter.gen + 1}
 		m.sel[resultsSlot], m.selIx[resultsSlot], m.top[resultsSlot] = "", 0, 0
 	}
+	m.selWant = "" // a late job to select would close the field under the typing
 	m.filter.focused = true
 	m.filter.field.SetWidth(max(m.layout().w-6, 1))
 	m.filter.field.Focus()
