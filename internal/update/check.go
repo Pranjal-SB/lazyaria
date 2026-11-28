@@ -11,7 +11,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"strings"
@@ -39,10 +41,28 @@ type Client struct {
 func New() *Client {
 	c := &Client{Base: defaultBase, API: defaultAPI}
 	if b := os.Getenv(BaseEnv); b != "" {
-		c.Base, c.API = strings.TrimRight(b, "/"), ""
+		if allowedBase(b) {
+			c.Base, c.API = strings.TrimRight(b, "/"), ""
+		} else {
+			slog.Warn("ignoring "+BaseEnv+": it must be https, or http to this machine", "value", b)
+		}
 	}
 	c.HTTP = &http.Client{Timeout: 5 * time.Minute, CheckRedirect: noDowngrade}
 	return c
+}
+
+// allowedBase accepts an HTTPS server, or plain HTTP only on loopback,
+// where nobody on the network can change the download.
+func allowedBase(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return false
+	}
+	switch u.Hostname() {
+	case "127.0.0.1", "localhost", "::1":
+		return u.Scheme == "https" || u.Scheme == "http"
+	}
+	return u.Scheme == "https"
 }
 
 // noDowngrade follows redirects, but never from HTTPS to plain HTTP.

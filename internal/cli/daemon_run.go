@@ -101,6 +101,8 @@ func (d *daemonProc) run(ctx context.Context, ready func()) (int, error) {
 		return 1, err
 	}
 	defer d.lock.Close()
+	// Only a daemon that holds the lock counts as a start of a new version.
+	update.Started(d.updateState(), buildinfo.Version)
 	if d.st, err = store.Open(d.paths.DB); err != nil {
 		d.l.Close()
 		return 1, fmt.Errorf("open %s: %w; run `lazyaria doctor`", d.paths.DB, err)
@@ -148,11 +150,9 @@ func (d *daemonProc) run(ctx context.Context, ready func()) (int, error) {
 	<-runDone
 	if next != nil {
 		d.st.Close()
-		err := next.exec()
-		// Only reached when the exec failed: shut down for real, and the
+		// Only returns when the exec failed: shut down for real, and the
 		// next client starts a fresh daemon.
-		d.log.Error("upgrade failed; shutting down instead", "err", err)
-		rollbackUpdate(d.paths.StateDir, "could not start")
+		d.execFailed(next.exec())
 		d.st = nil
 	}
 	d.shutdown()

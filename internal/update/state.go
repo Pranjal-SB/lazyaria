@@ -2,6 +2,7 @@ package update
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -23,8 +24,9 @@ type State struct {
 // and run for a while.
 type Pending struct {
 	Version string `json:"version"`
-	From    string `json:"from"` // the version it replaced
-	Starts  int    `json:"starts"`
+	From    string `json:"from"`   // the version it replaced
+	Schema  int    `json:"schema"` // the database schema version before it ran; -1 unknown
+	Starts  int    `json:"starts"` // daemon starts that took the lock
 }
 
 // StatePath is the state file in the state dir.
@@ -48,10 +50,11 @@ func (s State) Save(path string) error {
 func (s State) IsBad(version string) bool { return slices.Contains(s.Bad, version) }
 
 // Installed records a version Install just put in place, so its first
-// starts are watched.
-func Installed(statePath, receipt, from, version string) error {
+// starts are watched. schema is the database schema version before the
+// new version ran, or -1 when unknown.
+func Installed(statePath, receipt, from, version string, schema int) error {
 	s := LoadState(statePath)
-	s.Installed, s.Pending = version, &Pending{Version: version, From: from}
+	s.Installed, s.Pending = version, &Pending{Version: version, From: from, Schema: schema}
 	if err := s.Save(statePath); err != nil {
 		return err
 	}
@@ -62,18 +65,26 @@ func Installed(statePath, receipt, from, version string) error {
 // crash-looping.
 const maxStarts = 2
 
-// Started counts a daemon start of version. It reports true when version
-// is the one installed last and has already started maxStarts times
-// without settling, so the caller should roll back.
-func Started(statePath, version string) bool {
+// Started counts a start of version. Call it only once the daemon holds
+// the lock, so a daemon that loses the race to another one is not counted.
+func Started(statePath, version string) {
 	s := LoadState(statePath)
-	if s.Pending == nil || s.Pending.Version != version {
-		return false
+	if s.Pending != nil && s.Pending.Version == version {
+		s.Pending.Starts++
+		s.Save(statePath)
 	}
-	s.Pending.Starts++
-	s.Save(statePath)
-	return s.Pending.Starts > maxStarts
 }
+
+// CrashLooping reports whether version is the one installed last and has
+// started maxStarts times without settling, so the caller should roll back.
+func CrashLooping(statePath, version string) bool {
+	s := LoadState(statePath)
+	return s.Pending != nil && s.Pending.Version == version && s.Pending.Starts >= maxStarts
+}
+
+// ErrSchemaMoved means a rollback was skipped: the new version upgraded
+// the database, which the old version can no longer open.
+var ErrSchemaMoved = errors.New("the new version upgraded the database, which the old version cannot open, so it stays installed")
 
 // Settle marks version as good: a daemon of it has run long enough or
 // stopped cleanly.
@@ -93,11 +104,24 @@ func IsPending(statePath, version string) bool {
 
 // Rollback puts the previous binary back at exe and records the pending
 // version as bad, so it is never installed again. It returns the version
-// that was rolled back.
-func Rollback(statePath, receipt, exe string) (string, error) {
+// that was rolled back. schemaNow is the database schema version now, or
+// -1 when unknown: when the new version raised it, the old binary could
+// not open the database, so Rollback stops watching the new version and
+// returns ErrSchemaMoved instead.
+func Rollback(statePath, receipt, exe string, schemaNow int) (string, error) {
 	s := LoadState(statePath)
 	if s.Pending == nil {
 		return "", nil
+	}
+	if s.Pending.Schema >= 0 && schemaNow > s.Pending.Schema {
+		v := s.Pending.Version
+		s.Pending = nil
+		s.Save(statePath)
+		return v, ErrSchemaMoved
+	}
+	exe, err := filepath.EvalSymlinks(exe) // replace the binary, not a link to it
+	if err != nil {
+		return "", err
 	}
 	if err := os.Rename(OldPath(exe), exe); err != nil {
 		return "", err

@@ -47,7 +47,7 @@ func Update(ctx context.Context, args []string, out, errOut io.Writer) int {
 		fmt.Fprintf(out, "lazyaria %s failed to start here before, so it is not installed again. You have %s.\n", latest, have)
 		return exitOK
 	}
-	exe, err := os.Executable()
+	exe, err := executable()
 	if err != nil {
 		return fail(errOut, "update", err)
 	}
@@ -60,7 +60,7 @@ func Update(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if err := c.Install(ctx, latest, exe); err != nil {
 		return fail(errOut, "update", err)
 	}
-	if err := update.Installed(state, receipt, have, latest); err != nil {
+	if err := update.Installed(state, receipt, have, latest, schemaOf(p.DB)); err != nil {
 		return fail(errOut, "update", err)
 	}
 	fmt.Fprintf(out, "Updated lazyaria %s to %s in %s. The old one is kept as %s.\n", have, latest, exe, update.OldPath(exe))

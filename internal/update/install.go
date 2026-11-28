@@ -13,6 +13,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -36,6 +37,11 @@ func (c *Client) Install(ctx context.Context, version, exe string) error {
 		return errors.New("lazyaria cannot replace itself on Windows")
 	}
 	if _, err := parseTag(version); err != nil {
+		return err
+	}
+	// os.Executable can name the laria link (macOS); replace what it points to.
+	exe, err := filepath.EvalSymlinks(exe)
+	if err != nil {
 		return err
 	}
 	url := c.Base + "/download/v" + version + "/"
@@ -96,7 +102,8 @@ func sumFor(sums []byte, name string) (string, error) {
 	return "", fmt.Errorf("%s is not listed in checksums.txt; nothing was installed", name)
 }
 
-// extract writes the archive's lazyaria binary to w.
+// extract writes the archive's lazyaria binary to w: a regular file named
+// lazyaria (or ./lazyaria) at the top. Links and anything else are skipped.
 func extract(archive []byte, w io.Writer) error {
 	zr, err := gzip.NewReader(bytes.NewReader(archive))
 	if err != nil {
@@ -111,7 +118,7 @@ func extract(archive []byte, w io.Writer) error {
 			}
 			return err
 		}
-		if h.Name == "lazyaria" && h.Typeflag == tar.TypeReg {
+		if path.Clean(h.Name) == "lazyaria" && h.Typeflag == tar.TypeReg {
 			_, err = io.Copy(w, io.LimitReader(tr, maxArchive))
 			return err
 		}

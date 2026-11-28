@@ -9,9 +9,7 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/Pranjal-SB/lazyaria/internal/buildinfo"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
-	"github.com/Pranjal-SB/lazyaria/internal/update"
 )
 
 // statusFDEnv names the fd a detached daemon reports its start-up result on.
@@ -68,9 +66,6 @@ func Daemon(ctx context.Context, args []string, _, errOut io.Writer) int {
 		}
 		st.fail(err)
 		fmt.Fprintln(errOut, "lazyaria daemon:", err)
-		if d.paths.StateDir != "" && update.IsPending(update.StatePath(d.paths.StateDir), buildinfo.Version) {
-			rollbackUpdate(d.paths.StateDir, "could not start")
-		}
 	}
 	return code
 }

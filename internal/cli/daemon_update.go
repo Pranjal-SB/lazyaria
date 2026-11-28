@@ -2,9 +2,7 @@ package cli
 
 import (
 	"context"
-	"fmt"
 	"os"
-	"syscall"
 	"time"
 
 	"github.com/Pranjal-SB/lazyaria/internal/buildinfo"
@@ -92,14 +90,21 @@ func (d *daemonProc) updateOnce(ctx context.Context, c *update.Client) time.Dura
 // to it through the upgrade hand-off, which keeps aria2c and its
 // downloads running.
 func (d *daemonProc) selfUpdate(ctx context.Context, c *update.Client, version string) error {
-	exe, err := os.Executable()
+	// A newer binary is on disk already (`lazyaria update` or a package
+	// put it there): switch to it. Installing again would copy it over
+	// lazyaria.old and lose the version to go back to.
+	if checkUpgrade(ctx) == nil {
+		return d.requestUpgrade(ctx)
+	}
+	exe, err := executable()
 	if err != nil {
 		return err
 	}
+	schema := schemaOf(d.paths.DB)
 	if err := c.Install(ctx, version, exe); err != nil {
 		return err
 	}
-	if err := update.Installed(d.updateState(), update.ReceiptPath(os.Getenv), buildinfo.Version, version); err != nil {
+	if err := update.Installed(d.updateState(), update.ReceiptPath(os.Getenv), buildinfo.Version, version, schema); err != nil {
 		return err
 	}
 	d.log.Info("installed a new lazyaria", "version", version, "old", update.OldPath(exe))
@@ -132,7 +137,7 @@ func (d *daemonProc) updateInfo() ipc.Update {
 		return u
 	}
 	u.Available, u.NotesURL = true, c.NotesURL(st.Latest)
-	exe, _ := os.Executable()
+	exe, _ := executable()
 	if why := update.Eligible(buildinfo.Source, exe, update.ReceiptPath(os.Getenv)); why != "" {
 		u.Command = update.Hint(buildinfo.Source, exe)
 	} else if !d.cfg.Load().Updates.Auto {
@@ -143,33 +148,4 @@ func (d *daemonProc) updateInfo() ipc.Update {
 
 func updateData(u ipc.Update) map[string]any {
 	return map[string]any{"latest": u.Latest, "available": u.Available, "installed": u.Installed, "notes_url": u.NotesURL, "command": u.Command}
-}
-
-// rollbackUpdate puts the previous binary back when the version lazyaria
-// installed last cannot run, and records it so it is never tried again.
-func rollbackUpdate(stateDir, why string) {
-	exe, err := os.Executable()
-	if err != nil {
-		return
-	}
-	bad, err := update.Rollback(update.StatePath(stateDir), update.ReceiptPath(os.Getenv), exe)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "lazyaria: could not put the previous version back (%v); reinstall with: %s\n", err, update.InstallScript)
-	} else if bad != "" {
-		fmt.Fprintf(os.Stderr, "lazyaria: %s %s, so the previous version is back and %[1]s will not be installed again\n", bad, why)
-	}
-}
-
-// guardCrashLoop runs first in every daemon. When the version installed
-// last has failed to start twice, it puts the previous binary back and
-// runs that instead, keeping any hand-off from the daemon before.
-func guardCrashLoop(flags map[string]string) {
-	_, p, err := resolveLocal(os.Environ(), flags)
-	if err != nil || !update.Started(update.StatePath(p.StateDir), buildinfo.Version) {
-		return
-	}
-	rollbackUpdate(p.StateDir, "keeps failing to start")
-	if exe, err := os.Executable(); err == nil && !update.IsPending(update.StatePath(p.StateDir), buildinfo.Version) {
-		syscall.Exec(exe, os.Args, os.Environ()) // returns only on failure
-	}
 }
