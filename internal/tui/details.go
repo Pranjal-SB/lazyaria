@@ -119,7 +119,7 @@ var hiddenEvents = []string{"engine-added"}
 type detailOpts struct {
 	width int // cells for the text, padding excluded
 	si    bool
-	links bool // the folder is an OSC 8 link
+	links bool // where it is saved and where it came from are OSC 8 links
 	now   time.Time
 }
 
@@ -159,14 +159,16 @@ func renderDetails(t Theme, d daemon.Details, o detailOpts) string {
 	}
 
 	head(headSavedTo)
-	dir := truncate(j.Dir, w, t.G.ellipsis)
-	if o.links {
-		dir = lipgloss.NewStyle().Hyperlink((&url.URL{Scheme: "file", Path: j.Dir}).String()).Render(dir)
+	// a finished job links its file, the daemon's path for it; others their folder
+	where := truncate(j.Dir, w, t.G.ellipsis)
+	target := j.Dir
+	if j.Path != "" {
+		where, target = midTrunc(j.Path, w, t.G.ellipsis), j.Path
 	}
-	add(dir)
+	add(linked(where, target, o.links, fileLink))
 	if len(j.URIs) > 0 {
 		head(headFrom)
-		add(midTrunc(textutil.StripUserinfo(j.URIs[0], "***@"), w, t.G.ellipsis))
+		add(linked(midTrunc(textutil.StripUserinfo(j.URIs[0], "***@"), w, t.G.ellipsis), j.URIs[0], o.links, safeLink))
 	}
 
 	if len(d.Segments) > 0 {
@@ -222,6 +224,15 @@ func renderDetails(t Theme, d daemon.Details, o detailOpts) string {
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+// linked makes text an OSC 8 link to target when links are on and the
+// target passes check; otherwise the text stays plain.
+func linked(text, target string, on bool, check func(string) (string, bool)) string {
+	if l, ok := check(target); on && ok {
+		return lipgloss.NewStyle().Hyperlink(l).Render(text)
+	}
+	return text
 }
 
 // pieceCells draws one cell per segment: done, started or not yet.

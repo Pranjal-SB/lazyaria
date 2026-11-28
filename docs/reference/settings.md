@@ -189,8 +189,8 @@ warning.
 | `ui.paste_detection` | `true` | now | Offer to add URLs found in pasted text. |
 | `ui.toast_seconds` | `4` | now | Seconds a toast stays visible. |
 | `ui.sparkline_seconds` | `60` | now | Seconds of speed history in sparklines. |
-| `ui.window_title` | `true` | now | Set the terminal window title. *Not used yet.* |
-| `ui.title_format` | `lazyaria ↓ {down} · {active} active` | now | Window title template. *Not used yet.* |
+| `ui.window_title` | `true` | now | Set the terminal window title. |
+| `ui.title_format` | `lazyaria ↓ {down} · {active} active` | now | Window title template. |
 | `ui.osc_links` | `true` | now | Use OSC 8 hyperlinks. |
 | `ui.clipboard` | `auto` | now | Clipboard backend. One of: `auto`, `osc52`, `wl-copy`, `xclip`, `off`. *Not used yet.* |
 | `ui.open_command` | `xdg-open` | now | Command used to open files. *Not used yet.* |

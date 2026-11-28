@@ -952,7 +952,7 @@
     "live": true,
     "enum": [],
     "help": "Set the terminal window title.",
-    "not_used_yet": true
+    "not_used_yet": false
   },
   {
     "key": "ui.title_format",
@@ -963,7 +963,7 @@
     "live": true,
     "enum": [],
     "help": "Window title template.",
-    "not_used_yet": true
+    "not_used_yet": false
   },
   {
     "key": "ui.osc_links",

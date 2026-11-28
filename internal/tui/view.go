@@ -34,6 +34,7 @@ func (m Model) View() tea.View {
 	v := tea.NewView(m.compose().Render())
 	v.AltScreen = true
 	v.MouseMode = m.mouseMode()
+	v.WindowTitle = m.title()
 	return v
 }
 
