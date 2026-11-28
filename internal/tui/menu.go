@@ -73,10 +73,13 @@ func menuItems(j *store.Job) []menuItem {
 	return out
 }
 
-// jobByID is the job with id in the list, or nil.
+// jobByID is the job with id in the list or the filter's results, or nil.
+// A result can be an old download the loaded list does not hold.
 func (m Model) jobByID(id string) *store.Job {
-	if i := slices.IndexFunc(m.jobs, func(j *store.Job) bool { return j.ID == id }); i >= 0 {
-		return m.jobs[i]
+	for _, jobs := range [][]*store.Job{m.jobs, m.filter.results} {
+		if i := slices.IndexFunc(jobs, func(j *store.Job) bool { return j.ID == id }); i >= 0 {
+			return jobs[i]
+		}
 	}
 	return nil
 }

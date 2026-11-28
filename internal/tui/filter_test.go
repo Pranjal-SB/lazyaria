@@ -218,6 +218,28 @@ func TestFilterKeysWaitForResults(t *testing.T) {
 	}
 }
 
+// The job keys from the actions track wait for the results too.
+func TestFilterActionKeysWaitForResults(t *testing.T) {
+	var r execRecorder
+	o := options(t, sampleDaemon())
+	o.Exec = r.run
+	u := startTUI(t, o, 120, 32)
+	u.waitFor(t, textEngine)
+	u.Send(key("/"))
+	u.Send(key("z"))
+	u.Send(key("enter"))
+	u.Send(key("y"))
+	u.Send(key("l"))
+	time.Sleep(selectionGuard + filterDebounce)
+	m := u.quit(t)
+	if len(r.args) > 0 || m.toast.text != "" {
+		t.Fatalf("y before the results ran %q, toast %q", r.args, m.toast.text)
+	}
+	if m.prompt.open() {
+		t.Fatal("l before the results opened the limit prompt")
+	}
+}
+
 func TestFilterGolden(t *testing.T) {
 	tc := goldenCase{name: "filter_120x32_ansi", w: 120, h: 32, d: sampleDaemon(), profile: colorprofile.ANSI,
 		keys: []tea.Msg{key("/"), key("u"), key("b"), key("u")}, wait: `Results for "ubu"`}

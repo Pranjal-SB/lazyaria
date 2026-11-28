@@ -39,6 +39,17 @@ func TestRightClickOpensMenuAtPointer(t *testing.T) {
 	}
 }
 
+// A filter result can be an old download the loaded list does not hold.
+func TestMenuOnFilterResultNotLoaded(t *testing.T) {
+	m := sampleModel(t, 120, 32)
+	old := job(3, "old.iso", store.Done, daemon.ActRemove)
+	m.filter.on, m.filter.query, m.filter.results = true, "old", []*store.Job{old}
+	m, _ = m.rightClick("row", old.ID, 10, 6)
+	if m.menu.jobID != old.ID {
+		t.Fatalf("menu %+v on a result not in the loaded list", m.menu)
+	}
+}
+
 func TestMenuClampedAtEdge(t *testing.T) {
 	m := update(sampleModel(t, 90, 30), rightClick(88, 5))
 	if !m.menu.open() {
