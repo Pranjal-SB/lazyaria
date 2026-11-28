@@ -17,8 +17,7 @@ func (m Model) openRefresh(j *store.Job) Model {
 		return m
 	}
 	f := form.NewField(labelLink, "", placeNewLink, m.theme.muted)
-	m.prompt = newPrompt(actRefresh, fmt.Sprintf(fmtRefreshTitle, j.Num, j.Name), j.ID, []form.Field{f}, []string{btnRefresh, btnCancel})
-	m.prompt.setWidth(m.formFieldWidth())
+	m.openPrompt(newPrompt(actRefresh, fmt.Sprintf(fmtRefreshTitle, j.Num, j.Name), j.ID, []form.Field{f}, []string{btnRefresh, btnCancel}))
 	return m
 }
 

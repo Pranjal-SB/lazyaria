@@ -24,6 +24,7 @@ type prompt struct {
 	buttons form.Buttons
 	focus   int // the fields, then the buttons
 	jobID   string
+	seq     int    // numbers prompts, so a reply to a closed one is known
 	err     string // what the daemon said about the last try
 	busy    bool   // a submit is on its way
 	// Like the remove dialog, a prompt opened by a click ignores clicks
@@ -34,6 +35,7 @@ type prompt struct {
 
 // promptDoneMsg is how a prompt's submit went.
 type promptDoneMsg struct {
+	seq        int
 	act, jobID string
 	ok         string // the toast when it worked
 	err        error
@@ -46,6 +48,14 @@ func newPrompt(act, title, jobID string, fields []form.Field, buttons []string) 
 }
 
 func (p prompt) open() bool { return p.act != "" }
+
+// openPrompt shows p, numbered after every prompt before it.
+func (m *Model) openPrompt(p prompt) {
+	m.promptSeq++
+	p.seq = m.promptSeq
+	p.setWidth(m.formFieldWidth())
+	m.prompt = p
+}
 
 func (p *prompt) setFocus(i int) {
 	n := len(p.fields) + len(p.buttons.Labels)
@@ -165,15 +175,15 @@ func (m *Model) submitPrompt() tea.Cmd {
 // promptCall runs the prompt's daemon call; do returns the toast for
 // when it worked.
 func (m Model) promptCall(do func(context.Context, Daemon) (string, error)) tea.Cmd {
-	act, id, d := m.prompt.act, m.prompt.jobID, m.d
+	seq, act, id, d := m.prompt.seq, m.prompt.act, m.prompt.jobID, m.d
 	return m.cmd(func() tea.Msg {
 		if d == nil {
-			return promptDoneMsg{act: act, jobID: id, err: errNotConnected}
+			return promptDoneMsg{seq: seq, act: act, jobID: id, err: errNotConnected}
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
 		defer cancel()
 		ok, err := do(ctx, d)
-		return promptDoneMsg{act: act, jobID: id, ok: ok, err: err}
+		return promptDoneMsg{seq: seq, act: act, jobID: id, ok: ok, err: err}
 	})
 }
 
@@ -181,7 +191,7 @@ func (m Model) promptCall(do func(context.Context, Daemon) (string, error)) tea.
 // daemon's message in it. A prompt closed meanwhile reports in a toast.
 func (m Model) promptDone(msg promptDoneMsg) (Model, tea.Cmd) {
 	p := &m.prompt
-	if p.act == msg.act && p.jobID == msg.jobID && p.busy {
+	if p.open() && p.seq == msg.seq && p.busy {
 		p.busy = false
 		if msg.err != nil {
 			p.err = msg.err.Error()

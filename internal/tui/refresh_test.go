@@ -109,6 +109,30 @@ func TestRefreshKeepsCapturedJob(t *testing.T) {
 	waitCalls(t, d, "refresh a.zip https://new.example/a.zip")
 }
 
+// A reply to a prompt that was closed belongs to that prompt, not to a
+// new one opened for the same job since.
+func TestStalePromptReplyIgnored(t *testing.T) {
+	d := expiredDaemon()
+	d.fail = map[string]error{"Refresh": errors.New("the first link was wrong")}
+	m := update(connectedModel(t, 90, 30, d), key("4"), key("r"), tea.PasteMsg{Content: "https://new.example/1.zip"})
+	r, first := m.Update(key("enter"))
+	m = update(r.(Model), key("esc"), key("r"), tea.PasteMsg{Content: "https://new.example/2.zip"})
+	r, second := m.Update(key("enter"))
+	m = r.(Model)
+	if first == nil || second == nil || !m.prompt.busy {
+		t.Fatal("the submits made no calls")
+	}
+	if m = update(m, first()); !m.prompt.busy || m.prompt.err != "" {
+		t.Fatalf("the old reply reached the new prompt: busy %v, error %q", m.prompt.busy, m.prompt.err)
+	}
+	if !m.toast.bad {
+		t.Fatalf("the old reply's error is not in a toast: %+v", m.toast)
+	}
+	if m = update(m, second()); m.prompt.busy || m.prompt.err == "" {
+		t.Fatalf("the new reply: busy %v, error %q", m.prompt.busy, m.prompt.err)
+	}
+}
+
 func TestRefreshPasteGoesToField(t *testing.T) {
 	m := update(connectedModel(t, 120, 32, expiredDaemon()), key("4"), key("r"), tea.PasteMsg{Content: "https://new.example/d.zip"})
 	if m.add.open {

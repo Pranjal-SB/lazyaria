@@ -74,9 +74,9 @@ func (m Model) openLimit(act, title, jobID, subject, down, up string) Model {
 		form.NewField(labelLimitDown, down, "", m.theme.muted),
 		form.NewField(labelLimitUp, up, "", m.theme.muted),
 	}
-	m.prompt = newPrompt(act, title, jobID, fields, []string{btnSetLimit, btnCancel})
-	m.prompt.note, m.prompt.subject = textLimitHint, subject
-	m.prompt.setWidth(m.formFieldWidth())
+	p := newPrompt(act, title, jobID, fields, []string{btnSetLimit, btnCancel})
+	p.note, p.subject = textLimitHint, subject
+	m.openPrompt(p)
 	return m
 }
 
