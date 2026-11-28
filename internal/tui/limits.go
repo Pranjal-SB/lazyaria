@@ -38,7 +38,7 @@ func (m Model) gotGlobalLimits(msg globalLimitsMsg) (Model, tea.Cmd) {
 	if msg.err != nil {
 		return m, m.showToast(toast{text: msg.err.Error(), bad: true})
 	}
-	if m.remove.open() || m.add.open || m.prompt.open() || m.help {
+	if m.remove.open() || m.add.open || m.prompt.open() || m.menu.open() || m.help {
 		return m, nil // something else opened meanwhile
 	}
 	vals := map[string]string{}

@@ -35,6 +35,16 @@ func TestGlobalLimitPrefilled(t *testing.T) {
 	}
 }
 
+// The global limits arrive after a call; a menu opened meanwhile stays
+// on its own, with no prompt under it.
+func TestGlobalLimitNotUnderMenu(t *testing.T) {
+	m := update(sampleModel(t, 120, 32), rightClick(10, 8))
+	m = update(m, globalLimitsMsg{entries: []ipc.ConfigEntry{{Key: "limits.global_down", Value: "0"}}})
+	if !m.menu.open() || m.prompt.open() {
+		t.Fatalf("menu open %v, prompt open %v", m.menu.open(), m.prompt.open())
+	}
+}
+
 func TestGlobalLimitCallsSetLimitEmptyID(t *testing.T) {
 	d := newFakeDaemon(limitJob(16, "a.iso"))
 	d.config = []ipc.ConfigEntry{{Key: "limits.global_down", Value: "0"}, {Key: "limits.global_up", Value: "0"}}
