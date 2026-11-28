@@ -1001,7 +1001,7 @@
     "source": "default",
     "live": true,
     "enum": [],
-    "help": "Command used to open files.",
+    "help": "Command used to open files; the default xdg-open runs as gio open when gio is installed.",
     "not_used_yet": false
   },
   {

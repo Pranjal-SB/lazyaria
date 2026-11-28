@@ -47,6 +47,7 @@ func openModel(t *testing.T, r *execRecorder, set func(*Options), jobs ...*store
 	t.Helper()
 	o := options(t)
 	o.Exec = r.run
+	o.LookPath = func(string) (string, error) { return "", exec.ErrNotFound } // no gio: the setting runs as set
 	if set != nil {
 		set(&o)
 	}
@@ -119,6 +120,23 @@ func TestOpenNotOfferedWhenUnfinished(t *testing.T) {
 	j.Path = ""
 	if press(t, openModel(t, &r, nil, j), key("o")); len(r.args) > 0 {
 		t.Fatalf("o with no path ran %q", r.args)
+	}
+}
+
+// The default xdg-open runs a terminal program such as an editor on the
+// interface's own terminal, where it hangs; gio opens it in a new one.
+func TestOpenPrefersGio(t *testing.T) {
+	j, dir := finishedFile(t, "notes.txt", 0o644)
+	var r execRecorder
+	gio := func(o *Options) {
+		o.LookPath = func(name string) (string, error) { return "/usr/bin/" + name, nil }
+	}
+	press(t, openModel(t, &r, gio, j), key("o"))
+	press(t, openModel(t, &r, gio, j), key("O"))
+	press(t, openModel(t, &r, func(o *Options) { gio(o); o.Settings.UI.OpenCommand = "mimeo" }, j), key("o"))
+	want := [][]string{{"gio", "open", j.Path}, {"gio", "open", dir}, {"mimeo", j.Path}}
+	if !slices.EqualFunc(r.args, want, slices.Equal) {
+		t.Fatalf("ran %q, want %q", r.args, want)
 	}
 }
 

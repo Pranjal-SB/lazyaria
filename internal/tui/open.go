@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os/exec"
 	"path/filepath"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -14,34 +13,20 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 )
 
-// launchWait is how long an opener may take to fail before it counts as
-// started.
-const launchWait = 2 * time.Second
-
-// launch starts c with no terminal: its input and output go nowhere, so
-// it never draws over the screen. An opener that fails at once, such as
-// one with no program for the file type, is reported; one that keeps
-// running is left to run.
-func launch(c *exec.Cmd) error {
-	if err := c.Start(); err != nil {
-		return err
-	}
-	done := make(chan error, 1)
-	go func() { done <- c.Wait() }()
-	select {
-	case err := <-done:
-		return err
-	case <-time.After(launchWait):
-		return nil
-	}
-}
-
-// runner is how commands run: Options.Exec, else launch.
+// runner is how commands run: Options.Exec, else opener.Launch.
 func (m Model) runner() func(*exec.Cmd) error {
 	if m.o.Exec != nil {
 		return m.o.Exec
 	}
-	return launch
+	return opener.Launch
+}
+
+// lookPath finds a program: Options.LookPath, else exec.LookPath.
+func (m Model) lookPath() func(string) (string, error) {
+	if m.o.LookPath != nil {
+		return m.o.LookPath
+	}
+	return exec.LookPath
 }
 
 // openFile opens a finished job's file with ui.open_command. The check
@@ -51,8 +36,9 @@ func (m Model) openFile(j *store.Job) tea.Cmd {
 	if !allows(j, daemon.ActOpen) || j.Path == "" {
 		return nil
 	}
-	fileCmd := m.o.Settings.UI.OpenCommand
-	folderCmd := cmp.Or(m.o.Settings.UI.OpenFolderCommand, m.o.Settings.UI.OpenCommand)
+	look := m.lookPath()
+	fileCmd := opener.Resolve(m.o.Settings.UI.OpenCommand, look)
+	folderCmd := opener.Resolve(cmp.Or(m.o.Settings.UI.OpenFolderCommand, m.o.Settings.UI.OpenCommand), look)
 	path, name, run := j.Path, j.Name, m.runner()
 	return m.cmd(func() tea.Msg {
 		target, folder, err := opener.Target(path)
@@ -76,7 +62,8 @@ func (m Model) openFolder(j *store.Job) tea.Cmd {
 	if !allows(j, daemon.ActOpenFolder) {
 		return nil
 	}
-	tmpl, run := cmp.Or(m.o.Settings.UI.OpenFolderCommand, m.o.Settings.UI.OpenCommand), m.runner()
+	tmpl := opener.Resolve(cmp.Or(m.o.Settings.UI.OpenFolderCommand, m.o.Settings.UI.OpenCommand), m.lookPath())
+	run := m.runner()
 	dir := j.Dir
 	if j.Path != "" {
 		dir = filepath.Dir(j.Path)

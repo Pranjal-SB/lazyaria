@@ -95,6 +95,59 @@ func TestTargetMissing(t *testing.T) {
 	}
 }
 
+func TestTargetMoreRunnableExtensions(t *testing.T) {
+	dir := resolve(t, t.TempDir())
+	for _, name := range []string{"site.url", "app.jnlp", "app.flatpak", "repo.flatpakrepo", "pkg.deb", "pkg.rpm", "app.snap", "tool.pyz"} {
+		check(t, write(t, filepath.Join(dir, name), 0o644), dir, true)
+	}
+}
+
+// A program with a harmless name and no execute bit still opens its folder.
+func TestTargetProgramContentOpensFolder(t *testing.T) {
+	dir := resolve(t, t.TempDir())
+	for name, head := range map[string]string{
+		"script.txt": "#!/bin/sh\necho hi\n",
+		"elf.pdf":    "\x7fELF\x02\x01\x01",
+		"pe.jpg":     "MZ\x90\x00",
+	} {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(head), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		check(t, p, dir, true)
+	}
+	short := filepath.Join(dir, "one.txt")
+	if err := os.WriteFile(short, []byte("#"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	check(t, short, short, false)
+}
+
+func TestResolvePrefersGio(t *testing.T) {
+	have := func(tools ...string) func(string) (string, error) {
+		return func(name string) (string, error) {
+			if slices.Contains(tools, name) {
+				return "/usr/bin/" + name, nil
+			}
+			return "", os.ErrNotExist
+		}
+	}
+	for _, tc := range []struct {
+		tmpl  string
+		tools []string
+		want  string
+	}{
+		{"xdg-open", []string{"gio", "xdg-open"}, "gio open"},
+		{"xdg-open", []string{"xdg-open"}, "xdg-open"},
+		{"thunar", []string{"gio"}, "thunar"},
+		{"xdg-open --x", []string{"gio"}, "xdg-open --x"},
+	} {
+		if got := Resolve(tc.tmpl, have(tc.tools...)); got != tc.want {
+			t.Errorf("Resolve(%q) with %v = %q, want %q", tc.tmpl, tc.tools, got, tc.want)
+		}
+	}
+}
+
 func TestCommandNoShell(t *testing.T) {
 	c, err := Command("xdg-open", "/dl/a; rm -rf ~")
 	if err != nil {

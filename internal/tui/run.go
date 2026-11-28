@@ -51,6 +51,8 @@ type Options struct {
 	// Exec runs the commands that open files and copy text; nil starts
 	// them detached from the terminal. Tests capture the command.
 	Exec func(*exec.Cmd) error
+	// LookPath finds programs on PATH; nil: exec.LookPath.
+	LookPath func(string) (string, error)
 
 	ctx context.Context // ends when Run returns; calls with no deadline use it
 }

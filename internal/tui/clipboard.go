@@ -78,7 +78,7 @@ func (m Model) copyPath(j *store.Job) tea.Cmd {
 func (m Model) copyText(text, copied, sent string) tea.Cmd {
 	text = stripControls(text)
 	mode := m.o.Settings.UI.Clipboard
-	switch clipboardBackend(mode, os.Getenv, exec.LookPath, m.dumb) {
+	switch clipboardBackend(mode, os.Getenv, m.lookPath(), m.dumb) {
 	case clipOSC52:
 		return tea.Batch(tea.SetClipboard(text), note(sent))
 	case clipWlCopy:
