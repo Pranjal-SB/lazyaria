@@ -91,7 +91,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.selMoved = m.now()
 		}
 	}
-	return m, tea.Batch(cmd, m.watchDetails(msg), m.loadMore())
+	// Both change m, so they run before m is returned: Go leaves the order
+	// of a plain operand and the calls in one return statement open.
+	details := m.watchDetails(msg)
+	more := m.loadMore()
+	return m, tea.Batch(cmd, details, more)
 }
 
 func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
