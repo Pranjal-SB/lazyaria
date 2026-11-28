@@ -60,15 +60,19 @@ func (m Model) updateNotice() string {
 	if m.theme.G.up == asciiGlyphs.up {
 		sep = "-"
 	}
+	var s string
 	switch v := m.newerVersion(); {
 	case v != "" && v == m.status.Update.Installed:
-		return fmt.Sprintf(fmtUpdatedTo, v, sep, k)
+		s = fmt.Sprintf(fmtUpdatedTo, v, sep, k)
 	case v != "":
-		return fmt.Sprintf(fmtAvailable, m.theme.G.up, v, sep, k)
+		s = fmt.Sprintf(fmtAvailable, m.theme.G.up, v, sep, k)
 	case m.o.UpdatedTo != "" && !m.upd.seen:
-		return fmt.Sprintf(fmtUpdatedTo, m.o.UpdatedTo, sep, k)
+		s = fmt.Sprintf(fmtUpdatedTo, m.o.UpdatedTo, sep, k)
 	}
-	return ""
+	if k == "" { // a binding left What's new with no key to name
+		s, _, _ = strings.Cut(s, " "+sep+" ")
+	}
+	return s
 }
 
 // noticeLeft right-aligns the notice in the footer's free room, or is

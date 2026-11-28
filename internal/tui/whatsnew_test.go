@@ -93,6 +93,18 @@ func TestUpdatedNoticeShowsOnce(t *testing.T) {
 	}
 }
 
+// A binding that takes n leaves What's new no key; the notice names none.
+func TestUpdatedNoticeWithoutKey(t *testing.T) {
+	m := updateModel(t, ipc.Update{}, "unicode")
+	m.o.UpdatedTo = "0.1.0"
+	s := *m.o.Settings
+	s.Keys = map[string][]string{"help": {"n"}}
+	m.keys, _ = keymap(&s)
+	if got := m.updateNotice(); got != "updated to v0.1.0" {
+		t.Fatalf("notice %q", got)
+	}
+}
+
 func TestWhatsNewScreen(t *testing.T) {
 	m := updateModel(t, ipc.Update{Latest: "0.2.0", Available: true, Command: "brew upgrade lazyaria"}, "unicode")
 	m, cmd := m.update(key("n"))
