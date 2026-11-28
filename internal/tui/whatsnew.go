@@ -170,7 +170,7 @@ func (m Model) whatsNewLines(w int) []string {
 		case m.upd.loading:
 			add(textLoadingNotes)
 		case m.upd.notesErr != nil || m.o.Notes == nil:
-			add(fmt.Sprintf(fmtNotesFailed, m.upd.notesErr, u.NotesURL))
+			add(plain(fmt.Sprintf(fmtNotesFailed, m.upd.notesErr, u.NotesURL)))
 		case strings.TrimSpace(m.upd.notes) == "":
 			add(textNoNotes)
 		default:

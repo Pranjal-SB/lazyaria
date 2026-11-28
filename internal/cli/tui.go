@@ -44,10 +44,6 @@ func TUI(ctx context.Context, args []string, out, errOut io.Writer) int {
 		applyOverrides(ctx, c, s)
 		c.Close()
 	}
-	updatedTo := "" // the first run of a new version says so, once
-	if buildinfo.Version != "dev" && update.FirstRunOf(filepath.Join(p.StateDir, "seen-version"), buildinfo.Version) != "" {
-		updatedTo = buildinfo.Version
-	}
 	note, err := tui.Run(ctx, tui.Options{
 		Dial: func(ctx context.Context) (tui.Daemon, error) {
 			c, err := dial(ctx)
@@ -62,7 +58,7 @@ func TUI(ctx context.Context, args []string, out, errOut io.Writer) int {
 
 		Changelog: Changelog,
 		Notes:     update.New().Notes,
-		UpdatedTo: updatedTo,
+		UpdatedTo: updatedTo(p.StateDir, buildinfo.Version),
 	})
 	if err != nil {
 		return fail(errOut, "", err)
@@ -85,4 +81,17 @@ func applyOverrides(ctx context.Context, c *ipc.Client, s *config.Settings) {
 			config.Set(s, e.Key, fmtValue(e.Value))
 		}
 	}
+}
+
+// updatedTo is version on its first run after an update, so the interface
+// says so once; otherwise "". A rollback or downgrade is not an update.
+func updatedTo(stateDir, version string) string {
+	if version == "dev" {
+		return ""
+	}
+	prev := update.FirstRunOf(filepath.Join(stateDir, "seen-version"), version)
+	if prev == "" || !ipc.Older(prev, version) {
+		return ""
+	}
+	return version
 }
