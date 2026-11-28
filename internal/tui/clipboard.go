@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/Pranjal-SB/lazyaria/internal/store"
+	"github.com/Pranjal-SB/lazyaria/internal/textutil"
 )
 
 // Clipboard backends.
@@ -55,13 +56,13 @@ func stripControls(s string) string {
 	}, s)
 }
 
-// copyLink copies j's link, which the daemon sends with any password
-// already taken out.
+// copyLink copies j's link without any user name or password in it, so
+// a paste never shares them.
 func (m Model) copyLink(j *store.Job) tea.Cmd {
 	if len(j.URIs) == 0 {
 		return note(textNoLink)
 	}
-	return m.copyText(j.URIs[0], textCopiedLink, textSentLink)
+	return m.copyText(textutil.StripUserinfo(j.URIs[0], ""), textCopiedLink, textSentLink)
 }
 
 // copyPath copies where a finished job's file is, else its folder.

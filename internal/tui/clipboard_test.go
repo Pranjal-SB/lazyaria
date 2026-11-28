@@ -136,6 +136,19 @@ func TestCopyStripsControls(t *testing.T) {
 	}
 }
 
+// A link's user name and password never reach the clipboard.
+func TestCopyLinkDropsUserinfo(t *testing.T) {
+	var stdin []byte
+	j := linkJob()
+	j.URIs = []string{"https://me:s3cretpass@example.com/ubuntu.iso"}
+	m := copyModel(t, "xclip", nil, j)
+	m.o.Exec = func(c *exec.Cmd) error { stdin, _ = io.ReadAll(c.Stdin); return nil }
+	press(t, m, key("y"))
+	if string(stdin) != "https://example.com/ubuntu.iso" {
+		t.Fatalf("copied %q", stdin)
+	}
+}
+
 func TestCopyPathFinished(t *testing.T) {
 	var got []string
 	run := func(c *exec.Cmd) error { b, _ := io.ReadAll(c.Stdin); got = append(got, string(b)); return nil }
