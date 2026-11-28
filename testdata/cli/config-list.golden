@@ -991,7 +991,7 @@
       "off"
     ],
     "help": "Clipboard backend.",
-    "not_used_yet": true
+    "not_used_yet": false
   },
   {
     "key": "ui.open_command",

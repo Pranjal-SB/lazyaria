@@ -32,6 +32,8 @@ const (
 	actRefresh     = "refresh"
 	actOpen        = "open"
 	actOpenFolder  = "open_folder"
+	actCopyLink    = "copy_link"
+	actCopyPath    = "copy_path"
 )
 
 // keyDef binds keys to an action. The table is the one place keys live:
@@ -68,6 +70,8 @@ var keyTable = []keyDef{
 	{actRefresh, []string{"r"}, helpRefresh},
 	{actOpen, []string{"o"}, helpOpen},
 	{actOpenFolder, []string{"O"}, helpOpenFolder},
+	{actCopyLink, []string{"y"}, helpCopyLink},
+	{actCopyPath, []string{"Y"}, helpCopyPath},
 	{actUndo, []string{"u"}, helpUndo},
 	{actHelp, []string{"?"}, helpHelp},
 	{actQuit, []string{"q", "ctrl+c"}, helpQuit},

@@ -147,7 +147,7 @@ type UISettings struct {
 	WindowTitle         bool   `toml:"window_title" default:"true" live:"true" help:"Set the terminal window title." unused:"true"`
 	TitleFormat         string `toml:"title_format" default:"lazyaria ↓ {down} · {active} active" live:"true" help:"Window title template." unused:"true"`
 	OSCLinks            bool   `toml:"osc_links" default:"true" live:"true" help:"Use OSC 8 hyperlinks."`
-	Clipboard           string `toml:"clipboard" default:"auto" live:"true" enum:"auto|osc52|wl-copy|xclip|off" help:"Clipboard backend." unused:"true"`
+	Clipboard           string `toml:"clipboard" default:"auto" live:"true" enum:"auto|osc52|wl-copy|xclip|off" help:"Clipboard backend."`
 	OpenCommand         string `toml:"open_command" default:"xdg-open" live:"true" help:"Command used to open files."`
 	OpenFolderCommand   string `toml:"open_folder_command" default:"" live:"true" help:"Command used to open folders; empty uses open_command."`
 	ReducedMotion       bool   `toml:"reduced_motion" default:"false" live:"true" help:"Turn off animation." unused:"true"`

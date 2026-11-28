@@ -92,7 +92,7 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 }
 
 // Actions on one job.
-var jobActions = []string{actToggle, actRemove, actStopSeeding, actRefresh, actOpen, actOpenFolder}
+var jobActions = []string{actToggle, actRemove, actStopSeeding, actRefresh, actOpen, actOpenFolder, actCopyLink, actCopyPath}
 
 // jobAction runs an action on j: the selected job for a key.
 func (m Model) jobAction(a string, j *store.Job) (Model, tea.Cmd) {
@@ -114,6 +114,10 @@ func (m Model) jobAction(a string, j *store.Job) (Model, tea.Cmd) {
 		return m, m.openFile(j)
 	case actOpenFolder:
 		return m, m.openFolder(j)
+	case actCopyLink:
+		return m, m.copyLink(j)
+	case actCopyPath:
+		return m, m.copyPath(j)
 	}
 	return m, nil
 }
