@@ -110,7 +110,7 @@ func TestSettingsEnumCycles(t *testing.T) {
 	u.Send(key("enter"))
 	waitCalls(t, d, "config list", "config set ui.glyphs ascii")
 	u.Send(tea.KeyPressMsg{Code: tea.KeyLeft})
-	waitCalls(t, d, "config list", "config set ui.glyphs ascii", "config set ui.glyphs nerd")
+	waitCalls(t, d, "config list", "config set ui.glyphs ascii", "config set ui.glyphs unicode") // steps back from the value just set
 	u.quit(t)
 }
 

@@ -8,7 +8,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
+	"github.com/Pranjal-SB/lazyaria/internal/textutil"
 )
 
 // Hit-test ids of the settings screen: a row, and the value in it.
@@ -19,7 +21,7 @@ const (
 
 const (
 	settingsNameMax = 28 // the name column's widest
-	settingsSrcW    = 8  // "override"
+	settingsSrcW    = 23 // "override (not used yet)"
 )
 
 // What a body line of the settings screen holds.
@@ -96,7 +98,7 @@ func (m Model) drawLine(l setLine, w int) string {
 			head = t.accent.Bold(true).Render(t.G.sel + " " + name)
 		}
 		var v string
-		switch val := e.Text(); {
+		switch val := (ipc.ConfigEntry{Value: textutil.MaskSetting(e.Key, e.Value)}).Text(); {
 		case l.entry == s.sel && s.editing:
 			v = fit(s.edit.View(), valW)
 		case val == "":
@@ -104,7 +106,11 @@ func (m Model) drawLine(l setLine, w int) string {
 		default:
 			v = fit(truncate(val, valW, t.G.ellipsis), valW)
 		}
-		return head + "  " + v + "  " + t.muted.Render(e.Source)
+		src := e.Source
+		if config.Unused(e.Key) {
+			src += " " + textNotUsedYet
+		}
+		return head + "  " + v + "  " + t.muted.Render(src)
 	}
 	return ""
 }

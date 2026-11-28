@@ -110,8 +110,6 @@ func (m Model) formFieldWidth() int { return min(formMaxW, m.layout().w-2) - 7 }
 // the add form, unless ui.paste_detection is off.
 func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
 	switch {
-	case m.add.open:
-		return m.formInput(msg)
 	case m.set.open:
 		return m.settingsInput(msg)
 	case m.first.open:
@@ -119,6 +117,8 @@ func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
 			m.first.dir, _ = m.first.dir.Update(msg)
 		}
 		return m, nil
+	case m.add.open:
+		return m.formInput(msg)
 	case m.remove.open() || m.help || !m.o.Settings.UI.PasteDetection:
 		return m, nil
 	}

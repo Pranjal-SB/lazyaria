@@ -43,6 +43,7 @@ func (m Model) mouse(msg tea.MouseMsg) (Model, tea.Cmd) {
 			delta = -1
 		}
 		switch {
+		case m.set.open && m.set.editing: // the field keeps its row
 		case m.set.open:
 			m.set.move(delta)
 			m.fitSettings()

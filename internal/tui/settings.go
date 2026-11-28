@@ -21,6 +21,7 @@ type settingsScreen struct {
 	sel, top int // the selected entry; the first body line shown
 
 	editing bool
+	editKey string     // the setting being typed, whatever is selected meanwhile
 	edit    form.Field // the value being typed
 	editW   int        // the width the field was last given
 	err     string     // the daemon's answer to the last change of errKey
@@ -30,14 +31,17 @@ type settingsScreen struct {
 type (
 	// configListMsg is the daemon's settings list; show opens the screen.
 	configListMsg struct {
+		seq  int // the request it answers; an older one is dropped
 		es   []ipc.ConfigEntry
 		show bool
 		err  error
 	}
-	// settingDoneMsg is how a change of key went.
+	// settingDoneMsg is how a change of key went; prev is the value shown
+	// before it, put back if the daemon refuses.
 	settingDoneMsg struct {
-		key string
-		err error
+		key  string
+		prev any
+		err  error
 	}
 )
 
@@ -125,7 +129,7 @@ func (s settingsScreen) Update(msg tea.Msg, d Daemon) (settingsScreen, tea.Cmd) 
 		}
 	case "backspace", "delete":
 		if e.Source == "override" {
-			return s, s.call(d, e.Key, func(ctx context.Context) error { return d.ConfigReset(ctx, e.Key) })
+			return s, s.call(d, e.Key, nil, func(ctx context.Context) error { return d.ConfigReset(ctx, e.Key) })
 		}
 	}
 	return s, nil
@@ -142,20 +146,27 @@ func (s settingsScreen) change(d Daemon, delta int) (settingsScreen, tea.Cmd) {
 	case e.Key == "":
 		return s, nil
 	case isBool(e):
-		v := "true"
-		if e.Value.(bool) {
-			v = "false"
-		}
-		return s, s.set(d, e.Key, v)
+		return s.apply(d, !e.Value.(bool))
 	case isEnum(e):
 		i := slices.Index(e.Enum, e.Value.(string))
 		n := len(e.Enum)
-		return s, s.set(d, e.Key, e.Enum[((i+delta)%n+n)%n])
+		return s.apply(d, e.Enum[((i+delta)%n+n)%n])
 	}
-	s.editing, s.editW = true, 0
+	s.editing, s.editW, s.editKey = true, 0, e.Key
 	s.edit = form.NewField("", e.Text(), "", lipgloss.NewStyle())
 	s.edit.Focus()
 	return s, nil
+}
+
+// apply shows the new value at once and sends it, so a second press
+// before the new list comes steps on from this one.
+func (s settingsScreen) apply(d Daemon, v any) (settingsScreen, tea.Cmd) {
+	e := s.cur()
+	s.entries = slices.Clone(s.entries)
+	s.entries[s.sel].Value = v
+	return s, s.call(d, e.Key, e.Value, func(ctx context.Context) error {
+		return d.ConfigSet(ctx, e.Key, ipc.ConfigEntry{Value: v}.Text())
+	})
 }
 
 func (s settingsScreen) editUpdate(msg tea.Msg, d Daemon) (settingsScreen, tea.Cmd) {
@@ -165,7 +176,16 @@ func (s settingsScreen) editUpdate(msg tea.Msg, d Daemon) (settingsScreen, tea.C
 			s.editing, s.err = false, ""
 			return s, nil
 		case "enter":
-			return s, s.set(d, s.cur().Key, strings.TrimSpace(s.edit.Value()))
+			v := strings.TrimSpace(s.edit.Value())
+			if s.editKey == "downloads.dir" {
+				v = expandHome(v)
+			}
+			if i := slices.IndexFunc(s.entries, func(e ipc.ConfigEntry) bool { return e.Key == s.editKey }); i >= 0 && s.entries[i].Text() == v {
+				s.editing, s.err = false, "" // the same value: saving it would only pin it as an override
+				return s, nil
+			}
+			key := s.editKey
+			return s, s.call(d, key, nil, func(ctx context.Context) error { return d.ConfigSet(ctx, key, v) })
 		}
 	}
 	var cmd tea.Cmd
@@ -173,19 +193,15 @@ func (s settingsScreen) editUpdate(msg tea.Msg, d Daemon) (settingsScreen, tea.C
 	return s, cmd
 }
 
-func (s settingsScreen) set(d Daemon, key, value string) tea.Cmd {
-	return s.call(d, key, func(ctx context.Context) error { return d.ConfigSet(ctx, key, value) })
-}
-
 // call runs one change on the daemon.
-func (s settingsScreen) call(d Daemon, key string, do func(context.Context) error) tea.Cmd {
+func (s settingsScreen) call(d Daemon, key string, prev any, do func(context.Context) error) tea.Cmd {
 	return func() tea.Msg {
 		if d == nil {
-			return settingDoneMsg{key, notConnected{}}
+			return settingDoneMsg{key, prev, notConnected{}}
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
 		defer cancel()
-		return settingDoneMsg{key, do(ctx)}
+		return settingDoneMsg{key, prev, do(ctx)}
 	}
 }
 
@@ -194,10 +210,14 @@ func (s settingsScreen) call(d Daemon, key string, do func(context.Context) erro
 func (s settingsScreen) done(msg settingDoneMsg) settingsScreen {
 	if msg.err != nil {
 		s.err, s.errKey = msg.err.Error(), msg.key
+		if i := slices.IndexFunc(s.entries, func(e ipc.ConfigEntry) bool { return e.Key == msg.key }); i >= 0 && msg.prev != nil {
+			s.entries = slices.Clone(s.entries)
+			s.entries[i].Value = msg.prev
+		}
 		return s
 	}
 	s.err, s.errKey = "", ""
-	if s.cur().Key == msg.key {
+	if s.editKey == msg.key {
 		s.editing = false
 	}
 	return s
@@ -209,23 +229,29 @@ func (m Model) openSettings() (Model, tea.Cmd) {
 		return m, m.showToast(toast{text: textNotConnected})
 	}
 	m.set = settingsScreen{open: true} // keys typed before the list comes go to the screen
-	return m, m.fetchSettings(true)
+	cmd := m.fetchSettings(true)       // before m is returned: it counts the request
+	return m, cmd
 }
 
-func (m Model) fetchSettings(show bool) tea.Cmd {
+func (m *Model) fetchSettings(show bool) tea.Cmd {
 	d := m.d
 	if d == nil {
 		return nil
 	}
+	m.listSeq++
+	seq := m.listSeq
 	return m.cmd(func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
 		defer cancel()
 		es, err := d.ConfigList(ctx)
-		return configListMsg{es, show, err}
+		return configListMsg{seq, es, show, err}
 	})
 }
 
 func (m Model) gotSettings(msg configListMsg) (Model, tea.Cmd) {
+	if msg.seq < m.listSeq {
+		return m, nil // a newer list is on its way
+	}
 	switch {
 	case msg.err != nil && msg.show:
 		m.set = settingsScreen{}

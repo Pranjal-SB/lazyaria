@@ -7,6 +7,7 @@ const (
 	helpSettings         = "change settings"
 	titleSettings        = "Settings"
 	textNotSet           = "not set"
+	textNotUsedYet       = "(not used yet)"
 	textRestartMark      = "Applies after the daemon restarts"
 	textSettingsKeys     = "↑ ↓ choose   enter change   backspace undo a change   esc close"
 	textSettingsEditKeys = "enter save   esc cancel"

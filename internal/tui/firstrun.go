@@ -2,6 +2,8 @@ package tui
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -169,6 +171,25 @@ func (m Model) firstRunKey(k tea.KeyPressMsg) (Model, tea.Cmd) {
 	return m, nil
 }
 
+// values are the choices as they stand.
+func (f firstRun) values() firstRunValues {
+	return firstRunValues{dir: expandHome(strings.TrimSpace(f.dir.Value())), check: f.boxes[0].Checked, auto: f.boxes[1].Checked,
+		mouse: mouseChoices[f.choice[0]], glyphs: glyphChoices[f.choice[1]]}
+}
+
+// expandHome turns a leading ~ or ~/ into the home folder, which only
+// this side knows; the daemon may run as a service with another HOME.
+func expandHome(p string) string {
+	if p != "~" && !strings.HasPrefix(p, "~/") {
+		return p
+	}
+	h, err := os.UserHomeDir()
+	if err != nil {
+		return p
+	}
+	return filepath.Join(h, p[1:])
+}
+
 // firstRunClick focuses or changes the part under the pointer.
 func (m Model) firstRunClick(id string) (Model, tea.Cmd) {
 	f := &m.first
@@ -214,8 +235,7 @@ func (m Model) startFirstRun() (Model, tea.Cmd) {
 		f.err = textNotConnected
 		return m, nil
 	}
-	now := firstRunValues{dir: strings.TrimSpace(f.dir.Value()), check: f.boxes[0].Checked, auto: f.boxes[1].Checked,
-		mouse: mouseChoices[f.choice[0]], glyphs: glyphChoices[f.choice[1]]}
+	now := f.values()
 	var sets [][2]string
 	add := func(changed bool, key, value string) {
 		if changed {

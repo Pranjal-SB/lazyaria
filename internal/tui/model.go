@@ -51,6 +51,8 @@ type Model struct {
 	set         settingsScreen
 	first       firstRun  // the first-run screen, when open
 	firstShown  bool      // it opened once already this session
+	reloadSeq   int       // the newest settings reload asked for
+	listSeq     int       // the newest settings list asked for
 	add         addForm   // the add form, when open
 	selWant     string    // a job to select once the list has it
 	addSeq      int       // numbers add batches, so a stale one is known
