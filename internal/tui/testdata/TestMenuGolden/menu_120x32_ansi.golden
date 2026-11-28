@@ -9,10 +9,10 @@
 [34m│▌[m [34m↓[m [90m#15[m [1mc[34;22m╭─[m [34;1m#15[m [34m────────────────╮[m                              [90m1.1 of 3.5 GiB[m [34m│[90m│[m 2.8 MiB/s, 9 min left                [90m│[m
 [34m│▌[m  [34m██████│[1;7m Pause          space [22;27m│[m%    2.8 MiB/s   [90m9 min left[m                  [34m│[90m│[m                                      [90m│[m
 [34m│[m         [34m│[m Refresh link       r [34m│[m                                             [34m│[90m│[m [90mSaved to[m                             [90m│[m
-[34m│[m  [34m↓[m [90m#14[m a[34m│[m Copy link          y [34m│[mtoo-long-to-fit-in-…t-all-even-wide.tar.gz   [34m│[90m│[m ]8;;file:///home/me/Downloads/home/me/Downloads]8;;                   [90m│[m
+[34m│[m  [34m↓[m [90m#14[m a[34m│[m Copy link          y [34m│[mtoo-long-to-fit-in-…t-all-even-wide.tar.gz   [34m│[90m│[m ]8;;file://box/home/me/Downloads/home/me/Downloads]8;;                   [90m│[m
 [34m│[m   [34mstarti│[m Copy path          Y [34m│[m                                             [34m│[90m│[m                                      [90m│[m
 [34m│[m         [34m│[m Set limit          l [34m│[m                                             [34m│[90m│[m [90mDownloaded from[m                      [90m│[m
-[34m│[m         [34m│[m Remove             x [34m│[m                                             [34m│[90m│[m https://example.com/file…k-1080p.mkv [90m│[m
+[34m│[m         [34m│[m Remove             x [34m│[m                                             [34m│[90m│[m ]8;;https://example.com/files/conference-talk-1080p.mkvhttps://example.com/file…k-1080p.mkv]8;; [90m│[m
 [34m│[m         [34m╰──────────────────────╯[m                                             [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m

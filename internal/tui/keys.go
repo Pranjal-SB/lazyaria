@@ -25,6 +25,7 @@ const (
 	actDetDown  = "details_down"
 	actDetUp    = "details_up"
 	actQuit     = "quit"
+	actFilter   = "filter"
 
 	actPauseAll    = "pause_all"
 	actResumeAll   = "resume_all"
@@ -64,6 +65,7 @@ var keyTable = []keyDef{
 	{actDetDown, []string{"J"}, helpDetDown},
 	{actDetUp, []string{"K"}, helpDetUp},
 	{actAdd, []string{"a"}, helpAdd},
+	{actFilter, []string{"/"}, helpFilter},
 	{actToggle, []string{"space"}, helpToggle},
 	{actRemove, []string{"x", "delete"}, helpRemove},
 	{actPauseAll, []string{"P"}, helpPauseAll},

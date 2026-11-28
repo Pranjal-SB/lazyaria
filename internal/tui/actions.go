@@ -31,6 +31,11 @@ func (m Model) key(k tea.KeyPressMsg) (Model, tea.Cmd) {
 			m.help = false
 		}
 		return m, nil
+	case m.filter.focused:
+		return m.filterKey(k)
+	case m.filter.on && k.String() == "esc":
+		m.closeFilter()
+		return m, nil
 	}
 	return m.run(a)
 }
@@ -42,8 +47,11 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 	if slices.Contains(selectionKeys, a) {
 		m.selMoved = time.Time{} // the person moved; what they see is what they get
 	}
+	if m.filter.on && slices.Contains(tabActions, a) {
+		m.closeFilter()
+	}
 	if slices.Contains(jobActions, a) {
-		if m.selJustMoved() {
+		if m.filter.stale() || m.selJustMoved() {
 			return m, nil
 		}
 		return m.jobAction(a, m.selected())
@@ -91,11 +99,14 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 		m.help = true
 	case actAdd:
 		return m.openAdd(nil)
+	case actFilter:
+		return m.openFilter()
 	}
 	return m, nil
 }
 
-// Actions on one job.
+// jobActions act on the selected job. They wait while the filter's rows
+// are not yet the results for what was typed. New job keys belong here.
 var jobActions = []string{actToggle, actRemove, actStopSeeding, actRefresh, actOpen, actOpenFolder, actCopyLink, actCopyPath, actLimit}
 
 // jobAction runs an action on j: the selected job for a key.
@@ -154,6 +165,8 @@ func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
 		var cmd tea.Cmd
 		m.prompt, cmd = m.prompt.Update(msg)
 		return m, cmd
+	case m.filter.focused && !m.remove.open() && !m.help && !m.menu.open():
+		return m.filterInput(msg)
 	case m.remove.open() || m.help || m.menu.open() || !m.o.Settings.UI.PasteDetection:
 		return m, nil
 	}

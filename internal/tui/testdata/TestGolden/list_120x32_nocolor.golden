@@ -9,10 +9,10 @@
 [m│[m  [m↓[m [m#15[m conference-talk-1080p.mkv                              [m1.1 of 3.5 GiB[m [m│[m│[m 9.3 MiB/s, 2 min left                [m│[m
 [m│[m   [m███████▎[m░░░░░░░░░░░░░░░░[m    30%    2.8 MiB/s   [m9 min left[m                  [m│[m│[m                                      [m│[m
 [m│[m                                                                              [m│[m│[m [mSaved to[m                             [m│[m
-[m│[m  [m↓[m [m#14[m a-file-whose-name-is-far-too-long-to-fit-in-…t-all-even-wide.tar.gz   [m│[m│[m ]8;;file:///home/me/Downloads/home/me/Downloads]8;;                   [m│[m
+[m│[m  [m↓[m [m#14[m a-file-whose-name-is-far-too-long-to-fit-in-…t-all-even-wide.tar.gz   [m│[m│[m ]8;;file://box/home/me/Downloads/home/me/Downloads]8;;                   [m│[m
 [m│[m   [mstarting[m                                                                   [m│[m│[m                                      [m│[m
 [m│[m                                                                              [m│[m│[m [mDownloaded from[m                      [m│[m
-[m│[m                                                                              [m│[m│[m https://example.com/file…p-amd64.iso [m│[m
+[m│[m                                                                              [m│[m│[m ]8;;https://example.com/files/ubuntu-26.04-desktop-amd64.isohttps://example.com/file…p-amd64.iso]8;; [m│[m
 [m│[m                                                                              [m│[m│[m                                      [m│[m
 [m│[m                                                                              [m│[m│[m                                      [m│[m
 [m│[m                                                                              [m│[m│[m                                      [m│[m

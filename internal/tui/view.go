@@ -34,6 +34,7 @@ func (m Model) View() tea.View {
 	v := tea.NewView(m.compose().Render())
 	v.AltScreen = true
 	v.MouseMode = m.mouseMode()
+	v.WindowTitle = m.title()
 	return v
 }
 
@@ -50,12 +51,16 @@ func (m Model) layers() []*lipgloss.Layer {
 	}
 
 	tabsLine, rule, spans := m.tabsLine(l.w)
+	if m.filter.on {
+		tabsLine, rule = m.filterLine(l.w)
+		spans = nil
+	}
 	for i, s := range spans {
 		hitBox(layerTab+strconv.Itoa(i), s[0], 2, s[1], 1, zRow)
 	}
 
 	rows := m.rows()
-	top := m.top[m.tab]
+	top := m.top[m.slot()]
 	var body []string
 	for k, j := range m.listRows(l, rows, top) {
 		body = append(body, j)
@@ -66,7 +71,7 @@ func (m Model) layers() []*lipgloss.Layer {
 	if len(rows) == 0 {
 		listBody = m.emptyView(l.list.w-2, l.list.h-2)
 	}
-	list := pane(m.theme, tabs[m.tab].name, listBody, l.list.w, l.list.h, true)
+	list := pane(m.theme, m.listTitle(), listBody, l.list.w, l.list.h, true)
 	hitBox(layerPane+"list", l.list.x, l.list.y, l.list.w, l.list.h, zPane)
 	panes := list
 	if d := l.details; d.w > 0 {

@@ -117,7 +117,7 @@ func (m Model) click(kind, id string) (Model, tea.Cmd) {
 func (m *Model) selectRow(id string) bool {
 	i := slices.IndexFunc(m.rows(), func(j *store.Job) bool { return j.ID == id })
 	if i >= 0 {
-		m.sel[m.tab], m.selIx[m.tab], m.selMoved = id, i, time.Time{}
+		m.sel[m.slot()], m.selIx[m.slot()], m.selMoved = id, i, time.Time{}
 	}
 	return i >= 0
 }

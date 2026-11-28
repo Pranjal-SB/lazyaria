@@ -162,7 +162,7 @@ func TestSelectionMovedGuard(t *testing.T) {
 	tm, _ = tm.Update(connectedMsg{d: newFakeDaemon(), snap: daemon.Snapshot{Seq: 1, Jobs: []*store.Job{a, b}}})
 	pausedA := *a
 	pausedA.State = store.Paused
-	tm, _ = tm.Update(snapshotMsg{snap: daemon.Snapshot{Seq: 2, Jobs: []*store.Job{&pausedA, b}}})
+	tm, _ = tm.Update(snapshotMsg{limit: 200, snap: daemon.Snapshot{Seq: 2, Jobs: []*store.Job{&pausedA, b}}})
 	m := tm.(Model)
 	if m.selected().ID != "b.iso" {
 		t.Fatalf("selected %s", m.selected().ID)

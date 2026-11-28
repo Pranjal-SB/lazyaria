@@ -8,10 +8,10 @@
 [34m│[m                                                                              [34m│[90m│[m 700.0 MiB                            [90m│[m
 [34m│[m  [32m✓[m [90m#9[m paper.pdf                                                      [90m1.2 MiB[m [34m│[90m│[m                                      [90m│[m
 [34m│[m   [32mdone[90m 2 min ago[m                                                             [34m│[90m│[m [90mSaved to[m                             [90m│[m
-[34m│[m                                                                              [34m│[90m│[m ]8;;file:///home/me/Downloads/home/me/Downloads]8;;                   [90m│[m
+[34m│[m                                                                              [34m│[90m│[m ]8;;file://box/home/me/Downloads/home/me/Downloads]8;;                   [90m│[m
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m [90mDownloaded from[m                      [90m│[m
-[34m│[m                                                                              [34m│[90m│[m https://example.com/file…netinst.iso [90m│[m
+[34m│[m                                                                              [34m│[90m│[m ]8;;https://example.com/files/debian-13.0.0-amd64-netinst.isohttps://example.com/file…netinst.iso]8;; [90m│[m
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m [90mPieces[m                               [90m│[m
 [34m│[m                                                                              [34m│[90m│[m [32m████████████████████████████████████[m [90m│[m

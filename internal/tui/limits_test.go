@@ -99,7 +99,7 @@ func TestJobLimitKeepsCapturedJob(t *testing.T) {
 	m := update(connectedModel(t, 90, 30, d), key("l"))
 	paused := *a
 	paused.State = store.Paused
-	m = update(m, snapshotMsg{snap: daemon.Snapshot{Seq: 2, Jobs: []*store.Job{b, &paused}}})
+	m = update(m, snapshotMsg{limit: 200, snap: daemon.Snapshot{Seq: 2, Jobs: []*store.Job{b, &paused}}})
 	if m.selected().ID != "b.iso" {
 		t.Fatalf("selected %s; the test needs b under the selection", m.selected().ID)
 	}

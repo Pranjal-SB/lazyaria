@@ -9,10 +9,10 @@
 [34m│[m  [34m↓[m [90m#15[m conference-talk-1080p.mkv                              [90m1.1 of 3.5 GiB[m [34m│[90m│[m 9.3 MiB/s, 2 min left                [90m│[m
 [34m│[m   [34m███████▎[90m░░░░░░░░░░░░░░░░[m    30%    2.8 MiB/s   [90m9 min left[m                  [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m [90mSaved to[m                             [90m│[m
-[34m│[m  [34m↓[m [90m#14[m a-file-whose-name-is-far-too-long-to-fit-in-…t-all-even-wide.tar.gz   [34m│[90m│[m ]8;;file:///home/me/Downloads/home/me/Downloads]8;;                   [90m│[m
+[34m│[m  [34m↓[m [90m#14[m a-file-whose-name-is-far-too-long-to-fit-in-…t-all-even-wide.tar.gz   [34m│[90m│[m ]8;;file://box/home/me/Downloads/home/me/Downloads]8;;                   [90m│[m
 [34m│[m   [34mstarting[m          [34m╭─[m [34;1mNew link for #16 ubuntu-26.04-desktop-amd64.iso[m [34m────────────────────────╮[m                     [90m│[m
 [34m│[m                     [34m│[m                                                                          [34m│[m                     [90m│[m
-[34m│[m                     [34m│[m  [34;1mLink[m                                                                    [34m│[mcom/file…p-amd64.iso [90m│[m
+[34m│[m                     [34m│[m  [34;1mLink[m                                                                    [34m│[m]8;;https://example.com/files/ubuntu-26.04-desktop-amd64.isocom/file…p-amd64.iso]8;; [90m│[m
 [34m│[m                     [34m│[m  [7mp[90;27maste the new link                                                    [m  [34m│[m                     [90m│[m
 [34m│[m                     [34m│[m                                                                          [34m│[m                     [90m│[m
 [34m│[m                     [34m│[m  [ Refresh ]  [ Cancel ]                                                 [34m│[m                     [90m│[m

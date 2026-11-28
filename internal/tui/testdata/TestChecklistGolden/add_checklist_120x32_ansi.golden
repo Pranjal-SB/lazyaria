@@ -9,10 +9,10 @@
 [34m│[m  [34m↓[m [90m#15[m conference-ta[34m│[m  [34;1m[ ] https://example.com/files/part-01.bin[m                               [34m│[m left                [90m│[m
 [34m│[m   [34m███████▎[90m░░░░░░░░░░[34m│[m  [x] https://example.com/files/part-02.bin                               [34m│[m                     [90m│[m
 [34m│[m                     [34m│[m  [x] https://example.com/files/part-03.bin                               [34m│[m                     [90m│[m
-[34m│[m  [34m↓[m [90m#14[m a-file-whose-[34m│[m  [x] https://example.com/files/part-04.bin                               [34m│[m]8;;file:///home/me/Downloadsds]8;;                   [90m│[m
+[34m│[m  [34m↓[m [90m#14[m a-file-whose-[34m│[m  [x] https://example.com/files/part-04.bin                               [34m│[m]8;;file://box/home/me/Downloadsds]8;;                   [90m│[m
 [34m│[m   [34mstarting[m          [34m│[m  [x] https://example.com/files/part-05.bin                               [34m│[m                     [90m│[m
 [34m│[m                     [34m│[m  [x] https://example.com/files/part-06.bin                               [34m│[m                     [90m│[m
-[34m│[m                     [34m│[m  [x] https://example.com/files/part-07.bin                               [34m│[mcom/file…p-amd64.iso [90m│[m
+[34m│[m                     [34m│[m  [x] https://example.com/files/part-07.bin                               [34m│[m]8;;https://example.com/files/ubuntu-26.04-desktop-amd64.isocom/file…p-amd64.iso]8;; [90m│[m
 [34m│[m                     [34m│[m  [x] https://example.com/files/part-08.bin                               [34m│[m                     [90m│[m
 [34m│[m                     [34m│[m  [90m4 more below[m                                                            [34m│[m                     [90m│[m
 [34m│[m                     [34m│[m                                                                          [34m│[m                     [90m│[m

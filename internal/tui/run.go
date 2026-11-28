@@ -2,6 +2,8 @@ package tui
 
 import (
 	"context"
+	"io"
+	"os"
 	"os/exec"
 	"time"
 
@@ -47,7 +49,8 @@ type Options struct {
 	CrashDir string              // crash-<time>.log goes here
 	Prog     string              // the name the binary was invoked as, for hints
 	Now      func() time.Time    // nil: time.Now; tests fix it for relative times
-	Program  []tea.ProgramOption // tests: input, output, size, colour profile
+	Program  []tea.ProgramOption // tests: input, size, colour profile
+	Output   io.Writer           // where the screen is drawn; nil: standard output
 	// Exec runs the commands that open files and copy text; nil starts
 	// them detached from the terminal. Tests capture the command.
 	Exec func(*exec.Cmd) error
@@ -63,8 +66,22 @@ func Run(ctx context.Context, o Options) (string, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	o.ctx = ctx
-	opts := append([]tea.ProgramOption{tea.WithContext(ctx)}, o.Program...)
+	out := o.Output
+	if out == nil {
+		out = os.Stdout
+	}
+	opts := append([]tea.ProgramOption{tea.WithContext(ctx), tea.WithOutput(out)}, o.Program...)
+	// Save the terminal's title around the program, here rather than from
+	// the model: before the first frame sets one, and after the program
+	// clears its own on exit, so the restore is the last word.
+	saveTitle := o.Settings.UI.WindowTitle && os.Getenv("TERM") != "dumb"
+	if saveTitle {
+		io.WriteString(out, titlePush)
+	}
 	final, err := tea.NewProgram(New(o), opts...).Run()
+	if saveTitle {
+		io.WriteString(out, titlePop)
+	}
 	m, ok := final.(Model)
 	if ok && m.d != nil {
 		m.d.Close()

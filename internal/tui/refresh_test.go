@@ -20,15 +20,6 @@ func connectedModel(t *testing.T, w, h int, d *fakeDaemon) Model {
 	return m.(Model)
 }
 
-// typeText sends s as one key press per character.
-func typeText(s string) []tea.Msg {
-	var out []tea.Msg
-	for _, r := range s {
-		out = append(out, tea.KeyPressMsg{Code: r, Text: string(r)})
-	}
-	return out
-}
-
 func expiredDaemon() *fakeDaemon {
 	d := newFakeDaemon(job(17, "driver.zip", store.Error, daemon.ActResume, daemon.ActRemove, daemon.ActRefresh))
 	d.snap.Summary = daemon.Summary{Attention: 1}
@@ -45,9 +36,7 @@ func TestRefreshFormCallsRefresh(t *testing.T) {
 	u.Send(key("4"))
 	u.Send(key("r"))
 	u.waitFor(t, "New link for #17 driver.zip")
-	for _, k := range typeText("https://new.example/d.zip") {
-		u.Send(k)
-	}
+	typeText(u, "https://new.example/d.zip")
 	u.Send(key("enter"))
 	waitCalls(t, d, "refresh driver.zip https://new.example/d.zip")
 	u.waitFor(t, "Refreshed #17 driver-v2.zip") // the name from the reply
@@ -96,7 +85,7 @@ func TestRefreshKeepsCapturedJob(t *testing.T) {
 	}
 	queued := *a
 	queued.State = store.Queued
-	m = update(m, snapshotMsg{snap: daemon.Snapshot{Seq: 2, Jobs: []*store.Job{b, &queued}, Summary: daemon.Summary{Attention: 1, Waiting: 1}}})
+	m = update(m, snapshotMsg{limit: 200, snap: daemon.Snapshot{Seq: 2, Jobs: []*store.Job{b, &queued}, Summary: daemon.Summary{Attention: 1, Waiting: 1}}})
 	if m.selected().ID != "b.zip" {
 		t.Fatalf("selected %s; the test needs b under the selection", m.selected().ID)
 	}

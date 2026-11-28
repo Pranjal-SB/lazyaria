@@ -83,7 +83,7 @@ func TestMenuActsOnCapturedJob(t *testing.T) {
 	}
 	paused := *b
 	paused.State, paused.Actions = store.Paused, []string{daemon.ActResume, daemon.ActRemove}
-	m = update(m, snapshotMsg{snap: daemon.Snapshot{Seq: 2, Jobs: []*store.Job{a, &paused}}})
+	m = update(m, snapshotMsg{limit: 200, snap: daemon.Snapshot{Seq: 2, Jobs: []*store.Job{a, &paused}}})
 	if m.selected().ID != "a.iso" {
 		t.Fatalf("selected %s; the test needs a under the selection", m.selected().ID)
 	}

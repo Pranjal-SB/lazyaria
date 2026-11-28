@@ -41,7 +41,8 @@ func TestPanicRestoresTerminalAndLogs(t *testing.T) {
 	o := options(t, d)
 	in, keys := io.Pipe()
 	out := &lockedBuf{}
-	o.Program = []tea.ProgramOption{tea.WithInput(in), tea.WithOutput(out), tea.WithoutSignals(), tea.WithWindowSize(80, 24)}
+	o.Output = out
+	o.Program = []tea.ProgramOption{tea.WithInput(in), tea.WithoutSignals(), tea.WithWindowSize(80, 24)}
 	done := make(chan error, 1)
 	go func() { _, err := Run(context.Background(), o); done <- err }()
 	var err error
