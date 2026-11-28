@@ -132,7 +132,7 @@ type HistorySettings struct {
 
 type UISettings struct {
 	Mouse               string `toml:"mouse" default:"all" live:"true" enum:"all|cell|off" help:"Mouse reporting mode."`
-	DoubleClickMS       int    `toml:"double_click_ms" default:"400" live:"true" min:"50" help:"Double click interval in milliseconds." unused:"true"`
+	DoubleClickMS       int    `toml:"double_click_ms" default:"400" live:"true" min:"50" help:"Double click interval in milliseconds."`
 	Glyphs              string `toml:"glyphs" default:"unicode" live:"true" enum:"unicode|ascii|nerd" help:"Glyph set; nerd needs a Nerd Font."`
 	Units               string `toml:"units" default:"iec" live:"true" enum:"iec|si" help:"Size units (1024 or 1000 based)."`
 	SpeedUnit           string `toml:"speed_unit" default:"bytes" live:"true" enum:"bytes|bits" help:"Show speeds in bytes or bits." unused:"true"`

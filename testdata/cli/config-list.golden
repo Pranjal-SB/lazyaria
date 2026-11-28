@@ -793,7 +793,7 @@
     "live": true,
     "enum": [],
     "help": "Double click interval in milliseconds.",
-    "not_used_yet": true
+    "not_used_yet": false
   },
   {
     "key": "ui.glyphs",

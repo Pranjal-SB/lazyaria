@@ -24,6 +24,8 @@ func (m Model) key(k tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m.formKey(k)
 	case m.prompt.open():
 		return m.promptKey(k)
+	case m.menu.open():
+		return m.menuKey(k)
 	case m.help:
 		if a == actHelp || a == actQuit || k.String() == "esc" {
 			m.help = false
@@ -152,7 +154,7 @@ func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
 		var cmd tea.Cmd
 		m.prompt, cmd = m.prompt.Update(msg)
 		return m, cmd
-	case m.remove.open() || m.help || !m.o.Settings.UI.PasteDetection:
+	case m.remove.open() || m.help || m.menu.open() || !m.o.Settings.UI.PasteDetection:
 		return m, nil
 	}
 	links := textutil.ExtractLinks(msg.Content)

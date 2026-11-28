@@ -177,7 +177,7 @@ warning.
 | Setting | Default | Applies | Description |
 |---|---|---|---|
 | `ui.mouse` | `all` | now | Mouse reporting mode. One of: `all`, `cell`, `off`. |
-| `ui.double_click_ms` | `400` | now | Double click interval in milliseconds. *Not used yet.* |
+| `ui.double_click_ms` | `400` | now | Double click interval in milliseconds. |
 | `ui.glyphs` | `unicode` | now | Glyph set; nerd needs a Nerd Font. One of: `unicode`, `ascii`, `nerd`. |
 | `ui.units` | `iec` | now | Size units (1024 or 1000 based). One of: `iec`, `si`. |
 | `ui.speed_unit` | `bytes` | now | Show speeds in bytes or bits. One of: `bytes`, `bits`. *Not used yet.* |

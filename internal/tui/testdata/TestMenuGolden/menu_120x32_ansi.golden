@@ -1,0 +1,32 @@
+ [1mlazyaria[m   [34m↓[m 12.1 MiB/s [34m  ▁▂▂▃▅▆▅▄▆█[m   [90m↑ 512.0 KiB/s[m                          [90mabout 4 min to finish all[m     [32m●[m aria2 ok
+
+  [1mDownloading 3[m   Waiting 3   Finished 2   [31mProblems 1[m
+  [34m━━━━━━━━━━━━━[90m───────────────────────────────────────────────────────────────────────────────────────────────────────[m
+[34m╭─[m [34;1mDownloading[m [34m────────────────────────────────────────────────────────────────╮[90m╭─[m [90mDetails[m [90m────────────────────────────╮[m
+[34m│[m  [34m↓[m [90m#16[m ubuntu-26.04-desktop-amd64.iso                         [90m4.6 of 6.0 GiB[m [34m│[90m│[m [1mconference-talk-1080p.mkv[m            [90m│[m
+[34m│[m   [34m██████████████████▎[90m░░░░░[m    76%    9.3 MiB/s   [90m2 min left[m                  [34m│[90m│[m #15 · [34m↓ downloading[m · 30%            [90m│[m
+[34m│[m                                                                              [34m│[90m│[m 1.1 of 3.5 GiB                       [90m│[m
+[34m│▌[m [34m↓[m [90m#15[m [1mc[34;22m╭─[m [34;1m#15[m [34m────────────────╮[m                              [90m1.1 of 3.5 GiB[m [34m│[90m│[m 2.8 MiB/s, 9 min left                [90m│[m
+[34m│▌[m  [34m██████│[1;7m Pause          space [22;27m│[m%    2.8 MiB/s   [90m9 min left[m                  [34m│[90m│[m                                      [90m│[m
+[34m│[m         [34m│[m Refresh link       r [34m│[m                                             [34m│[90m│[m [90mSaved to[m                             [90m│[m
+[34m│[m  [34m↓[m [90m#14[m a[34m│[m Copy link          y [34m│[mtoo-long-to-fit-in-…t-all-even-wide.tar.gz   [34m│[90m│[m ]8;;file:///home/me/Downloads/home/me/Downloads]8;;                   [90m│[m
+[34m│[m   [34mstarti│[m Copy path          Y [34m│[m                                             [34m│[90m│[m                                      [90m│[m
+[34m│[m         [34m│[m Set limit          l [34m│[m                                             [34m│[90m│[m [90mDownloaded from[m                      [90m│[m
+[34m│[m         [34m│[m Remove             x [34m│[m                                             [34m│[90m│[m https://example.com/file…k-1080p.mkv [90m│[m
+[34m│[m         [34m╰──────────────────────╯[m                                             [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m╰──────────────────────────────────────────────────────────────────────────────╯[90m╰──────────────────────────────────────╯[m
+ [31m✗ [m1 failed, press 4 to see                                [1ma[m [90madd[m   [1mspace[m [90mpause[m   [1mr[m [90mrefresh[m   [1mx[m [90mremove[m   [1m?[m [90mkeys[m   [1mq[m [90mquit[m

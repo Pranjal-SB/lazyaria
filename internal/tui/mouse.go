@@ -43,13 +43,16 @@ func (m Model) mouse(msg tea.MouseMsg) (Model, tea.Cmd) {
 			delta = -1
 		}
 		switch {
-		case m.remove.open() || m.help || m.add.open || m.prompt.open():
+		case m.remove.open() || m.help || m.add.open || m.prompt.open() || m.menu.open():
 		case kind == "pane" && id == "details":
 			m.detTop = min(max(m.detTop+delta, 0), m.detailsMaxTop())
 		case kind == "row" || kind == "pane" && id == "list":
 			m.move(delta)
 		}
 	case tea.MouseClickMsg:
+		if ms.Button == tea.MouseRight {
+			return m.rightClick(kind, id, ms.X, ms.Y)
+		}
 		if ms.Button != tea.MouseLeft {
 			return m, nil
 		}
@@ -92,9 +95,11 @@ func (m Model) click(kind, id string) (Model, tea.Cmd) {
 		case id != "":
 			return m.promptClick(id)
 		}
+	case m.menu.open():
+		return m.menuClick(kind, id)
 	case kind == "row":
-		if i := slices.IndexFunc(m.rows(), func(j *store.Job) bool { return j.ID == id }); i >= 0 {
-			m.sel[m.tab], m.selIx[m.tab], m.selMoved = id, i, time.Time{}
+		if m.selectRow(id) {
+			return m.rowClicked(id)
 		}
 	case kind == "tab":
 		if i, err := strconv.Atoi(id); err == nil && i < m.tabsShown() {
@@ -104,6 +109,15 @@ func (m Model) click(kind, id string) (Model, tea.Cmd) {
 		return m.run(id)
 	}
 	return m, nil
+}
+
+// selectRow selects the job with id on the current tab, if it is there.
+func (m *Model) selectRow(id string) bool {
+	i := slices.IndexFunc(m.rows(), func(j *store.Job) bool { return j.ID == id })
+	if i >= 0 {
+		m.sel[m.tab], m.selIx[m.tab], m.selMoved = id, i, time.Time{}
+	}
+	return i >= 0
 }
 
 // detailsMaxTop is how far the details pane can scroll.
@@ -123,5 +137,8 @@ func (m *Model) arm(x, y int) {
 	}
 	if m.prompt.open() && [2]int{x, y} != m.prompt.openAt {
 		m.prompt.armed = true
+	}
+	if m.menu.open() && [2]int{x, y} != m.menu.openAt {
+		m.menu.armed = true
 	}
 }

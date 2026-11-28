@@ -48,6 +48,8 @@ type Model struct {
 	remove      removeModal // the remove dialog, when open
 	add         addForm     // the add form, when open
 	prompt      prompt      // a small dialog such as the refresh link, when open
+	menu        menu        // the right-click menu, when open
+	click1      lastClick   // the last left click on a row, for double clicks
 	selWant     string      // a job to select once the list has it
 	addSeq      int         // numbers add batches, so a stale one is known
 	selMoved    time.Time   // when the daemon last moved the selection to another job

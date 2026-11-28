@@ -22,6 +22,8 @@ func TestTinySizesDraw(t *testing.T) {
 		"remove": {key("x")},
 		"add":    {key("a")},
 		"dup":    {key("a"), tea.PasteMsg{Content: "https://e.example/a.iso"}, addMsg{dup: &store.Job{ID: "x", Num: 3}}},
+		"limit":  {key("l")},
+		"menu":   {tea.MouseClickMsg{X: 10, Y: 8, Button: tea.MouseRight}},
 	}
 	for name, msgs := range opens {
 		t.Run(name, func(t *testing.T) {

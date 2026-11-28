@@ -98,6 +98,9 @@ func (m Model) layers() []*lipgloss.Layer {
 			layers = append(layers, lipgloss.NewLayer(blank(a.w, a.h)).ID(a.id).X(x+a.x).Y(y+a.y).Z(zModalBtn))
 		}
 	}
+	if m.menu.open() {
+		layers = append(layers, m.menuLayers(l)...)
+	}
 	return layers
 }
 
