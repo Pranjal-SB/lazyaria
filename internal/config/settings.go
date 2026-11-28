@@ -32,7 +32,7 @@ type Settings struct {
 }
 
 type DownloadsSettings struct {
-	Dir                  string `toml:"dir" default:"" live:"false" help:"Download directory; empty uses the XDG download dir or ~/Downloads."`
+	Dir                  string `toml:"dir" default:"" live:"false" kind:"dir" help:"Download directory; empty uses the XDG download dir or ~/Downloads."`
 	RememberLastDir      bool   `toml:"remember_last_dir" default:"true" live:"true" help:"Offer the last used directory for new jobs." unused:"true"`
 	MaxConcurrent        int    `toml:"max_concurrent" default:"5" live:"true" min:"1" help:"Maximum downloads running at once."`
 	ConnectionsPerServer int    `toml:"connections_per_server" default:"16" live:"true" min:"1" max:"16" help:"Connections per server (aria2 caps this at 16)."`

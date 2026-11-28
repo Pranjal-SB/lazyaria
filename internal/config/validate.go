@@ -2,6 +2,8 @@ package config
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"strconv"
@@ -163,6 +165,8 @@ func (f *field) checkKind(s string) error {
 		_, err = ParseDuration(s)
 	case "extra_args":
 		_, _, err = ParseExtraArg(s)
+	case "dir":
+		err = checkDir(s)
 	case "keys":
 		if s == "" {
 			err = fmt.Errorf("key names must not be empty")
@@ -211,6 +215,21 @@ func ParseExtraArg(arg string) (name, value string, err error) {
 		return "", "", fmt.Errorf("aria2 option %s is managed by lazyaria and cannot be overridden (%s)", name, arg)
 	}
 	return name, value, nil
+}
+
+// checkDir takes an empty value (the default folder) or a full path that
+// is a folder or does not exist yet.
+func checkDir(s string) error {
+	if s == "" {
+		return nil
+	}
+	if !filepath.IsAbs(s) {
+		return fmt.Errorf("%q is not an absolute path; give the full path, such as /home/me/Downloads", s)
+	}
+	if fi, err := os.Stat(s); err == nil && !fi.IsDir() {
+		return fmt.Errorf("%s is not a folder", s)
+	}
+	return nil
 }
 
 // rpcName also catches getopt_long abbreviations like enable-rp.
