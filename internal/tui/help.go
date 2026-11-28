@@ -12,10 +12,10 @@ func (m Model) helpView(maxW, maxH int) overlay {
 	t := m.theme
 	var lines []string
 	kw := 0
-	for _, d := range keyTable {
+	for _, d := range m.keyTable() {
 		kw = max(kw, lipgloss.Width(strings.Join(d.keys, " ")))
 	}
-	for _, d := range keyTable {
+	for _, d := range m.keyTable() {
 		lines = append(lines, " "+t.bold.Render(fmt.Sprintf("%-*s", kw, strings.Join(d.keys, " ")))+"  "+d.help)
 	}
 	lines = append(lines, "", " "+t.muted.Render(textShiftSelect))

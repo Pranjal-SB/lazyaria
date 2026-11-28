@@ -44,7 +44,7 @@ func TestConfigSetInvalid(t *testing.T) {
 func TestConfigNotUsedYet(t *testing.T) {
 	startFake(t)
 	_, out, _ := run(t, Config, "", "list")
-	want := map[string]bool{"ui.sort": true, "ui.units": false, "remove.confirm": true, "keys.preset": true, "downloads.dir": false, "remove.undo_seconds": false}
+	want := map[string]bool{"ui.sort": true, "ui.units": false, "remove.confirm": true, "downloads.dir": false, "remove.undo_seconds": false}
 	for _, line := range strings.Split(out, "\n") {
 		k, _, _ := strings.Cut(line, " ")
 		if w, ok := want[k]; ok && strings.HasSuffix(line, "(not used yet)") != w {
@@ -117,7 +117,8 @@ func TestConfigPathAndKeys(t *testing.T) {
 	if code, out, _ := run(t, Config, "", "path"); code != 0 || out != p.ConfigFile+"\n" {
 		t.Fatalf("path: exit %d %q", code, out)
 	}
-	if code, out, _ := run(t, Config, "", "keys"); code != 0 || !strings.Contains(out, "keys.preset") || strings.Contains(out, "ui.units") {
+	run(t, Config, "", "set", "keys.quit", "Q")
+	if code, out, _ := run(t, Config, "", "keys"); code != 0 || !strings.Contains(out, "keys.quit") || strings.Contains(out, "ui.units") {
 		t.Fatalf("keys: exit %d %q", code, out)
 	}
 }

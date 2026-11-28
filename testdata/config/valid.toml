@@ -12,7 +12,6 @@ backoff_factor = 3
 aria2_extra_args = ["--max-overall-download-limit=0"]
 
 [keys]
-preset = "vim"
 pause_resume = ["space", "p"]
 
 [theme]

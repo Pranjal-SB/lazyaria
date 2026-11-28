@@ -163,19 +163,16 @@ func TestLiveFlags(t *testing.T) {
 }
 
 func TestKeysAndTheme(t *testing.T) {
-	p := writeCfg(t, "[keys]\npreset = \"vim\"\npause_resume = [\"space\"]\nquit = [\"space\"]\n[theme]\naccent = \"#ff00aa\"\n")
+	p := writeCfg(t, "[keys]\npause_resume = [\"space\"]\nquit = [\"space\"]\n[theme]\naccent = \"#ff00aa\"\n")
 	s, _, w, err := Load(p, nil, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Keys["preset"][0] != "vim" || s.Keys["pause_resume"][0] != "space" || s.Theme["accent"] != "#ff00aa" {
+	if s.Keys["pause_resume"][0] != "space" || s.Theme["accent"] != "#ff00aa" {
 		t.Errorf("keys/theme = %v %v", s.Keys, s.Theme)
 	}
 	if len(w) != 1 || !strings.Contains(w[0].Msg, "space") {
 		t.Errorf("want conflict warning, got %+v", w)
-	}
-	if _, _, _, err := Load(writeCfg(t, "[keys]\npreset = \"emacs\"\n"), nil, nil, nil); err == nil {
-		t.Error("bad preset accepted")
 	}
 	if _, _, _, err := Load(writeCfg(t, "[theme]\naccent = 99\n"), nil, nil, nil); err == nil {
 		t.Error("bad theme accepted")

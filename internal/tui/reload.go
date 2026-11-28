@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -38,10 +39,23 @@ func (m Model) applySettings(msg settingsMsg) (Model, tea.Cmd) {
 	old := m.o.Settings
 	m.o.Settings = msg.s
 	m.theme = m.newTheme()
+	m.keys, m.keyProblems = keymap(msg.s)
+	cmds := []tea.Cmd{m.keysToast()}
 	if old.History.ListLimit != msg.s.History.ListLimit && m.d != nil {
-		return m, m.refetch()
+		cmds = append(cmds, m.refetch())
 	}
-	return m, nil
+	return m, tea.Batch(cmds...)
+}
+
+// keyProblemsMsg shows what is wrong with the [keys] bindings.
+type keyProblemsMsg struct{ text string }
+
+func (m Model) keysToast() tea.Cmd {
+	if len(m.keyProblems) == 0 {
+		return nil
+	}
+	text := strings.Join(m.keyProblems, "; ")
+	return func() tea.Msg { return keyProblemsMsg{text} }
 }
 
 // newTheme is the theme ui.glyphs asks for, or ASCII on a dumb terminal.

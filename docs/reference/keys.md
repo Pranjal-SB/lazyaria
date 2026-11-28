@@ -12,27 +12,42 @@ These are the keys of the terminal interface, which `lazyaria` opens when
 you run it with no command. `?` shows the same list on screen. Keys
 in a dialog are listed in [The terminal interface](../guides/terminal-interface.md).
 
-| Keys | What they do |
-|---|---|
-| `j` `down` | move down |
-| `k` `up` | move up |
-| `g` `home` | go to the first download |
-| `G` `end` | go to the last download |
-| `pgup` `ctrl+u` | move a page up |
-| `pgdown` `ctrl+d` | move a page down |
-| `1` | show what is downloading |
-| `2` | show what is waiting |
-| `3` | show finished downloads |
-| `4` | show problems, when there are any |
-| `]` `tab` | next tab |
-| `[` `shift+tab` | previous tab |
-| `enter` | open or close details on a narrow terminal |
-| `J` | scroll details down |
-| `K` | scroll details up |
-| `a` | add a download |
-| `space` | pause or resume |
-| `x` `delete` | remove from the list |
-| `u` | undo a remove while its note shows |
-| `,` | change settings |
-| `?` | show or hide these keys |
-| `q` `ctrl+c` | quit; downloads keep going |
+To use other keys, give an action its own list in the `[keys]` table of the
+config file (`lazyaria config edit`). The list replaces that action's
+keys, and a key you bind is taken from the action that had it:
+
+```toml
+[keys]
+quit = ["Q"]
+pause_resume = ["space", "p"]
+```
+
+`lazyaria config set keys.quit Q` does the same. A key bound to two actions
+is reported when the interface starts and by `lazyaria doctor`. `ctrl+c`
+always quits and `esc` always closes; neither can be bound. Keys inside
+dialogs, forms and the settings screen cannot be changed.
+
+| Action | Keys | What they do |
+|---|---|---|
+| `down` | `j` `down` | move down |
+| `up` | `k` `up` | move up |
+| `top` | `g` `home` | go to the first download |
+| `bottom` | `G` `end` | go to the last download |
+| `page_up` | `pgup` `ctrl+u` | move a page up |
+| `page_down` | `pgdown` `ctrl+d` | move a page down |
+| `tab_1` | `1` | show what is downloading |
+| `tab_2` | `2` | show what is waiting |
+| `tab_3` | `3` | show finished downloads |
+| `tab_4` | `4` | show problems, when there are any |
+| `next_tab` | `]` `tab` | next tab |
+| `prev_tab` | `[` `shift+tab` | previous tab |
+| `details` | `enter` | open or close details on a narrow terminal |
+| `details_down` | `J` | scroll details down |
+| `details_up` | `K` | scroll details up |
+| `add` | `a` | add a download |
+| `pause_resume` | `space` | pause or resume |
+| `remove` | `x` `delete` | remove from the list |
+| `undo` | `u` | undo a remove while its note shows |
+| `settings` | `,` | change settings |
+| `help` | `?` | show or hide these keys |
+| `quit` | `q` `ctrl+c` | quit; downloads keep going |

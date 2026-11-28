@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"runtime"
@@ -13,8 +14,10 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/aria2"
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/fsinfo"
+	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 	"github.com/Pranjal-SB/lazyaria/internal/textutil"
+	"github.com/Pranjal-SB/lazyaria/internal/tui"
 	"github.com/Pranjal-SB/lazyaria/internal/xattr"
 )
 
@@ -118,6 +121,24 @@ func checkLogind(s *config.Settings) checkDoc {
 	}
 	return checkDoc{Check: "logind", OK: !s.Reliability.InhibitSleep, Detail: "not found; the machine may sleep mid-download",
 		Fix: "run systemd-logind or elogind, or set reliability.inhibit_sleep = false to silence this"}
+}
+
+// checkKeys reports [keys] bindings that clash or name a key that cannot
+// be bound. A running daemon's bindings are used, since they include the
+// ones saved with config set.
+func checkKeys(d daemonView, s *config.Settings) checkDoc {
+	c := *s
+	c.Keys = maps.Clone(s.Keys)
+	for k, v := range d.settings {
+		if strings.HasPrefix(k, "keys.") {
+			config.Set(&c, k, ipc.ConfigEntry{Value: v}.Text()) // one this build does not know stays out
+		}
+	}
+	if p := tui.KeymapProblems(&c); len(p) > 0 {
+		return checkDoc{Check: "keys", Detail: strings.Join(p, "; "),
+			Fix: "change the [keys] table with `lazyaria config edit`, or drop a saved binding with `lazyaria config reset keys.<action>`"}
+	}
+	return checkDoc{Check: "keys", OK: true, Detail: "no key is bound twice"}
 }
 
 func checkTerminal() checkDoc {

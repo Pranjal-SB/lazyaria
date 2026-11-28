@@ -134,15 +134,25 @@ These are the keys of the terminal interface, which ` + "`lazyaria`" + ` opens w
 you run it with no command. ` + "`?`" + ` shows the same list on screen. Keys
 in a dialog are listed in [The terminal interface](../guides/terminal-interface.md).
 
-| Keys | What they do |
-|---|---|
+To use other keys, give an action its own list in the ` + "`[keys]`" + ` table of the
+config file (` + "`lazyaria config edit`" + `). The list replaces that action's
+keys, and a key you bind is taken from the action that had it:
+
+` + "```toml\n[keys]\nquit = [\"Q\"]\npause_resume = [\"space\", \"p\"]\n```\n" + `
+` + "`lazyaria config set keys.quit Q`" + ` does the same. A key bound to two actions
+is reported when the interface starts and by ` + "`lazyaria doctor`" + `. ` + "`ctrl+c`" + `
+always quits and ` + "`esc`" + ` always closes; neither can be bound. Keys inside
+dialogs, forms and the settings screen cannot be changed.
+
+| Action | Keys | What they do |
+|---|---|---|
 `)
 	for _, k := range tui.KeyHelp() {
 		keys := make([]string, len(k.Keys))
 		for i, key := range k.Keys {
 			keys[i] = "`" + key + "`"
 		}
-		fmt.Fprintf(&b, "| %s | %s |\n", strings.Join(keys, " "), k.Help)
+		fmt.Fprintf(&b, "| `%s` | %s | %s |\n", k.Action, strings.Join(keys, " "), k.Help)
 	}
 	return b.String()
 }
@@ -205,8 +215,12 @@ warning.
 		fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", e.Key, defaultCell(e.Value), applies, strings.ReplaceAll(desc, "|", `\|`))
 	}
 	b.WriteString(`
-The config file may also hold one ` + "`keys.<action>`" + ` list per action, and a
-` + "`[theme]`" + ` table with one ` + "`theme.<role>`" + ` colour per role. *Not used yet.*
+## keys and theme
+
+The ` + "`[keys]`" + ` table holds one ` + "`keys.<action>`" + ` list per action, which
+replaces that action's keys in the terminal interface; see [Keys](keys.md)
+for the actions. A ` + "`[theme]`" + ` table may hold one ` + "`theme.<role>`" + ` colour
+per role. *Theme colours are not used yet.*
 `)
 	return b.String()
 }

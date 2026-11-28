@@ -35,7 +35,7 @@ func (m Model) toastView() (s string, undoX, undoW int) {
 	if m.toast.undo == "" {
 		return s, -1, 0
 	}
-	h := hint{keyFor(actUndo), hintUndo, actUndo}
+	h := hint{m.keyFor(actUndo), hintUndo, actUndo}
 	hv := m.hintView(h)
 	return s + "  " + hv, lipgloss.Width(s) + 2, lipgloss.Width(hv)
 }

@@ -2,6 +2,7 @@ package config
 
 import (
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -36,7 +37,7 @@ type Entry struct {
 // field describes one leaf setting, built once from the struct tags.
 type field struct {
 	key      string
-	idx      []int // path into Settings; nil for the keys.preset and dynamic map fields
+	idx      []int // path into Settings; nil for the dynamic map fields
 	typ      reflect.Type
 	def      string
 	live     bool
@@ -59,8 +60,6 @@ func fields() []*field {
 	schemaOnce.Do(func() {
 		byKey = map[string]*field{}
 		walk(reflect.TypeOf(Settings{}), nil, "", false)
-		add(&field{key: "keys.preset", typ: reflect.TypeOf(""), def: "default", live: true,
-			enum: []string{"default", "vim"}, help: "Keymap preset.", mapName: "keys", mapKey: "preset", unused: true})
 	})
 	return schema
 }
@@ -101,6 +100,7 @@ func num(s string) *float64 {
 }
 
 // lookup finds a static field, or builds one for a keys.* / theme.* binding.
+// A binding must name an action in KeyActions.
 func lookup(key string) *field {
 	fields()
 	if f := byKey[key]; f != nil {
@@ -109,8 +109,11 @@ func lookup(key string) *field {
 	if name, k, ok := strings.Cut(key, "."); ok && k != "" {
 		switch name {
 		case "keys":
+			if !slices.Contains(KeyActions, k) {
+				return nil
+			}
 			return &field{key: key, typ: reflect.TypeOf([]string{}), live: true, kind: "keys",
-				help: "Keys bound to this action.", mapName: "keys", mapKey: k, unused: true}
+				help: "Keys bound to this action.", mapName: "keys", mapKey: k}
 		case "theme":
 			return &field{key: key, typ: reflect.TypeOf(""), live: true, kind: "color",
 				help: "Colour for this theme role.", mapName: "theme", mapKey: k, unused: true}
@@ -146,9 +149,6 @@ func (f *field) entry(s *Settings, src Source) Entry {
 func (f *field) get(s *Settings) any {
 	switch f.mapName {
 	case "keys":
-		if f.mapKey == "preset" {
-			return s.Keys["preset"][0]
-		}
 		return s.Keys[f.mapKey]
 	case "theme":
 		return s.Theme[f.mapKey]
@@ -159,11 +159,7 @@ func (f *field) get(s *Settings) any {
 func (f *field) set(s *Settings, v any) {
 	switch f.mapName {
 	case "keys":
-		if f.mapKey == "preset" {
-			s.Keys["preset"] = []string{v.(string)}
-		} else {
-			s.Keys[f.mapKey] = v.([]string)
-		}
+		s.Keys[f.mapKey] = v.([]string)
 	case "theme":
 		s.Theme[f.mapKey] = v.(string)
 	default:
@@ -172,7 +168,7 @@ func (f *field) set(s *Settings, v any) {
 }
 
 func defaults() *Settings {
-	s := &Settings{Keys: map[string][]string{"preset": {"default"}}, Theme: map[string]string{}}
+	s := &Settings{Keys: map[string][]string{}, Theme: map[string]string{}}
 	for _, f := range fields() {
 		if f.idx != nil {
 			v, err := f.fromString(f.def)

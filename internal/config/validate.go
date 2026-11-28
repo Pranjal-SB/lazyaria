@@ -229,7 +229,7 @@ func (f *field) fail(where string, line int, err error) error {
 	if where != "" {
 		loc += " from " + where
 	}
-	if f.mapName != "" && f.mapKey != "preset" {
+	if f.mapName != "" {
 		return &ValueError{fmt.Errorf("%s: %w", loc, err)}
 	}
 	return &ValueError{fmt.Errorf("%s: %w; default %q", loc, err, f.def)}

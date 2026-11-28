@@ -23,22 +23,24 @@ type area struct {
 // hints are the keys for the selected job, built from what the daemon
 // says it allows, plus the ones that always work.
 func (m Model) hints() []hint {
-	hs := []hint{{keyFor(actAdd), hintAdd, actAdd}}
+	hs := []hint{{m.keyFor(actAdd), hintAdd, actAdd}}
 	if j := m.selected(); j != nil {
 		switch {
 		case slices.Contains(j.Actions, daemon.ActPause):
-			hs = append(hs, hint{keyFor(actToggle), hintPause, actToggle})
+			hs = append(hs, hint{m.keyFor(actToggle), hintPause, actToggle})
 		case slices.Contains(j.Actions, daemon.ActResume):
-			hs = append(hs, hint{keyFor(actToggle), hintResume, actToggle})
+			hs = append(hs, hint{m.keyFor(actToggle), hintResume, actToggle})
 		}
 		if slices.Contains(j.Actions, daemon.ActRemove) {
-			hs = append(hs, hint{keyFor(actRemove), hintRemove, actRemove})
+			hs = append(hs, hint{m.keyFor(actRemove), hintRemove, actRemove})
 		}
 		if m.layout().narrow() && m.o.Settings.UI.DetailsPosition != "hidden" {
-			hs = append(hs, hint{keyFor(actDetails), hintDetails, actDetails})
+			hs = append(hs, hint{m.keyFor(actDetails), hintDetails, actDetails})
 		}
 	}
-	return append(hs, hint{keyFor(actHelp), hintHelp, actHelp}, hint{keyFor(actQuit), hintQuit, actQuit})
+	hs = append(hs, hint{m.keyFor(actHelp), hintHelp, actHelp}, hint{m.keyFor(actQuit), hintQuit, actQuit})
+	// an action a binding left with no key has nothing to show
+	return slices.DeleteFunc(hs, func(h hint) bool { return h.key == "" })
 }
 
 // hintView is a key in bold and its label muted, or bold under the pointer.

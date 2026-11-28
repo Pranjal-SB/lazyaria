@@ -40,8 +40,8 @@ func noCalls(t *testing.T, d *fakeDaemon) {
 }
 
 func TestSpaceKeyName(t *testing.T) {
-	if s := (tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}).String(); s != "space" || actionFor(s) != actToggle {
-		t.Fatalf("the space bar is %q, bound to %q", s, actionFor(s))
+	if s := (tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}).String(); s != "space" || New(options(t)).actionFor(s) != actToggle {
+		t.Fatalf("the space bar is %q, bound to %q", s, New(options(t)).actionFor(s))
 	}
 }
 

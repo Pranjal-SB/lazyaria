@@ -17,8 +17,10 @@ import (
 
 // Model is the whole TUI state.
 type Model struct {
-	o     Options
-	theme Theme
+	o           Options
+	theme       Theme
+	keys        []keyDef // the key table with the [keys] bindings
+	keyProblems []string // what is wrong with those bindings
 
 	gen      int // connection generation; bumped on every disconnect
 	d        Daemon
@@ -65,9 +67,13 @@ type Model struct {
 	detDue  bool           // a fetch is scheduled
 }
 
-func New(o Options) Model { return Model{o: o, theme: NewTheme(o.Settings.UI.Glyphs)} }
+func New(o Options) Model {
+	m := Model{o: o, theme: NewTheme(o.Settings.UI.Glyphs)}
+	m.keys, m.keyProblems = keymap(o.Settings)
+	return m
+}
 
-func (m Model) Init() tea.Cmd { return m.connect() }
+func (m Model) Init() tea.Cmd { return tea.Batch(m.connect(), m.keysToast()) }
 
 func (m Model) cmd(c tea.Cmd) tea.Cmd { return guard(c, m.o.CrashDir) }
 
@@ -190,6 +196,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m, m.waitFrame()
 	case settingsMsg:
 		return m.applySettings(msg)
+	case keyProblemsMsg:
+		return m, m.showToast(toast{text: msg.text, bad: true})
 	case firstRunListMsg:
 		return m.openFirstRun(msg.es), nil
 	case firstRunMsg:

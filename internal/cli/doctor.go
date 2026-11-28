@@ -49,7 +49,7 @@ func Doctor(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if d.dir != "" {
 		dir = d.dir
 	}
-	rows = append(rows, checkDownloadDir(dir), checkXattr(dir, s), checkLogind(s), checkTerminal(),
+	rows = append(rows, checkDownloadDir(dir), checkXattr(dir, s), checkLogind(s), checkTerminal(), checkKeys(d, s),
 		checkProxy(d, s), checkTLS(d, s))
 	if bt, ok := checkBT(d); ok {
 		rows = append(rows, bt)

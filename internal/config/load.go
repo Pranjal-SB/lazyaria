@@ -187,9 +187,7 @@ func Set(s *Settings, key, raw string) error {
 func withDynamic(s *Settings, src map[string]Source) []Entry {
 	out := entries(s, src)
 	for _, a := range sortedKeys(s.Keys) {
-		if a != "preset" {
-			out = append(out, lookup("keys."+a).entry(s, src["keys."+a]))
-		}
+		out = append(out, lookup("keys."+a).entry(s, src["keys."+a]))
 	}
 	for _, r := range sortedKeys(s.Theme) {
 		out = append(out, lookup("theme."+r).entry(s, src["theme."+r]))
@@ -202,9 +200,6 @@ func keyConflicts(s *Settings) []Warning {
 	owner := map[string]string{}
 	var w []Warning
 	for _, a := range sortedKeys(s.Keys) {
-		if a == "preset" {
-			continue
-		}
 		for _, k := range s.Keys[a] {
 			if o, ok := owner[k]; ok {
 				w = append(w, Warning{Key: "keys." + a, Msg: fmt.Sprintf("key %q is bound to both %s and %s", k, o, a)})

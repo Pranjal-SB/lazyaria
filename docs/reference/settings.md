@@ -223,11 +223,9 @@ warning.
 | `advanced.sentinel_interval` | `15s` | now | aria2 poll interval while unobserved. |
 | `advanced.socket_path` | empty | restart | Override the socket location. |
 
-## keys
+## keys and theme
 
-| Setting | Default | Applies | Description |
-|---|---|---|---|
-| `keys.preset` | `default` | now | Keymap preset. One of: `default`, `vim`. *Not used yet.* |
-
-The config file may also hold one `keys.<action>` list per action, and a
-`[theme]` table with one `theme.<role>` colour per role. *Not used yet.*
+The `[keys]` table holds one `keys.<action>` list per action, which
+replaces that action's keys in the terminal interface; see [Keys](keys.md)
+for the actions. A `[theme]` table may hold one `theme.<role>` colour
+per role. *Theme colours are not used yet.*

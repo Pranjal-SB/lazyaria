@@ -88,6 +88,21 @@ func TestDoctorBTPortsAndRestart(t *testing.T) {
 	}
 }
 
+func TestDoctorReportsKeyConflict(t *testing.T) {
+	f := startFake(t)
+	if _, m := doctorJSON(t); !m["keys"].OK {
+		t.Errorf("keys row with no bindings = %+v", m["keys"])
+	}
+	f.mu.Lock()
+	f.overrides["keys.quit"] = "J"
+	f.overrides["keys.down"] = "J"
+	f.mu.Unlock()
+	k := func() checkRow { _, m := doctorJSON(t); return m["keys"] }()
+	if k.OK || !strings.Contains(k.Detail, `"J" is bound to both down and quit`) || !strings.Contains(k.Fix, "config edit") {
+		t.Errorf("keys row = %+v", k)
+	}
+}
+
 func TestDoctorNoBTPortsWithoutTorrents(t *testing.T) {
 	startFake(t)
 	if _, m := doctorJSON(t); m["bt ports"].Check != "" {

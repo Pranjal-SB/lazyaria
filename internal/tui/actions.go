@@ -13,7 +13,7 @@ import (
 )
 
 func (m Model) key(k tea.KeyPressMsg) (Model, tea.Cmd) {
-	a := actionFor(k.String())
+	a := m.actionFor(k.String())
 	switch {
 	case k.String() == "ctrl+c":
 		return m, tea.Quit

@@ -1151,19 +1151,5 @@
     "enum": [],
     "help": "Override the socket location.",
     "not_used_yet": false
-  },
-  {
-    "key": "keys.preset",
-    "type": "string",
-    "value": "default",
-    "default": "default",
-    "source": "default",
-    "live": true,
-    "enum": [
-      "default",
-      "vim"
-    ],
-    "help": "Keymap preset.",
-    "not_used_yet": true
   }
 ]

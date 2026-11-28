@@ -21,8 +21,8 @@ type Settings struct {
 	UI          UISettings          `toml:"ui"`
 	Updates     UpdatesSettings     `toml:"updates"`
 
-	// Keys maps an action to its key list. The "preset" entry is a single
-	// element list holding the validated preset name (default|vim).
+	// Keys maps an action (one of KeyActions) to the keys that replace its
+	// default ones in the terminal interface.
 	Keys map[string][]string `toml:"keys"`
 	// Theme maps a role to an ANSI index 0-15, "#rrggbb", "none" or "reverse".
 	Theme map[string]string `toml:"theme"`
