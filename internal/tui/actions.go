@@ -19,6 +19,8 @@ func (m Model) key(k tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m, tea.Quit
 	case m.set.open:
 		return m.settingsInput(k)
+	case m.first.open:
+		return m.firstRunKey(k)
 	case m.remove.open():
 		return m.removeKey(k)
 	case m.add.open:
@@ -112,6 +114,11 @@ func (m Model) paste(msg tea.PasteMsg) (Model, tea.Cmd) {
 		return m.formInput(msg)
 	case m.set.open:
 		return m.settingsInput(msg)
+	case m.first.open:
+		if m.first.focus == frDir && !m.first.busy {
+			m.first.dir, _ = m.first.dir.Update(msg)
+		}
+		return m, nil
 	case m.remove.open() || m.help || !m.o.Settings.UI.PasteDetection:
 		return m, nil
 	}

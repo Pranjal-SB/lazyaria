@@ -43,6 +43,7 @@ var commands = map[string]func(ctx context.Context, args []string, out, errOut i
 	"doctor":  cli.Doctor,
 	"logs":    cli.Logs,
 	"service": cli.Service,
+	"setup":   cli.Setup,
 }
 
 const usage = `usage: lazyaria <command> [args]
@@ -77,6 +78,8 @@ commands:
   logs [-f]  show the daemon log; -f keeps following it
   service install|uninstall
             run the daemon as a systemd user service
+  setup     go through the first-run choices again in the
+            terminal interface
   daemon [--detach] [--mode on-demand|always]
             run the daemon (normally started automatically)
   version   print the version and IPC protocol

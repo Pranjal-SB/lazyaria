@@ -107,6 +107,8 @@ func (m Model) layers() []*lipgloss.Layer {
 // overlay is the dialog or help drawn over the screen, if one is open.
 func (m Model) overlay(l layout) overlay {
 	switch {
+	case m.first.open:
+		return m.firstRunView(l.w-2, l.h-2)
 	case m.remove.open():
 		return m.removeView(l.w - 2)
 	case m.add.open:

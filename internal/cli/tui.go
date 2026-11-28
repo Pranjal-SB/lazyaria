@@ -1,10 +1,17 @@
 package cli
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
+	"strings"
+	"sync"
+
+	"github.com/charmbracelet/x/term"
 
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
@@ -17,6 +24,23 @@ func TUI(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if len(args) > 0 {
 		return fail(errOut, "", usagef("unexpected argument %q", args[0]))
 	}
+	return runTUI(ctx, out, errOut, false)
+}
+
+// Setup runs `lazyaria setup`: the terminal interface with the first-run
+// screen open, to go through those choices again.
+func Setup(ctx context.Context, args []string, out, errOut io.Writer) int {
+	if len(args) > 0 {
+		fmt.Fprintln(errOut, "usage: lazyaria setup")
+		return helpExit(args)
+	}
+	if !term.IsTerminal(os.Stdin.Fd()) || !term.IsTerminal(os.Stdout.Fd()) {
+		return fail(errOut, "setup", usagef("setup needs a terminal"))
+	}
+	return runTUI(ctx, out, errOut, true)
+}
+
+func runTUI(ctx context.Context, out, errOut io.Writer, setup bool) int {
 	s, p, err := resolveLocal(os.Environ(), nil)
 	if err != nil {
 		return fail(errOut, "", err)
@@ -25,7 +49,13 @@ func TUI(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if err != nil {
 		return fail(errOut, "", err)
 	}
+	// Setting up the login service stops the running daemon. A dial in
+	// that gap would start another one, which would take the lock from
+	// the service's, so no dial runs while it does.
+	var installing sync.RWMutex
 	dial := func(ctx context.Context) (*ipc.Client, error) {
+		installing.RLock()
+		defer installing.RUnlock()
 		c, err := handshake(ctx, p, s.Daemon.AutoStart, exe)
 		if err != nil {
 			return nil, err
@@ -45,10 +75,12 @@ func TUI(ctx context.Context, args []string, out, errOut io.Writer) int {
 			}
 			return c, nil
 		},
-		Settings: s,
-		Reload:   reloader(os.Environ()),
-		CrashDir: p.StateDir,
-		Prog:     Prog,
+		Settings:     s,
+		Reload:       reloader(os.Environ()),
+		Setup:        setup,
+		StartAtLogin: startAtLogin(&installing),
+		CrashDir:     p.StateDir,
+		Prog:         Prog,
 	})
 	if err != nil {
 		return fail(errOut, "", err)
@@ -57,6 +89,23 @@ func TUI(ctx context.Context, args []string, out, errOut io.Writer) int {
 		fmt.Fprintln(out, note)
 	}
 	return exitOK
+}
+
+// startAtLogin runs `service install` for the first-run screen, or is
+// nil where there is no systemd user service to install.
+func startAtLogin(installing *sync.RWMutex) func(context.Context) error {
+	if _, err := exec.LookPath("systemctl"); err != nil {
+		return nil
+	}
+	return func(ctx context.Context) error {
+		installing.Lock()
+		defer installing.Unlock()
+		var b bytes.Buffer
+		if Service(ctx, []string{"install"}, &b, &b) != exitOK {
+			return errors.New(strings.Join(strings.Fields(b.String()), " "))
+		}
+		return nil
+	}
 }
 
 // reloader re-reads the settings the way the TUI started with them: the

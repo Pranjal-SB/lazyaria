@@ -1032,10 +1032,10 @@
     "value": true,
     "default": true,
     "source": "default",
-    "live": false,
+    "live": true,
     "enum": [],
     "help": "Show the first-run screen; cleared after it is shown.",
-    "not_used_yet": true
+    "not_used_yet": false
   },
   {
     "key": "updates.check",

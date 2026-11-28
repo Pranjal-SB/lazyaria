@@ -45,11 +45,16 @@ type Options struct {
 	Settings *config.Settings // effective values, daemon overrides applied
 	// Reload re-reads the settings when the daemon says they changed; nil
 	// turns live reload off.
-	Reload   func(ctx context.Context, d Daemon) (*config.Settings, error)
-	CrashDir string              // crash-<time>.log goes here
-	Prog     string              // the name the binary was invoked as, for hints
-	Now      func() time.Time    // nil: time.Now; tests fix it for relative times
-	Program  []tea.ProgramOption // tests: input, output, size, colour profile
+	Reload func(ctx context.Context, d Daemon) (*config.Settings, error)
+	// Setup opens the first-run screen even when ui.first_run is off.
+	Setup bool
+	// StartAtLogin sets the daemon up to start with the user's session;
+	// nil leaves the choice off the first-run screen.
+	StartAtLogin func(ctx context.Context) error
+	CrashDir     string              // crash-<time>.log goes here
+	Prog         string              // the name the binary was invoked as, for hints
+	Now          func() time.Time    // nil: time.Now; tests fix it for relative times
+	Program      []tea.ProgramOption // tests: input, output, size, colour profile
 
 	ctx context.Context // ends when Run returns; calls with no deadline use it
 }

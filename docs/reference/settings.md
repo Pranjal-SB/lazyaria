@@ -196,7 +196,7 @@ warning.
 | `ui.open_command` | `xdg-open` | now | Command used to open files. *Not used yet.* |
 | `ui.open_folder_command` | empty | now | Command used to open folders; empty uses open_command. *Not used yet.* |
 | `ui.reduced_motion` | `false` | now | Turn off animation. *Not used yet.* |
-| `ui.first_run` | `true` | restart | Show the first-run screen; cleared after it is shown. *Not used yet.* |
+| `ui.first_run` | `true` | now | Show the first-run screen; cleared after it is shown. |
 
 ## updates
 

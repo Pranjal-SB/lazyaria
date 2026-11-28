@@ -151,7 +151,7 @@ type UISettings struct {
 	OpenCommand         string `toml:"open_command" default:"xdg-open" live:"true" help:"Command used to open files." unused:"true"`
 	OpenFolderCommand   string `toml:"open_folder_command" default:"" live:"true" help:"Command used to open folders; empty uses open_command." unused:"true"`
 	ReducedMotion       bool   `toml:"reduced_motion" default:"false" live:"true" help:"Turn off animation." unused:"true"`
-	FirstRun            bool   `toml:"first_run" default:"true" live:"false" help:"Show the first-run screen; cleared after it is shown." unused:"true"`
+	FirstRun            bool   `toml:"first_run" default:"true" live:"true" help:"Show the first-run screen; cleared after it is shown."`
 }
 
 type UpdatesSettings struct {

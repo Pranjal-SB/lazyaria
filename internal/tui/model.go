@@ -47,6 +47,8 @@ type Model struct {
 	toastSeq    int
 	remove      removeModal // the remove dialog, when open
 	set         settingsScreen
+	first       firstRun  // the first-run screen, when open
+	firstShown  bool      // it opened once already this session
 	add         addForm   // the add form, when open
 	selWant     string    // a job to select once the list has it
 	addSeq      int       // numbers add batches, so a stale one is known
@@ -97,6 +99,9 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		m.w, m.h = msg.Width, msg.Height
 		m.add.setWidth(m.formFieldWidth())
 		m.fitSettings()
+		if m.first.open {
+			m.first.dir.SetWidth(m.firstFieldWidth())
+		}
 	case tea.PasteMsg:
 		return m.paste(msg)
 	case addMsg:
@@ -118,7 +123,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		for _, s := range msg.snap.Speed {
 			m.addSpeed(s.Down)
 		}
-		return m, tea.Batch(m.waitEvent(), m.waitFrame())
+		m, first := m.maybeFirstRun()
+		return m, tea.Batch(m.waitEvent(), m.waitFrame(), first)
 	case disconnectedMsg:
 		if msg.gen != m.gen {
 			return m, nil
@@ -184,6 +190,10 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m, m.waitFrame()
 	case settingsMsg:
 		return m.applySettings(msg)
+	case firstRunListMsg:
+		return m.openFirstRun(msg.es), nil
+	case firstRunMsg:
+		return m.firstRunDone(msg)
 	case configListMsg:
 		return m.gotSettings(msg)
 	case settingDoneMsg:
