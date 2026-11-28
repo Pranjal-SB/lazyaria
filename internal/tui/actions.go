@@ -45,6 +45,9 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 	if m.filter.on && slices.Contains(tabActions, a) {
 		m.closeFilter()
 	}
+	if m.filter.stale() && slices.Contains(jobActions, a) {
+		return m, nil
+	}
 	switch a {
 	case actQuit:
 		return m, tea.Quit

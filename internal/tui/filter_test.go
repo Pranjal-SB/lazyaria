@@ -152,6 +152,32 @@ func TestFilterKeysActOnResults(t *testing.T) {
 	u.quit(t)
 }
 
+// Until the results for what was typed are in, the rows shown are the
+// tab's or an older query's, so job keys do nothing.
+func TestFilterKeysWaitForResults(t *testing.T) {
+	d := sampleDaemon()
+	u := startTUI(t, options(t, d), 120, 32)
+	u.waitFor(t, textEngine)
+	u.Send(key("/"))
+	u.Send(key("z"))
+	u.Send(key("enter"))
+	u.Send(key("space"))
+	u.Send(key("x"))
+	time.Sleep(selectionGuard + filterDebounce)
+	m := u.quit(t)
+	for _, c := range d.called() {
+		if strings.HasPrefix(c, "pause ") {
+			t.Fatalf("space before the results paused: %q", d.called())
+		}
+	}
+	if m.remove.open() {
+		t.Fatal("x before the results opened the remove dialog")
+	}
+	if got := searches(d); len(got) == 0 {
+		t.Fatal("enter did not search")
+	}
+}
+
 func TestFilterGolden(t *testing.T) {
 	tc := goldenCase{name: "filter_120x32_ansi", w: 120, h: 32, d: sampleDaemon(), profile: colorprofile.ANSI,
 		keys: []tea.Msg{key("/"), key("u"), key("b"), key("u")}, wait: `Results for "ubu"`}

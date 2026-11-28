@@ -49,6 +49,16 @@ type (
 // Tab actions leave the results for the tabs.
 var tabActions = []string{actTab1, actTab2, actTab3, actTab4, actNextTab, actPrevTab}
 
+// jobActions act on the selected job; they wait while the rows shown
+// are not yet the results for what was typed. New job keys belong here.
+var jobActions = []string{actToggle, actRemove}
+
+// stale says the field holds a query whose results are not in yet, so
+// the rows shown belong to the tab or to an older query.
+func (f filter) stale() bool {
+	return f.on && f.pinned == "" && strings.TrimSpace(f.field.Value()) != f.query
+}
+
 // filtering says the list shows results instead of a tab.
 func (f filter) filtering() bool { return f.on && (f.query != "" || f.pinned != "") }
 
@@ -88,6 +98,9 @@ func (m Model) filterKey(k tea.KeyPressMsg) (Model, tea.Cmd) {
 		}
 		m.filter.focused = false
 		m.filter.field.Blur()
+		if m.filter.stale() { // no need to wait out the typing pause
+			return m, m.searchCmd()
+		}
 		return m, nil
 	}
 	return m.filterInput(k)
