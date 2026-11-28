@@ -144,13 +144,10 @@ func printSettings(out io.Writer, ents []ipc.ConfigEntry) {
 }
 
 // appliesWhen says when a changed setting takes effect, if not at once:
-// the daemon reads some only at start, and the terminal interface reads
-// its own when it opens.
+// the daemon reads some only at start. An open terminal interface
+// re-reads its own as soon as they change.
 func appliesWhen(out io.Writer, key, what string) {
-	switch e, ok := schemaByKey()[key]; {
-	case ok && !e.Live:
+	if e, ok := schemaByKey()[key]; ok && !e.Live {
 		fmt.Fprintf(out, "%s %s; it takes effect after the daemon restarts\n", key, what)
-	case strings.HasPrefix(key, "ui."):
-		fmt.Fprintf(out, "%s %s; it takes effect the next time you open %s\n", key, what, Prog)
 	}
 }
