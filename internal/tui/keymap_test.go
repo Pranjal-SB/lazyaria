@@ -67,8 +67,63 @@ func TestKeymapConflictReported(t *testing.T) {
 	if !slices.Equal(keysOf(table, actHelp), []string{"?"}) {
 		t.Fatalf("help %q, want esc refused", keysOf(table, actHelp))
 	}
-	// taking x from remove is what a binding does, so it is no problem
-	want := []string{`"J" is bound to both down and quit; down keeps it`, `keys.help: "esc"`}
+	// taking x from remove is what a binding does, so it is no problem;
+	// taking details_down's only key leaves it with none, which is
+	want := []string{`"J" is bound to both down and quit; down keeps it`, `keys.help: "esc"`, "details_down has no key left"}
+	for _, w := range want {
+		if !slices.ContainsFunc(problems, func(p string) bool { return strings.Contains(p, w) }) {
+			t.Errorf("no problem saying %q in %q", w, problems)
+		}
+	}
+	if len(problems) != len(want) {
+		t.Errorf("problems %q", problems)
+	}
+}
+
+// keyNameOK follows how Bubble Tea names real key presses.
+func TestKeyNamesMatchBubbleTea(t *testing.T) {
+	for _, k := range []tea.KeyPressMsg{
+		{Code: 'q', Text: "q"},
+		{Code: 'q', ShiftedCode: 'Q', Mod: tea.ModShift, Text: "Q"},
+		{Code: 'q', Mod: tea.ModCtrl},
+		{Code: 'q', Mod: tea.ModCtrl | tea.ModShift},
+		{Code: 'x', Mod: tea.ModAlt},
+		{Code: ',', Text: ","},
+		{Code: '+', Text: "+"},
+		{Code: '+', Mod: tea.ModCtrl},
+		{Code: tea.KeySpace, Text: " "},
+		{Code: tea.KeyTab, Mod: tea.ModShift},
+		{Code: tea.KeyEnter},
+		{Code: tea.KeyF5},
+		{Code: tea.KeyPgDown, Mod: tea.ModCtrl},
+		{Code: tea.KeyDelete},
+	} {
+		if !keyNameOK(k.String()) {
+			t.Errorf("%q, the name of a real key press, is refused", k.String())
+		}
+	}
+	for _, d := range keyTable {
+		for _, k := range d.keys {
+			if !keyNameOK(k) {
+				t.Errorf("default key %q of %s is refused", k, d.action)
+			}
+		}
+	}
+	for _, k := range []string{"shift+q", "Ctrl+q", "ctrl-q", " ", "", "ctrl+Q", "shift+ctrl+q", "ctrl+ctrl+q", "enterr", "ctrl+", "q q"} {
+		if keyNameOK(k) {
+			t.Errorf("%q can never be pressed, but is accepted", k)
+		}
+	}
+}
+
+func TestKeymapReportsDeadNames(t *testing.T) {
+	s := bound(options(t).Settings, "quit", "shift+q,Ctrl+q,ctrl-q, ")
+	s.Keys["undo"] = []string{}
+	table, problems := keymap(s)
+	if len(keysOf(table, actQuit)) != 0 {
+		t.Fatalf("quit kept %q", keysOf(table, actQuit))
+	}
+	want := []string{`"shift+q"`, `"Ctrl+q"`, `"ctrl-q"`, `" "`, "quit has no key left", "undo has no key left"}
 	for _, w := range want {
 		if !slices.ContainsFunc(problems, func(p string) bool { return strings.Contains(p, w) }) {
 			t.Errorf("no problem saying %q in %q", w, problems)

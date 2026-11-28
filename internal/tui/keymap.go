@@ -32,6 +32,8 @@ func keymap(s *config.Settings) (table []keyDef, problems []string) {
 			switch {
 			case slices.Contains(fixedKeys, k):
 				problems = append(problems, fmt.Sprintf(fmtKeyFixed, k, a))
+			case !keyNameOK(k):
+				problems = append(problems, fmt.Sprintf(fmtKeyName, k, a))
 			case owner[k] != "" && owner[k] != a:
 				problems = append(problems, fmt.Sprintf(fmtKeyTwice, k, owner[k], a, owner[k]))
 			case owner[k] == "":
@@ -48,6 +50,11 @@ func keymap(s *config.Settings) (table []keyDef, problems []string) {
 			continue
 		}
 		table[i].keys = slices.DeleteFunc(d.keys, func(k string) bool { return owner[k] != "" })
+	}
+	for i, d := range table {
+		if len(d.keys) == 0 && len(keyTable[i].keys) > 0 {
+			problems = append(problems, fmt.Sprintf(fmtKeyNone, d.action))
+		}
 	}
 	return table, problems
 }
