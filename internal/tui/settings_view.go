@@ -248,6 +248,7 @@ func (m Model) settingsLayers() []*lipgloss.Layer {
 func (m Model) settingsClick(kind, id string) (Model, tea.Cmd) {
 	if i, err := strconv.Atoi(id); kind == "tab" && err == nil {
 		m.set.editing, m.set.editW = false, 0
+		m.set.err, m.set.errKey = "", ""
 		m.set.showTab(i)
 		m.fitSettings()
 		return m, nil

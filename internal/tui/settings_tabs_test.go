@@ -154,3 +154,15 @@ func TestSettingsTabHintSkipsKeysTheScreenUses(t *testing.T) {
 		t.Fatalf("the key line has a tab hint with no live key:\n%s", v)
 	}
 }
+
+// A click on a tab ends the edit and drops the error of the refused value.
+func TestSettingsTabClickClearsError(t *testing.T) {
+	m := settingsModel(t, 120, 24)
+	m.set, _ = m.set.change(nil, 1)
+	m.set.err, m.set.errKey = "refused", m.set.cur().Key
+	_, _, spans := m.settingsTabs(120)
+	m = click(m, spans[1][0], 0)
+	if m.set.editing || m.set.err != "" || m.set.errKey != "" {
+		t.Fatalf("editing %v, error %q for %q after a click on a tab", m.set.editing, m.set.err, m.set.errKey)
+	}
+}
