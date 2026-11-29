@@ -7,7 +7,7 @@ import { getCookies, slim, downloadOptions } from "./cookies.js";
 import { captureMessage, nameHint } from "./request.js";
 import { feedback } from "./messages.js";
 import { sendHost } from "./host.js";
-import { markUndone } from "./recent.js";
+import { markUndone, remember } from "./recent.js";
 import * as notify from "./notify.js";
 
 const api = globalThis.browser ?? globalThis.chrome;
@@ -66,11 +66,6 @@ function claim(item) {
   return reason;
 }
 
-async function remember(entry) {
-  const { recent = [] } = await api.storage.local.get("recent");
-  await api.storage.local.set({ recent: [entry, ...recent].slice(0, RECENT_MAX) });
-}
-
 // What the host did with a capture, for the popup and the notification.
 async function report(item, reply, fb) {
   const url = inflightKey(item);
@@ -82,7 +77,7 @@ async function report(item, reply, fb) {
     at: Date.now(),
   };
   if (fb.fallback) return notify.show(fb, {});
-  await remember(entry);
+  await remember(api.storage.local, entry, RECENT_MAX);
   const extra = { token: entry.token, url, name: nameHint(item), item: slim(item) };
   if (fb.kind === "asked") {
     await addPending(api.storage.session, entry);
@@ -157,11 +152,13 @@ if (isFirefox) {
 }
 
 // The browser downloads it itself. It carries our extension id, so claim() skips it.
+// Returns whether the browser took it.
 async function downloadInBrowser(url, name, cookieStoreId) {
   try {
     await api.downloads.download(downloadOptions(url, name, cookieStoreId));
+    return true;
   } catch {
-    await api.downloads.download({ url, ...(cookieStoreId ? { cookieStoreId } : {}) }).catch(() => {});
+    return api.downloads.download({ url, ...(cookieStoreId ? { cookieStoreId } : {}) }).then(() => true, () => false);
   }
 }
 
@@ -172,8 +169,8 @@ notify.listen(async (action, x) => {
   } else if (action === "undo") {
     const r = await sendHost({ type: "undo", ...base, token: x.token });
     if (r.ok || (r.error && r.error.code === "gone")) {
-      await markUndone(api.storage.local, x.token);
-      await downloadInBrowser(x.url, x.name, x.item && x.item.cookieStoreId);
+      if (await downloadInBrowser(x.url, x.name, x.item && x.item.cookieStoreId)) await markUndone(api.storage.local, x.token);
+      else await notify.show({ title: "Could not send it to the browser", text: "Open the link again to download it.", buttons: [] }, {});
     } else await notify.show({ title: "Could not undo", text: r.error?.text || "", buttons: [] }, {});
   } else if (action === "again") {
     const fb = await capture(x.item, true);
