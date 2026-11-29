@@ -24,6 +24,7 @@ export function feedback(reply, ctx) {
       title: "lazyaria could not take this download",
       text: `${why} The browser downloads it instead.`,
       buttons: [],
+      actions: [],
       fallback: true,
     };
   }
@@ -33,5 +34,6 @@ export function feedback(reply, ctx) {
   let buttons = [];
   if (b && ctx.buttonsSupported) buttons = [b];
   else if (b) text = `${name}\nClick to ${b.title[0].toLowerCase()}${b.title.slice(1)}.`;
-  return { kind: outcome, title: TITLES[outcome], text, buttons, fallback: false };
+  // actions: what a click does, first one on the notification body; set even with no buttons.
+  return { kind: outcome, title: TITLES[outcome], text, buttons, actions: b ? [b.action] : [], fallback: false };
 }

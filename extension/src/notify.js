@@ -14,7 +14,7 @@ export async function show(fb, extra) {
     message: fb.text || " ",
   };
   if (fb.buttons.length) opts.buttons = fb.buttons.map((b) => ({ title: b.title }));
-  const actions = fb.buttons.map((b) => b.action);
+  const actions = fb.actions || [];
   if (actions.length) await api.storage.session.set({ [key(id)]: { ...extra, actions } });
   await api.notifications.create(id, opts);
 }
