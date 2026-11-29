@@ -110,8 +110,10 @@ var (
 	urlRe   = regexp.MustCompile(`[a-zA-Z][a-zA-Z0-9+.-]*://[^\s"'<>]+`)
 	tokenRe = regexp.MustCompile(`(?i)\btoken:[^\s"',]+`)
 	// hdrRe masks credential headers wherever they show up in text, as the
-	// rest of the line: a cookie can hold any character.
-	hdrRe = regexp.MustCompile(`(?i)\b(cookie|authorization|proxy-authorization)\s*:\s*[^\r\n"]*`)
+	// rest of the line: a cookie can hold any character. A quote ends the
+	// value (it closes the log field) unless it is escaped or opens a quoted
+	// value after "=", as in sid="abc"; def.
+	hdrRe = regexp.MustCompile(`(?i)\b(cookie|authorization|proxy-authorization)\s*:\s*(?:\\"|="[^"\r\n]*"|[^\r\n"])*`)
 )
 
 // Redact strips credentials and query strings from URLs and masks aria2

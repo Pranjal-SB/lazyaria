@@ -149,3 +149,15 @@ func TestLogMasksJobOptions(t *testing.T) {
 		t.Fatalf("log leaks job options: %s", out)
 	}
 }
+
+func TestRedactQuotedCookie(t *testing.T) {
+	for in, want := range map[string]string{
+		`Cookie: sid="SECRET1"; b=2`:                        `Cookie: ***`,
+		`{"header":"Cookie: sid=\"SECRET1\"; b=2","k":"v"}`: `{"header":"Cookie: ***","k":"v"}`,
+		`msg="sent Cookie: a=1; sid="SECRET1" x"`:           `msg="sent Cookie: ***"`,
+	} {
+		if got := Redact(in); got != want {
+			t.Errorf("Redact(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
