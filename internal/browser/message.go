@@ -1,6 +1,10 @@
 package browser
 
-import "github.com/Pranjal-SB/lazyaria/internal/daemon"
+import (
+	"encoding/json"
+
+	"github.com/Pranjal-SB/lazyaria/internal/daemon"
+)
 
 // Request is a message from the extension to the native messaging host.
 type Request struct {
@@ -19,8 +23,17 @@ type Reply struct {
 	Version  string               `json:"version"`
 	Outcome  string               `json:"outcome,omitempty"`
 	Item     *daemon.CaptureItem  `json:"item,omitempty"`
-	Items    []daemon.CaptureItem `json:"items,omitempty"`
+	Items    []daemon.CaptureItem `json:"items"`
 	Error    *ReplyError          `json:"error,omitempty"`
+}
+
+// MarshalJSON sends a nil Items as [], so the extension never sees null.
+func (r Reply) MarshalJSON() ([]byte, error) {
+	type plain Reply
+	if r.Items == nil {
+		r.Items = []daemon.CaptureItem{}
+	}
+	return json.Marshal(plain(r))
 }
 
 // ReplyError is a failure with a code the extension branches on and a full
