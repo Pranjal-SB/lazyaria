@@ -2,6 +2,7 @@ import { DOCS_URL, PROTOCOL } from "./names.js";
 import { sendHost } from "./host.js";
 import { recentRow } from "./rows.js";
 import { versionNote } from "./version.js";
+import { firstPending, removePending, startPending } from "./pending.js";
 
 const api = globalThis.browser ?? globalThis.chrome;
 const VERSION = api.runtime.getManifest().version;
@@ -16,7 +17,7 @@ async function addNeverSite(host) {
 
 async function render() {
   const local = await api.storage.local.get({ enabled: true, recent: [], neverSites: [], hostState: null });
-  const { pending } = await api.storage.session.get("pending");
+  const pending = firstPending((await api.storage.session.get("pending")).pending);
 
   $("enabled").checked = local.enabled !== false;
   $("enabled-word").textContent = local.enabled !== false ? "Capture on" : "Capture off";
@@ -26,6 +27,7 @@ async function render() {
   $("note").textContent = note;
 
   $("pending").hidden = !pending;
+  if (!pending) $("pending-error").hidden = true;
   if (pending) $("pending-name").textContent = pending.name;
 
   const tokens = local.recent.map((r) => r.token).filter(Boolean);
@@ -59,13 +61,17 @@ $("enabled").addEventListener("change", async (e) => {
   await render();
 });
 $("start").addEventListener("click", async () => {
-  const { pending } = await api.storage.session.get("pending");
-  if (pending) await sendHost({ type: "start", protocol: PROTOCOL, version: VERSION, token: pending.token });
-  await api.storage.session.remove("pending");
+  const pending = firstPending((await api.storage.session.get("pending")).pending);
+  if (pending) {
+    const err = await startPending(api.storage.session, pending.token, (token) => sendHost({ type: "start", protocol: PROTOCOL, version: VERSION, token }));
+    $("pending-error").textContent = err;
+    $("pending-error").hidden = !err;
+  }
   await render();
 });
 $("notnow").addEventListener("click", async () => {
-  await api.storage.session.remove("pending");
+  const pending = firstPending((await api.storage.session.get("pending")).pending);
+  if (pending) await removePending(api.storage.session, pending.token);
   await render();
 });
 

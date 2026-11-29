@@ -2,6 +2,7 @@ import { PROTOCOL } from "./names.js";
 import { skipReason, inflightKey, mayRead } from "./capture.js";
 import { handleItem } from "./follow.js";
 import { resumeStranded } from "./recover.js";
+import { addPending, startPending } from "./pending.js";
 import { getCookies, slim, downloadOptions } from "./cookies.js";
 import { captureMessage, nameHint } from "./request.js";
 import { feedback } from "./messages.js";
@@ -83,7 +84,7 @@ async function report(item, reply, fb) {
   await remember(entry);
   const extra = { token: entry.token, url, name: nameHint(item), item: slim(item) };
   if (fb.kind === "asked") {
-    await api.storage.session.set({ pending: { token: entry.token, name: entry.name } });
+    await addPending(api.storage.session, entry);
     try {
       await api.action.openPopup(); // never windows.update: it would steal focus
       return;
@@ -166,7 +167,7 @@ async function downloadInBrowser(url, name, cookieStoreId) {
 notify.listen(async (action, x) => {
   const base = { protocol: PROTOCOL, version: VERSION };
   if (action === "start") {
-    await sendHost({ type: "start", ...base, token: x.token });
+    await startPending(api.storage.session, x.token, (token) => sendHost({ type: "start", ...base, token }));
   } else if (action === "undo") {
     const r = await sendHost({ type: "undo", ...base, token: x.token });
     if (r.ok || (r.error && r.error.code === "gone")) await downloadInBrowser(x.url, x.name, x.item && x.item.cookieStoreId);

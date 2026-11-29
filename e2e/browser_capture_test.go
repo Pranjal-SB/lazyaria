@@ -274,7 +274,7 @@ func TestBrowserCaptureAskMode(t *testing.T) {
 	})
 	waitFor(t, 20*time.Second, "the popup card's pending capture", func() bool {
 		b, err := exec.Command("node", filepath.Join("..", "extension", "e2e", "chromium.mjs"), r.port, browser.ChromiumID(),
-			"eval", `chrome.storage.session.get("pending").then(v => v.pending ? v.pending.name : "")`).Output()
+			"eval", `chrome.storage.session.get("pending").then(v => v.pending ? Object.values(v.pending)[0].name : "")`).Output()
 		return err == nil && strings.TrimSpace(string(b)) == `"f.bin"`
 	})
 	// The popup page, as a user would see it: click Start once the card shows.
