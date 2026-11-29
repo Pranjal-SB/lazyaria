@@ -100,7 +100,7 @@ func (c *Client) FetchAsset(ctx context.Context, version, name string, max int64
 		return nil, fmt.Errorf("download %s: %w", name, err)
 	}
 	if got := sha256.Sum256(data); hex.EncodeToString(got[:]) != want {
-		return nil, fmt.Errorf("checksum mismatch for %s (got %x, want %s); nothing was installed", name, got, want)
+		return nil, fmt.Errorf("checksum mismatch for %s (got %x, want %s)", name, got, want)
 	}
 	return data, nil
 }
@@ -139,7 +139,7 @@ func sumFor(sums []byte, name string) (string, error) {
 			return strings.ToLower(f[0]), nil
 		}
 	}
-	return "", fmt.Errorf("%s is not listed in checksums.txt; nothing was installed", name)
+	return "", fmt.Errorf("%s is not listed in checksums.txt", name)
 }
 
 // extractFile writes the archive's file called name to w: a regular file at
