@@ -159,3 +159,39 @@ func TestCaptureMethodsOverSocket(t *testing.T) {
 		t.Fatalf("plain connection: %v", err)
 	}
 }
+
+func TestCaptureRoleNeedsFirstCall(t *testing.T) {
+	c := &conn{}
+	if !c.allowed("jobs.remove") || c.setCapture() {
+		t.Fatal("a capture role was accepted after another call had been let through")
+	}
+	if !c.allowed("jobs.remove") {
+		t.Fatal("the refused hello must not lock the connection")
+	}
+	c = &conn{}
+	if !c.setCapture() || c.allowed("jobs.remove") || !c.allowed("capture.add") {
+		t.Fatal("a capture connection reaches only capture.*")
+	}
+}
+
+func TestSubscribeBeforeCaptureRoleRefused(t *testing.T) {
+	f := newFake()
+	c, _ := serve(t, f)
+	ctx := context.Background()
+	if _, _, err := c.Subscribe(ctx, false); err != nil {
+		t.Fatal(err)
+	}
+	c.Role = RoleCapture
+	if _, _, err := c.Hello(ctx, false); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("err = %v, want forbidden", err)
+	}
+}
+
+func TestNoBuiltinRPCMethods(t *testing.T) {
+	c, _ := serve(t, newFake())
+	err := c.call(context.Background(), "rpc.serverInfo", nil, nil)
+	var e *jrpc2.Error
+	if !errors.As(err, &e) || e.Code != jrpc2.MethodNotFound {
+		t.Fatalf("err = %v, want method not found", err)
+	}
+}

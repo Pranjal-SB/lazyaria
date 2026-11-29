@@ -77,7 +77,7 @@ func (s *server) serveConn(ctx context.Context, c net.Conn) {
 	s.connected(1)
 	defer s.connected(-1)
 	cc := &conn{s: s, sock: c}
-	srv := jrpc2.NewServer(cc.methods(), &jrpc2.ServerOptions{AllowPush: true, Concurrency: maxCallsPerConn})
+	srv := jrpc2.NewServer(cc.methods(), &jrpc2.ServerOptions{AllowPush: true, DisableBuiltin: true, Concurrency: maxCallsPerConn})
 	cc.srv = srv
 	srv.Start(lineChannel(deadlineConn{c}))
 	// Closing the socket ends the server from its own reader, which also
@@ -109,6 +109,11 @@ type conn struct {
 	srv  *jrpc2.Server
 	sock net.Conn
 
+	// roleMu makes "first call" and "capture role" one decision: jrpc2 runs
+	// pipelined requests concurrently, so a call sent after hello(capture)
+	// could otherwise run before the role is set.
+	roleMu   sync.Mutex
+	started  bool        // a call other than hello has been let through
 	capture  atomic.Bool // set by a hello with the capture role; never cleared
 	mu       sync.Mutex  // held across (un)subscribe so they never interleave
 	sub      *daemon.Sub
@@ -116,11 +121,30 @@ type conn struct {
 	pushed   chan struct{} // closed when the pusher for sub exits
 }
 
+// setCapture gives the connection the capture role. It only works before
+// any other call has been let through, so a connection never has jobs.*
+// state (a subscription, a call in flight) from before it was restricted.
+func (c *conn) setCapture() bool {
+	c.roleMu.Lock()
+	defer c.roleMu.Unlock()
+	if c.started {
+		return false
+	}
+	c.capture.Store(true)
+	return true
+}
+
 // allowed says whether this connection may call method: a capture
-// connection only hello and capture.*, any other never capture.*.
+// connection only hello and capture.*, any other never capture.*. A
+// method let through (other than hello) ends the window to take the role.
 func (c *conn) allowed(method string) bool {
 	if method == "hello" {
 		return true
+	}
+	c.roleMu.Lock()
+	defer c.roleMu.Unlock()
+	if !c.capture.Load() {
+		c.started = true
 	}
 	return strings.HasPrefix(method, "capture.") == c.capture.Load()
 }

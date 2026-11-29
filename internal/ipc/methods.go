@@ -22,8 +22,8 @@ func (c *conn) methods() handler.Map {
 			if p.Role != "" && p.Role != RoleCapture {
 				return HelloResult{}, jrpc2.Errorf(jrpc2.InvalidParams, "unknown role %q", p.Role)
 			}
-			if p.Role == RoleCapture {
-				c.capture.Store(true)
+			if p.Role == RoleCapture && !c.setCapture() {
+				return HelloResult{}, jrpc2.Errorf(CodeForbidden, "%s", ErrForbidden)
 			}
 			r, err := h.Hello(ctx, p)
 			return r, toWire(err)
