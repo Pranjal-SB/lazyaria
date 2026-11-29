@@ -3,6 +3,8 @@ package daemon
 import (
 	"context"
 	"errors"
+	"net/url"
+	"strings"
 
 	"github.com/Pranjal-SB/lazyaria/internal/fsinfo"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
@@ -21,14 +23,16 @@ func (m *Manager) captureKnown(ctx context.Context, p CaptureParams) (res Captur
 	}
 	name = textutil.SanitizeName(name, fsinfo.IsFAT(s.Downloads.Dir))
 
-	// A refresh needs a known size: same name and an unknown size could be
-	// a different file.
-	if j, err := m.st.FindByNameSize(ctx, name, p.Size, store.Paused, store.Error, store.RetryWait); err == nil && !isBT(j.Kind) {
+	// A refresh needs a known size (same name and an unknown size could be a
+	// different file), a job a capture made, and the same site: a page must
+	// not steer another download, or its credentials, to a host of its own.
+	if j, err := m.st.FindByNameSize(ctx, name, p.Size, store.Paused, store.Error, store.RetryWait); err == nil && j.CaptureFrom != nil && sameSite(j, p) && !isBT(j.Kind) {
 		cookie := ""
 		if p.Cookie != "" {
 			cookie = "Cookie: " + p.Cookie
 		}
-		j, err := m.refresh(ctx, j.ID, p.URL, map[string]string{"header": cookie, "referer": p.Referer, "user-agent": p.UserAgent}, "from "+p.Browser)
+		j, err := m.refresh(ctx, j.ID, p.URL, map[string]string{"header": cookie, "referer": p.Referer, "user-agent": p.UserAgent,
+			"http-user": "", "http-passwd": "", "ftp-user": "", "ftp-passwd": ""}, "from "+p.Browser)
 		if err != nil {
 			return CaptureResult{}, true, err
 		}
@@ -50,4 +54,26 @@ func (m *Manager) captureKnown(ctx context.Context, p CaptureParams) (res Captur
 		return CaptureResult{}, false, nil
 	}
 	return CaptureResult{Outcome: OutcomeDuplicate, Item: m.captureItem(j, "")}, true, nil
+}
+
+// sameSite is true when the capture's link or referer is on a host the job
+// already uses: its link's or its referrer's. Ports are ignored.
+func sameSite(j *store.Job, p CaptureParams) bool {
+	have := map[string]bool{}
+	for _, u := range j.URIs {
+		have[hostOf(u)] = true
+	}
+	if j.Referrer != nil {
+		have[hostOf(*j.Referrer)] = true
+	}
+	delete(have, "")
+	return have[hostOf(p.URL)] || have[hostOf(p.Referer)]
+}
+
+func hostOf(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	return strings.ToLower(u.Hostname())
 }

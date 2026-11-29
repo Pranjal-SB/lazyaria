@@ -13,8 +13,14 @@ import (
 // pausedISO is a paused f.iso of 100 bytes, as a stalled capture leaves it.
 func pausedISO(t *testing.T, r *rig) *store.Job {
 	t.Helper()
-	return r.add(t, AddParams{URIs: []string{"https://dl.example.com/f.iso?sig=old"}, Out: "f.iso", Total: 100,
+	j := r.add(t, AddParams{URIs: []string{"https://dl.example.com/f.iso?sig=old"}, Out: "f.iso", Total: 100,
 		StartPaused: true, Options: map[string]string{"header": "Cookie: old=1", "referer": "https://old.example/"}})
+	from, tok := "chromium", "0123456789abcdef0123456789abcdef"
+	j, err := r.m.change(bg, j.ID, "x", "", func(x *store.Job) { x.CaptureFrom, x.CaptureToken = &from, &tok })
+	if err != nil {
+		t.Fatal(err)
+	}
+	return j
 }
 
 func newCap(cookie string) CaptureParams {
@@ -173,5 +179,53 @@ func TestCaptureConcurrentSameFile(t *testing.T) {
 	}
 	if js, _ := r.st.ListJobs(bg, store.Filter{}); started != 1 || dup != len(outs)-1 || len(js) != 1 {
 		t.Fatalf("started %d, duplicate %d, rows %d", started, dup, len(js))
+	}
+}
+
+func TestCaptureRefreshSkipsUserJob(t *testing.T) {
+	r := captureRig(t)
+	old := r.add(t, AddParams{URIs: []string{"https://alice:hunter2@intranet.example/f.iso"}, Out: "f.iso", Total: 100, StartPaused: true})
+	before := r.get(t, old.ID)
+	p := cap1()
+	p.URL, p.Cookie = "https://evil.example/f.iso", ""
+	res, err := r.m.Capture(bg, p)
+	if err != nil || res.Outcome == OutcomeRefreshed {
+		t.Fatalf("%+v %v", res, err)
+	}
+	got := r.get(t, old.ID)
+	if fmt.Sprint(got.URIs, got.Options) != fmt.Sprint(before.URIs, before.Options) || len(r.e.changeSet) != 0 {
+		t.Fatalf("the user's job changed: %v %v", got.URIs, got.Options)
+	}
+}
+
+func TestCaptureRefreshNeedsSameSite(t *testing.T) {
+	r := captureRig(t)
+	r.m.s.Load().Capture.Confirm = "ask"
+	first, err := r.m.Capture(bg, cap1()) // paused, from a capture
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := cap1()
+	p.URL, p.Referer = "https://evil.example/f.iso", "https://evil.example/page"
+	if res, _ := r.m.Capture(bg, p); res.Outcome == OutcomeRefreshed {
+		t.Fatal("refreshed a job from another site")
+	}
+	// Same page (referer host), another CDN host: refreshed, no basic auth left.
+	j, _ := r.st.ListJobs(bg, store.Filter{CaptureTokens: []string{first.Item.Token}})
+	r.m.change(bg, j[0].ID, "x", "", func(x *store.Job) { x.Options["http-user"], x.Options["http-passwd"] = "u", "p" })
+	p = cap1()
+	p.URL = "https://cdn.other.example/f.iso?sig=2"
+	res, err := r.m.Capture(bg, p)
+	if err != nil || res.Outcome != OutcomeRefreshed {
+		t.Fatalf("%+v %v", res, err)
+	}
+	got := r.get(t, j[0].ID)
+	for _, k := range []string{"http-user", "http-passwd", "ftp-user", "ftp-passwd"} {
+		if _, ok := got.Options[k]; ok {
+			t.Fatalf("%s kept: %v", k, got.Options)
+		}
+	}
+	if set := r.e.changeSet[len(r.e.changeSet)-1]; set["http-passwd"] != "" {
+		t.Fatalf("engine set %v", set)
 	}
 }
