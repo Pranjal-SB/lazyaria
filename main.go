@@ -47,6 +47,7 @@ var commands = map[string]func(ctx context.Context, args []string, out, errOut i
 	"setup":   cli.Setup,
 	"update":  cli.Update,
 	"browser": cli.Browser,
+	"nm-host": cli.NMHost, // started by a browser; not in the usage text
 }
 
 const usage = `usage: lazyaria <command> [args]

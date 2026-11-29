@@ -72,11 +72,11 @@ func connect(ctx context.Context) (*ipc.Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	c, err := handshake(ctx, p, s.Daemon.AutoStart, exe)
+	c, err := handshake(ctx, p, s.Daemon.AutoStart, exe, "")
 	if err != nil {
 		return nil, err
 	}
-	c.Redial = retry(func(ctx context.Context) (*ipc.Client, error) { return handshake(ctx, p, s.Daemon.AutoStart, exe) })
+	c.Redial = retry(func(ctx context.Context) (*ipc.Client, error) { return handshake(ctx, p, s.Daemon.AutoStart, exe, "") })
 	return c, nil
 }
 
@@ -98,15 +98,16 @@ func retry(dial func(context.Context) (*ipc.Client, error)) func(context.Context
 // handshake dials and says hello. A daemon that agreed to upgrade is
 // redialled until it is back. It is not asked again: if the binary at its
 // path is still old, the same version comes back and is used as it is.
-func handshake(ctx context.Context, p config.Paths, autoStart bool, exe string) (*ipc.Client, error) {
+func handshake(ctx context.Context, p config.Paths, autoStart bool, exe, role string) (*ipc.Client, error) {
 	c, err := ipc.Connect(ctx, p, autoStart, exe)
 	if err != nil {
 		return nil, err
 	}
+	c.Role = role
 	// A daemon exiting on idle can hang up on a client it has just
 	// accepted; hello is read-only, so it goes again to the next daemon
 	// that answers.
-	c.Redial = retry(func(ctx context.Context) (*ipc.Client, error) { return greet(ctx, p, autoStart, exe) })
+	c.Redial = retry(func(ctx context.Context) (*ipc.Client, error) { return greet(ctx, p, autoStart, exe, role) })
 	_, upgraded, err := c.Hello(ctx, true)
 	if err == nil && !upgraded {
 		return c, nil
@@ -118,7 +119,7 @@ func handshake(ctx context.Context, p config.Paths, autoStart bool, exe string) 
 	deadline := time.Now().Add(5 * time.Second)
 	for {
 		time.Sleep(100 * time.Millisecond)
-		if c, err = greet(ctx, p, autoStart, exe); err == nil {
+		if c, err = greet(ctx, p, autoStart, exe, role); err == nil {
 			return c, nil
 		}
 		if time.Now().After(deadline) {
@@ -129,11 +130,12 @@ func handshake(ctx context.Context, p config.Paths, autoStart bool, exe string) 
 
 // greet connects and says hello without asking for an upgrade, so a daemon
 // still shutting down, which accepts and then hangs up, counts as down.
-func greet(ctx context.Context, p config.Paths, autoStart bool, exe string) (*ipc.Client, error) {
+func greet(ctx context.Context, p config.Paths, autoStart bool, exe, role string) (*ipc.Client, error) {
 	c, err := ipc.Connect(ctx, p, autoStart, exe)
 	if err != nil {
 		return nil, err
 	}
+	c.Role = role
 	if _, _, err = c.Hello(ctx, false); err != nil {
 		c.Close()
 		return nil, err

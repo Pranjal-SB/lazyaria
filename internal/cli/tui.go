@@ -57,7 +57,7 @@ func runTUI(ctx context.Context, out, errOut io.Writer, setup bool) int {
 	}
 	var installing sync.RWMutex
 	dial := notWhileInstalling(&installing, func(ctx context.Context) (*ipc.Client, error) {
-		c, err := handshake(ctx, p, s.Daemon.AutoStart, exe)
+		c, err := handshake(ctx, p, s.Daemon.AutoStart, exe, "")
 		if err != nil {
 			return nil, err
 		}

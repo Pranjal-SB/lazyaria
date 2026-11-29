@@ -113,10 +113,11 @@ This is what ` + "`lazyaria help`" + ` prints:
 	}
 	slices.Sort(names)
 	for _, name := range names {
-		fmt.Fprintf(&b, "\n## %s\n\n", name)
-		if e := entries[name]; e != "" {
-			b.WriteString("```text\n" + e + "```\n")
+		if entries[name] == "" {
+			continue // a hidden command, such as nm-host
 		}
+		fmt.Fprintf(&b, "\n## %s\n\n", name)
+		b.WriteString("```text\n" + entries[name] + "```\n")
 		var help bytes.Buffer
 		commands[name](context.Background(), []string{"-h"}, io.Discard, &help)
 		// Only a flag set prints "Usage of"; other commands reject -h.
