@@ -54,6 +54,12 @@ type undoRecord struct {
 // files are put back and the row too; a job that was running is added
 // again, paused.
 func (m *Manager) Remove(ctx context.Context, ids []string, deleteFiles bool) (token string, kept []string, err error) {
+	return m.remove(ctx, ids, deleteFiles, nil)
+}
+
+// remove is Remove with refuse, when set, run on each job under m.mu before
+// anything is changed; its error leaves that job alone.
+func (m *Manager) remove(ctx context.Context, ids []string, deleteFiles bool, refuse func(*store.Job) error) (token string, kept []string, err error) {
 	ctx = context.WithoutCancel(ctx) // see Add
 	prev := map[string]store.State{}
 	files := map[string][]trash.Entry{}
@@ -62,6 +68,11 @@ func (m *Manager) Remove(ctx context.Context, ids []string, deleteFiles bool) (t
 	err = m.each(ctx, ids, func(ctx context.Context, j *store.Job) error {
 		if j.State == store.Removed {
 			return nil
+		}
+		if refuse != nil {
+			if err := refuse(j); err != nil {
+				return err
+			}
 		}
 		if publishing(j) && !m.copying[j.ID] {
 			// Finish the move first, so no published file is left that the

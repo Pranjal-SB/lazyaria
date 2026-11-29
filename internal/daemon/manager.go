@@ -54,6 +54,8 @@ type Manager struct {
 	retries map[string]*time.Timer
 	undo    map[string]undoRecord
 
+	afterTokenRead func() // tests: runs in CaptureUndo between its read and the removal
+
 	observers atomic.Int64
 	kick      chan struct{}
 	prog      *progress

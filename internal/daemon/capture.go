@@ -142,10 +142,19 @@ func (m *Manager) CaptureUndo(ctx context.Context, token string) error {
 	if err != nil {
 		return err
 	}
-	if j.State == store.Done || j.State == store.Seeding {
+	if m.afterTokenRead != nil {
+		m.afterTokenRead()
+	}
+	// The job may finish between that read and the lock, so remove checks again.
+	_, _, err = m.remove(ctx, []string{j.ID}, true, func(x *store.Job) error {
+		if x.State == store.Done || x.State == store.Seeding {
+			return ErrCaptureFinished
+		}
+		return nil
+	}) // the undo token is dropped: the browser downloads the file itself
+	if errors.Is(err, ErrCaptureFinished) {
 		return ErrCaptureFinished
 	}
-	_, _, err = m.Remove(ctx, []string{j.ID}, true) // the undo token is dropped: the browser downloads the file itself
 	return err
 }
 

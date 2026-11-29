@@ -309,3 +309,26 @@ func TestCaptureStatusCap(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func jobState(t *testing.T, r *rig, id string) store.State {
+	t.Helper()
+	return r.get(t, id).State
+}
+
+func TestCaptureUndoJobFinishesMeanwhile(t *testing.T) {
+	r := captureRig(t)
+	res, err := r.m.Capture(bg, cap1())
+	if err != nil {
+		t.Fatal(err)
+	}
+	js, _ := r.st.ListJobs(bg, store.Filter{CaptureTokens: []string{res.Item.Token}})
+	r.m.afterTokenRead = func() {
+		r.m.st.UpdateJob(bg, js[0].ID, func(x *store.Job) error { x.State = store.Done; return nil })
+	}
+	if err := r.m.CaptureUndo(bg, res.Item.Token); !errors.Is(err, ErrCaptureFinished) {
+		t.Fatalf("err %v", err)
+	}
+	if st := jobState(t, r, js[0].ID); st != store.Done {
+		t.Fatalf("state %s", st)
+	}
+}
