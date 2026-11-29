@@ -48,6 +48,10 @@ func (c *conn) methods() handler.Map {
 			j, err := h.Add(ctx, p)
 			return JobResult{Job: redact(j)}, toWire(err)
 		}),
+		"capture.add": strict(func(ctx context.Context, p daemon.CaptureParams) (daemon.CaptureResult, error) {
+			r, err := h.Capture(ctx, p)
+			return r, toWire(err)
+		}),
 		"jobs.pause":        handler.New(func(ctx context.Context, p IDsParams) (empty, error) { return ok(h.Pause(ctx, p.IDs)) }),
 		"jobs.resume":       handler.New(func(ctx context.Context, p IDsParams) (empty, error) { return ok(h.Resume(ctx, p.IDs)) }),
 		"jobs.stop_seeding": handler.New(func(ctx context.Context, p IDsParams) (empty, error) { return ok(h.StopSeeding(ctx, p.IDs)) }),
@@ -98,4 +102,16 @@ func (c *conn) methods() handler.Map {
 		"config.set":   handler.New(func(ctx context.Context, p KeyParams) (empty, error) { return ok(h.ConfigSet(ctx, p.Key, p.Value)) }),
 		"config.reset": handler.New(func(ctx context.Context, p KeyParams) (empty, error) { return ok(h.ConfigReset(ctx, p.Key)) }),
 	})
+}
+
+// strict builds a handler that refuses unknown fields. handler.New does
+// not, and DisallowUnknownFields on the params type does not reach a struct
+// argument; only SetStrict does (jrpc2 still matches keys case-insensitively
+// and lets a repeated key win last).
+func strict(fn any) jrpc2.Handler {
+	fi, err := handler.Check(fn)
+	if err != nil {
+		panic(err) // a wrong signature is a bug in this file
+	}
+	return fi.SetStrict(true).Wrap()
 }

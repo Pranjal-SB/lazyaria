@@ -20,6 +20,7 @@ type Settings struct {
 	History     HistorySettings     `toml:"history"`
 	UI          UISettings          `toml:"ui"`
 	Updates     UpdatesSettings     `toml:"updates"`
+	Capture     CaptureSettings     `toml:"capture"`
 
 	// Keys maps an action (one of KeyActions) to the keys that replace its
 	// default ones in the terminal interface.
@@ -152,6 +153,10 @@ type UISettings struct {
 	OpenFolderCommand   string `toml:"open_folder_command" default:"" live:"true" help:"Command used to open folders; empty uses open_command."`
 	ReducedMotion       bool   `toml:"reduced_motion" default:"false" live:"true" help:"Turn off animation." unused:"true"`
 	FirstRun            bool   `toml:"first_run" default:"true" live:"true" help:"Show the first-run screen; cleared after it is shown."`
+}
+
+type CaptureSettings struct {
+	Confirm string `toml:"confirm" default:"never" live:"true" enum:"never|ask" help:"Downloads sent from a browser: never asks and starts them; ask adds them paused and the browser asks."`
 }
 
 type UpdatesSettings struct {

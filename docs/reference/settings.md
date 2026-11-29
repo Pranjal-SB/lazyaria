@@ -205,6 +205,12 @@ warning.
 | `updates.check` | `true` | now | Check GitHub for a newer lazyaria in the background; only the latest version number is fetched, nothing about you is sent. |
 | `updates.auto` | `true` | now | Install updates by itself when nothing is downloading, if lazyaria was installed with the install script. |
 
+## capture
+
+| Setting | Default | Applies | Description |
+|---|---|---|---|
+| `capture.confirm` | `never` | now | Downloads sent from a browser: never asks and starts them; ask adds them paused and the browser asks. One of: `never`, `ask`. |
+
 ## log
 
 | Setting | Default | Applies | Description |

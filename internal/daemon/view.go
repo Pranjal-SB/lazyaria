@@ -54,6 +54,10 @@ func Label(j *store.Job) string {
 			return "starting"
 		}
 		return "downloading"
+	case store.Paused:
+		if j.CaptureFrom != nil && j.StartedAt == nil {
+			return "waiting for you (from browser)"
+		}
 	case store.RetryWait:
 		return "retrying"
 	case store.Error:

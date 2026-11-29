@@ -35,6 +35,17 @@ type AddParams struct {
 // With reliability.duplicates = "skip" a duplicate returns *SkippedError
 // (with the existing job for a known link) and nothing is added.
 func (m *Manager) Add(ctx context.Context, p AddParams) (*store.Job, error) {
+	return m.add(ctx, p, addExtra{})
+}
+
+// addExtra is what a browser capture adds to a plain add. It is set on the
+// row in the same insert.
+type addExtra struct {
+	token, from, referrer string
+	existsAskIsRename     bool // downloads.on_exists = ask renames, as nobody is there to ask
+}
+
+func (m *Manager) add(ctx context.Context, p AddParams, x addExtra) (*store.Job, error) {
 	if len(p.URIs) == 0 && len(p.Torrent) == 0 {
 		return nil, &BadRequestError{errors.New("nothing to download: give a link or a torrent file")}
 	}
@@ -103,7 +114,9 @@ func (m *Manager) Add(ctx context.Context, p AddParams) (*store.Job, error) {
 		case "overwrite":
 			overwrite = true
 		case "ask":
-			return nil, &ExistsError{Path: target}
+			if !x.existsAskIsRename {
+				return nil, &ExistsError{Path: target}
+			}
 		}
 	}
 	if ns := m.noSpace(dir, p.Total, 0); ns != nil {
@@ -111,6 +124,12 @@ func (m *Manager) Add(ctx context.Context, p AddParams) (*store.Job, error) {
 	}
 	paused := p.StartPaused || m.s.Load().Downloads.StartPaused
 	j := m.newJob(dir, p, paused)
+	if x.token != "" {
+		j.CaptureToken, j.CaptureFrom = &x.token, &x.from
+	}
+	if x.referrer != "" {
+		j.Referrer = &x.referrer
+	}
 	// Before the row: a crash in between leaves an orphan folder Reconcile clears.
 	if err := os.MkdirAll(stagingDir(j), 0o755); err != nil {
 		return nil, fmt.Errorf("create the staging folder: %w; nothing was added. Check that %s is writable", err, dir)
@@ -139,6 +158,11 @@ func (m *Manager) Add(ctx context.Context, p AddParams) (*store.Job, error) {
 	}
 	if err := m.st.AddEvent(ctx, j.ID, "added", ""); err != nil {
 		m.log.Warn("record job event", "job", j.ID, "err", err)
+	}
+	if x.from != "" {
+		if err := m.st.AddEvent(ctx, j.ID, "captured", "from "+x.from); err != nil {
+			m.log.Warn("record job event", "job", j.ID, "err", err)
+		}
 	}
 	m.bus.Publish(Event{Type: "job.added", Job: m.decorate(j)})
 	m.lifecycleFrame(ctx)

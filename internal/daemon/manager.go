@@ -45,6 +45,10 @@ type Manager struct {
 
 	// mu serializes every state change, engine calls included, so a poll,
 	// an event, a retry timer and a user action never interleave on a job.
+	// captureMu serializes browser captures from the duplicate check to the
+	// add. It is taken before mu, never under it.
+	captureMu sync.Mutex
+
 	mu      sync.Mutex
 	ctx     context.Context // for retry timers; set by Run
 	retries map[string]*time.Timer

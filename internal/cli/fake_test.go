@@ -303,3 +303,7 @@ func run(t *testing.T, cmd func(context.Context, []string, io.Writer, io.Writer)
 	code := cmd(ctx, args, &out, &errOut)
 	return code, out.String(), errOut.String()
 }
+
+func (f *fake) Capture(context.Context, daemon.CaptureParams) (daemon.CaptureResult, error) {
+	return daemon.CaptureResult{}, nil
+}

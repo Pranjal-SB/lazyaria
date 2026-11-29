@@ -109,6 +109,7 @@ type fakeHandler struct {
 	clients    []int
 	filters    []store.Filter // of each Snapshot
 	hellos     []HelloParams
+	captures   []daemon.CaptureParams
 }
 
 func newFake() *fakeHandler {
@@ -160,6 +161,15 @@ func (f *fakeHandler) Remove(context.Context, []string, bool) (string, []string,
 func (f *fakeHandler) Undo(context.Context, string) error { return nil }
 func (f *fakeHandler) RefreshURI(context.Context, string, string) (*store.Job, error) {
 	return nil, nil
+}
+func (f *fakeHandler) Capture(_ context.Context, p daemon.CaptureParams) (daemon.CaptureResult, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.captures = append(f.captures, p)
+	j := &store.Job{ID: "c" + string(rune('0'+len(f.jobs))), URIs: []string{p.URL}, Options: map[string]string{"header": "Cookie: " + p.Cookie}, State: store.Queued}
+	f.jobs = append(f.jobs, j)
+	f.bus.Publish(daemon.Event{Type: "job.added", Job: j})
+	return daemon.CaptureResult{Outcome: daemon.OutcomeStarted, Item: daemon.CaptureItem{Token: "tok", Name: "f"}}, nil
 }
 func (f *fakeHandler) SetLimit(context.Context, string, int64, int64) error { return nil }
 func (f *fakeHandler) StopSeeding(context.Context, []string) error          { return nil }

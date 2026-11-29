@@ -1061,6 +1061,20 @@
     "not_used_yet": false
   },
   {
+    "key": "capture.confirm",
+    "type": "string",
+    "value": "never",
+    "default": "never",
+    "source": "default",
+    "live": true,
+    "enum": [
+      "never",
+      "ask"
+    ],
+    "help": "Downloads sent from a browser: never asks and starts them; ask adds them paused and the browser asks.",
+    "not_used_yet": false
+  },
+  {
     "key": "log.level",
     "type": "string",
     "value": "info",

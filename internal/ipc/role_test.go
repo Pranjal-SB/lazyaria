@@ -2,7 +2,10 @@ package ipc
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"github.com/Pranjal-SB/lazyaria/internal/config"
+	"strings"
 	"testing"
 
 	"github.com/creachadair/jrpc2"
@@ -70,5 +73,60 @@ func TestUnknownRoleRejected(t *testing.T) {
 	var e *jrpc2.Error
 	if !errors.As(err, &e) || e.Code != jrpc2.InvalidParams {
 		t.Fatalf("err = %v, want InvalidParams", err)
+	}
+}
+
+func dialCapture(t *testing.T, p config.Paths) *Client {
+	t.Helper()
+	c, err := Dial(context.Background(), p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { c.Close() })
+	c.Role = RoleCapture
+	if _, _, err := c.Hello(context.Background(), false); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+// The unknown-field check must hold on the real capture.add handler: jrpc2
+// ignores unknown fields unless the handler is built strict.
+func TestCaptureUnknownFieldRejected(t *testing.T) {
+	f := newFake()
+	_, p := serve(t, f)
+	c := dialCapture(t, p)
+	err := c.call(context.Background(), "capture.add", map[string]any{"url": "https://h/f", "browser": "chromium", "dir": "/"}, nil)
+	var e *jrpc2.Error
+	if !errors.As(err, &e) || e.Code != jrpc2.InvalidParams {
+		t.Fatalf("err = %v, want InvalidParams", err)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.captures) != 0 {
+		t.Fatal("the handler ran")
+	}
+}
+
+func TestCaptureRepliesRedacted(t *testing.T) {
+	f := newFake()
+	watcher, p := serve(t, f)
+	ctx := context.Background()
+	evs, _, err := watcher.Subscribe(ctx, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := dialCapture(t, p)
+	res, err := c.CaptureAdd(ctx, daemon.CaptureParams{URL: "https://h/f", Cookie: "sid=SECRET-COOKIE-4d1f", Browser: "chromium"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev := <-evs
+	b, _ := json.Marshal([]any{res, ev})
+	if strings.Contains(string(b), "SECRET-COOKIE-4d1f") {
+		t.Fatalf("a cookie crossed the wire: %s", b)
+	}
+	if ev.Job.Options["header"] != "***" {
+		t.Fatalf("event header = %q", ev.Job.Options["header"])
 	}
 }
