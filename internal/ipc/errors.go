@@ -19,7 +19,15 @@ const (
 	CodeNoSpace    jrpc2.Code = -32003
 	CodeExists     jrpc2.Code = -32004
 	CodeBadRequest jrpc2.Code = -32005
+
+	// Codes of the capture role; see the capture.* methods.
+	CodeForbidden       jrpc2.Code = -32006
+	CodeCaptureGone     jrpc2.Code = -32007
+	CodeCaptureFinished jrpc2.Code = -32008
 )
+
+// ErrForbidden is what a connection gets for a method its role may not call.
+var ErrForbidden = errors.New("this connection may not call that method")
 
 // toWire turns a handler error into a JSON-RPC error carrying enough data
 // for the client to rebuild the typed error.
@@ -48,6 +56,12 @@ func toWire(err error) error {
 		return jrpc2.Errorf(jrpc2.InvalidParams, "%s", err).WithData(inv)
 	case errors.As(err, &bad):
 		return jrpc2.Errorf(CodeBadRequest, "%s", err)
+	case errors.Is(err, daemon.ErrCaptureGone):
+		return jrpc2.Errorf(CodeCaptureGone, "%s", err)
+	case errors.Is(err, daemon.ErrCaptureFinished):
+		return jrpc2.Errorf(CodeCaptureFinished, "%s", err)
+	case errors.Is(err, ErrForbidden):
+		return jrpc2.Errorf(CodeForbidden, "%s", err)
 	}
 	return err
 }
@@ -70,6 +84,12 @@ func fromWire(err error) error {
 		out = decode(e, &daemon.ExistsError{})
 	case CodeBadRequest:
 		out = &daemon.BadRequestError{Err: remoteError{e}}
+	case CodeCaptureGone:
+		out = coded{daemon.ErrCaptureGone, e}
+	case CodeCaptureFinished:
+		out = coded{daemon.ErrCaptureFinished, e}
+	case CodeForbidden:
+		out = coded{ErrForbidden, e}
 	case jrpc2.InvalidParams:
 		var inv engine.ErrInvalidOption
 		if json.Unmarshal(e.Data, &inv) == nil && inv.Name != "" {
@@ -94,6 +114,15 @@ func (r remoteError) Error() string {
 }
 
 func (r remoteError) Unwrap() error { return r.e }
+
+// coded is a sentinel error that also keeps the JSON-RPC error it came as.
+type coded struct {
+	sentinel error
+	e        *jrpc2.Error
+}
+
+func (c coded) Error() string   { return c.sentinel.Error() }
+func (c coded) Unwrap() []error { return []error{c.sentinel, c.e} }
 
 func decode[T error](e *jrpc2.Error, v T) error {
 	if json.Unmarshal(e.Data, v) != nil {

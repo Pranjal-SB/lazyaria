@@ -62,7 +62,13 @@ type Handler interface {
 type HelloParams struct {
 	Client  string `json:"client"`
 	Version string `json:"version"`
+	// Role is RoleCapture for a connection from the browser host, which may
+	// then call only hello and capture.*. Absent for a normal client.
+	Role string `json:"role,omitempty"`
 }
+
+// RoleCapture is the hello role of the native messaging host.
+const RoleCapture = "capture"
 
 type HelloResult struct {
 	DaemonVersion string `json:"daemon_version"`

@@ -39,6 +39,9 @@ type Client struct {
 	// the client is shared.
 	Redial     func(context.Context) (*Client, error)
 	subscribed bool
+
+	// Role is sent in hello. Set it before the client is shared.
+	Role       string
 	dead       bool          // closed, or the connection dropped and none replaced it
 	redialing  chan struct{} // closed when the redial under way ends
 	stopRedial func()        // cancels the redial under way

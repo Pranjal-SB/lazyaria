@@ -37,7 +37,7 @@ func (c *Client) Hello(ctx context.Context, upgrade bool) (res HelloResult, upgr
 }
 
 func (c *Client) helloAs(ctx context.Context, version string, upgrade bool) (res HelloResult, upgraded bool, err error) {
-	if err := c.call(ctx, "hello", HelloParams{Client: "lazyaria", Version: version}, &res); err != nil {
+	if err := c.call(ctx, "hello", HelloParams{Client: "lazyaria", Version: version, Role: c.Role}, &res); err != nil {
 		return res, false, err
 	}
 	if res.Protocol != buildinfo.Protocol {

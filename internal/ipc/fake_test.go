@@ -108,13 +108,17 @@ type fakeHandler struct {
 	observers  []int
 	clients    []int
 	filters    []store.Filter // of each Snapshot
+	hellos     []HelloParams
 }
 
 func newFake() *fakeHandler {
 	return &fakeHandler{bus: daemon.NewBus(0), version: "dev", protocol: 1}
 }
 
-func (f *fakeHandler) Hello(context.Context, HelloParams) (HelloResult, error) {
+func (f *fakeHandler) Hello(_ context.Context, p HelloParams) (HelloResult, error) {
+	f.mu.Lock()
+	f.hellos = append(f.hellos, p)
+	f.mu.Unlock()
 	return HelloResult{DaemonVersion: f.version, Protocol: f.protocol, EngineState: "running"}, nil
 }
 
