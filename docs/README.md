@@ -26,10 +26,12 @@ command line, which works next to it.
 One task per page.
 
 - [The terminal interface](guides/terminal-interface.md): the download
-  list, adding by paste, pausing, removing and undo, the mouse and the
-  keys.
+  list, adding by paste, pausing, removing and undo, search, the mouse,
+  the settings screen and changing the keys.
 - [Refresh an expired link](guides/refresh-an-expired-link.md): give a
   download a new link and keep what it has.
+- [Speed limits](guides/speed-limits.md): limit one download, or all of
+  them together.
 - [Use lazyaria from scripts](guides/use-from-scripts.md): exit codes,
   `--wait`, links on standard input, JSON output.
 

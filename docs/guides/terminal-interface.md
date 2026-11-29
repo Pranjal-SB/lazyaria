@@ -98,6 +98,10 @@ the ones that were added are not added twice.
 failed. The keys at the bottom of the screen only offer what the selected
 download allows.
 
+`P` pauses every download and `R` resumes them all. If aria2 has stopped
+and could not start again by itself, `R` also restarts it. `S` stops
+seeding the selected torrent; it then counts as finished.
+
 ## Remove a download
 
 `x` or `delete` asks how to remove the selected download:
@@ -116,12 +120,58 @@ After a remove, the bottom line says `Removed <name>  u undo` for a few
 seconds. `u` brings the download back, and its files too if they went to
 the trash. How long the note stays is `ui.toast_seconds`.
 
+## Speed limits
+
+`l` sets a speed limit for the selected download, and `L` one for all
+downloads together. Type a size per second, such as `500K` or `2M`;
+`0` or an empty field means no limit. The limit of a download stays with
+it, and the one for all downloads is saved as a setting. See
+[Speed limits](speed-limits.md).
+
+## Find a download
+
+`/` opens a search field in place of the tabs. Type part of a name or a
+link, and the list shows every download that matches, finished ones and
+old ones included. `enter` moves to the list, where the usual keys work
+on the results, and `esc` goes back to the tabs.
+
+## Open, copy and refresh
+
+- `o` opens a finished file with `ui.open_command` (`xdg-open` by
+  default). A file that could run a program, such as a script, is not
+  run: lazyaria opens its folder instead and says so.
+- `O` opens the download's folder, with `ui.open_folder_command` if you
+  set one.
+- `y` copies the download's link, without any user name or password in
+  it. `Y` copies where the file is saved.
+- `r` gives a download that has not finished a new link, for example
+  when the old one expired. It keeps what was already downloaded. See
+  [Refresh an expired link](refresh-an-expired-link.md).
+
+`ui.clipboard` picks how lazyaria copies. With `auto`, the default, it
+uses `wl-copy` on Wayland and `xclip` on X11. When neither is there, or
+over SSH, it sends the text to the terminal with an OSC 52 escape
+sequence, and a terminal that supports it puts the text on your own
+machine's clipboard. Some terminals ask first or need it turned on.
+To stop lazyaria from sending OSC 52, set `ui.clipboard` to `wl-copy` or
+`xclip`, or to `off` to turn copying off:
+
+```sh
+lazyaria config set ui.clipboard off
+```
+
 ## The mouse
 
 Click a download to select it, a tab to open it, or a key at the bottom
 to run it. Buttons in the remove question and the add form can be
 clicked. The wheel moves through the list, or scrolls the details when
 the pointer is over them. Every mouse action also has a key.
+
+Right-click a download to open a menu of what you can do with it, such
+as pause, open, copy or set a limit. Each item shows its key. A double
+click opens a finished file, like `o`; on any other download it opens
+the details, so a double click never stops or removes anything.
+`ui.double_click_ms` sets how fast the two clicks must be.
 
 While lazyaria uses the mouse, the terminal does not select text on its
 own. Hold `Shift` while you drag to select text as usual.
@@ -147,10 +197,51 @@ light or dark theme by itself. With `NO_COLOR` set it uses no colours.
 lazyaria config set ui.glyphs nerd
 ```
 
+## The settings screen
+
+`,` opens the settings screen, with every setting, its value and where
+the value comes from. `↑` and `↓` choose a setting. `enter` changes it:
+it flips a switch, steps to the next choice, or opens a field to type a
+value in. `space` also flips a switch, and `←` and `→` step through
+choices. `backspace` undoes a change, so the setting goes back to the
+config file or the default. `esc` closes the screen.
+
+The daemon checks each value and saves it, as `lazyaria config set`
+does, so a value it refuses shows the reason under the setting. A
+setting that only applies after the daemon restarts is marked. Key
+bindings and colours are not on the screen; change them in the config
+file with `lazyaria config edit`.
+
+## The first-run screen
+
+The first time you open the interface, it shows a few choices: the
+download folder, whether to check for updates and install them by
+itself, starting with your login, the mouse and the glyphs. Each is set
+to what works for most people, so `enter` alone starts. `tab` moves
+between the choices, `space` changes one, and `esc` skips the screen
+and keeps the defaults. It does not come back on its own; change the
+same things later with `,` or `lazyaria setup`.
+
+## Change the keys
+
+Every key in [Keys](../reference/keys.md) can be moved to another key in
+the `[keys]` table of the config file. For example, to quit with `Q`:
+
+```toml
+[keys]
+quit = ["Q"]
+```
+
+The list replaces that action's keys. A key bound to two actions shows
+as a note when the interface starts, and `lazyaria doctor` reports it.
+`ctrl+c` always quits and `esc` always closes. Keys inside forms, the
+menu and the settings screen stay as they are.
+
 ## Settings
 
-These settings change the interface. It reads them when it starts, so
-quit and open it again after a change.
+These settings change the interface. A change made with
+`lazyaria config set`, `lazyaria config edit` or the settings screen
+reaches an open interface at once.
 
 | Setting | What it does |
 |---|---|
@@ -164,6 +255,11 @@ quit and open it again after a change.
 | `ui.toast_seconds` | how long notes such as `Removed ...` stay |
 | `ui.sparkline_seconds` | how much speed history the top graph shows |
 | `ui.osc_links` | the folder in the details is a clickable link |
+| `ui.clipboard` | how `y` and `Y` copy: `auto`, `osc52`, `wl-copy`, `xclip` or `off` |
+| `ui.open_command` | the program `o` opens a file with |
+| `ui.open_folder_command` | the program `O` opens a folder with |
+| `ui.double_click_ms` | how fast a double click must be |
+| `ui.window_title` | `false` leaves the terminal's title alone |
 
 All settings are in [Settings](../reference/settings.md), and every key
 is in [Keys](../reference/keys.md). `?` lists the keys on screen.
