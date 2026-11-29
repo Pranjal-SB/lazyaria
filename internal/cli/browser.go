@@ -101,7 +101,22 @@ func installOptions(exe, crxFile string) browser.InstallOptions {
 // tuiBrowsers lets the TUI run what `browser install` and `uninstall` do.
 type tuiBrowsers struct{ e browser.Env }
 
-func (b tuiBrowsers) Status() []browser.Status { return browser.StatusAll(b.e) }
+// Status is what is on disk. A development build has no signed extension
+// to connect a Chromium browser with, so it offers none.
+func (b tuiBrowsers) Status() []browser.Status {
+	st := browser.StatusAll(b.e)
+	if buildinfo.Version != "dev" {
+		return st
+	}
+	if _, err := browser.FindCRX(context.Background(), b.e, browser.InstallOptions{Version: buildinfo.Version}); err != nil {
+		for i, s := range st {
+			if k, ok := browser.ByID(s.ID); ok && k.Kind == browser.Chromium {
+				st[i].Offer = false
+			}
+		}
+	}
+	return st
+}
 
 func (b tuiBrowsers) Install(ctx context.Context, ids ...string) ([]browser.Status, error) {
 	exe, err := executable()

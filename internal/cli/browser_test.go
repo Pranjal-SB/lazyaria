@@ -14,6 +14,7 @@ import (
 
 	"github.com/Pranjal-SB/lazyaria/internal/browser"
 	"github.com/Pranjal-SB/lazyaria/internal/browser/crx"
+	"github.com/Pranjal-SB/lazyaria/internal/buildinfo"
 )
 
 // browserSetup isolates HOME, puts a fake chromium on PATH with a profile
@@ -128,6 +129,20 @@ func TestBrowserUsage(t *testing.T) {
 	for _, args := range [][]string{{}, {"frobnicate"}, {"status", "chromium"}, {"install", "netscape"}} {
 		if code, _, _ := run(t, Browser, "", args...); code != exitUsage {
 			t.Errorf("%v exit %d, want %d", args, code, exitUsage)
+		}
+	}
+}
+
+// A development build has no extension to connect with, so the TUI does not offer it.
+func TestTUIBrowsersDevBuildOffersNone(t *testing.T) {
+	browserSetup(t)
+	tb := tuiBrowsers{browser.EnvFromOS()}
+	old := buildinfo.Version
+	t.Cleanup(func() { buildinfo.Version = old })
+	for v, want := range map[string]bool{"0.2.0": true, "dev": false} {
+		buildinfo.Version = v
+		if st := tb.Status(); len(st) != 1 || st[0].Offer != want {
+			t.Fatalf("version %s: %+v, want offer %v", v, st, want)
 		}
 	}
 }
