@@ -36,7 +36,6 @@ type browsersTab struct {
 	on      bool // the tab is the one shown
 	rows    []browser.Status
 	sel     int
-	busy    bool
 }
 
 type (
@@ -92,14 +91,14 @@ func (m Model) readBrowsers() tea.Cmd {
 // toggleBrowser connects a browser that is not, or disconnects one that is.
 func (m Model) toggleBrowser() (Model, tea.Cmd) {
 	t := &m.set.br
-	if m.o.Browsers == nil || t.busy || t.sel >= len(t.rows) {
+	if m.o.Browsers == nil || m.brBusy || t.sel >= len(t.rows) {
 		return m, nil
 	}
 	s := t.rows[t.sel]
 	if !canToggle(s) {
 		return m, nil
 	}
-	t.busy = true
+	m.brBusy = true
 	b, install := m.o.Browsers, s.State == browser.NotConnected || s.State == browser.Broken
 	return m, m.cmd(func() tea.Msg {
 		var (
@@ -144,7 +143,7 @@ func (m Model) gotBrowsers(rows []browser.Status) Model {
 
 func (m Model) browsersDone(msg brDoneMsg) (Model, tea.Cmd) {
 	m = m.gotBrowsers(msg.rows)
-	m.set.br.busy = false
+	m.brBusy = false
 	if msg.text == "" {
 		return m, nil
 	}
@@ -262,7 +261,7 @@ func (m Model) browsersLayers() []*lipgloss.Layer {
 		keys = fmt.Sprintf(fmtSettingsTabKeys, tk) + keys
 	}
 	note := ""
-	if s.br.busy {
+	if m.brBusy {
 		note = t.muted.Render(textBrowsersBusy)
 	}
 	if m.toast.text != "" {

@@ -145,15 +145,15 @@ func TestBrowsersTabInstall(t *testing.T) {
 	b := sampleBrowsers()
 	m := browsersModel(t, b, 120, 32)
 	m, cmd := m.browsersInput(key("enter").(tea.KeyPressMsg), "")
-	if !m.set.br.busy {
+	if !m.brBusy {
 		t.Fatal("not busy while it installs")
 	}
 	m = update(m, cmd())
 	if got := b.called(); !slices.Equal(got, []string{"install chromium"}) {
 		t.Fatalf("calls %q", got)
 	}
-	if m.set.br.busy || m.set.br.rows[0].State != browser.Restart || m.toast.text != "Restart Chromium to finish" {
-		t.Fatalf("after: busy %v, state %v, toast %q", m.set.br.busy, m.set.br.rows[0].State, m.toast.text)
+	if m.brBusy || m.set.br.rows[0].State != browser.Restart || m.toast.text != "Restart Chromium to finish" {
+		t.Fatalf("after: busy %v, state %v, toast %q", m.brBusy, m.set.br.rows[0].State, m.toast.text)
 	}
 }
 
@@ -255,5 +255,25 @@ func TestBrowsersTabUninstallsHalfConnected(t *testing.T) {
 		if got := b.called(); !slices.Equal(got, []string{"uninstall firefox"}) {
 			t.Fatalf("%s: calls %q", st, got)
 		}
+	}
+}
+
+// Closing the screen does not stop the connect, so it must not free a second one to race it.
+func TestBrowsersTabBusyOutlivesEsc(t *testing.T) {
+	b := sampleBrowsers()
+	m := browsersModel(t, b, 120, 32)
+	m, first := m.browsersInput(key("enter").(tea.KeyPressMsg), "")
+	m, _ = m.browsersInput(key("esc").(tea.KeyPressMsg), "")
+	m = update(m, brStatusMsg{b.Status()})
+	m, _ = m.toggleBrowser()
+	if !m.brBusy {
+		t.Fatal("esc freed the busy flag")
+	}
+	m.set = settingsScreen{open: true, br: browsersTab{offered: true, on: true, rows: b.Status()}}
+	if _, again := m.toggleBrowser(); again != nil {
+		t.Fatal("a second action started while the first runs")
+	}
+	if m = update(m, first()); m.brBusy {
+		t.Fatal("still busy after it finished")
 	}
 }

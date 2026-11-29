@@ -53,6 +53,7 @@ type Model struct {
 	remove      removeModal // the remove dialog, when open
 	set         settingsScreen
 	first       firstRun  // the first-run screen, when open
+	brBusy      bool      // a browser connect or disconnect runs; it outlives the settings screen
 	firstShown  bool      // it opened once already this session
 	reloadSeq   int       // the newest settings reload asked for
 	listSeq     int       // the newest settings list asked for
