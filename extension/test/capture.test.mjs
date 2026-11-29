@@ -4,7 +4,7 @@ import { skipReason, inflightKey } from "../src/capture.js";
 
 const now = Date.parse("2026-01-01T00:00:10Z");
 const ctx = (over = {}) => ({
-  now, selfId: "self-id", enabled: true, neverSites: new Set(), inflight: new Set(), ...over,
+  now, selfId: "self-id", enabled: true, neverSites: new Set(), inflight: new Set(), checkAge: true, ...over,
 });
 const item = (over = {}) => ({
   url: "https://dl.example.com/f.iso", finalUrl: "https://dl.example.com/f.iso",
@@ -30,6 +30,9 @@ test("the final url decides the scheme", () => {
 test("an old download is skipped", () => {
   assert.equal(skipReason(item({ startTime: "2026-01-01T00:00:04Z" }), ctx()), "old");
   assert.equal(skipReason(item({ startTime: "2026-01-01T00:00:05.5Z" }), ctx()), null);
+});
+test("Chromium does not check age: the filename event fires after slow headers", () => {
+  assert.equal(skipReason(item({ startTime: "2026-01-01T00:00:01Z" }), ctx({ checkAge: false })), null);
 });
 test("a never-capture host and its parent domains are skipped", () => {
   const c = ctx({ neverSites: new Set(["example.com"]) });

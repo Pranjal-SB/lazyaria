@@ -47,7 +47,7 @@ function claim(item) {
   const now = Date.now();
   for (const [u, t] of inflight) if (t < now) inflight.delete(u);
   const reason = skipReason(item, {
-    now, selfId: api.runtime.id, enabled, neverSites, inflight: new Set(inflight.keys()),
+    now, selfId: api.runtime.id, enabled, checkAge: isFirefox, neverSites, inflight: new Set(inflight.keys()),
   });
   if (reason === null) {
     inflight.set(inflightKey(item), now + INFLIGHT_MS);

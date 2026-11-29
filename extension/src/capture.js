@@ -22,7 +22,8 @@ function siteListed(host, sites) {
 }
 
 // item: {url, finalUrl, startTime (ISO), incognito, byExtensionId}
-// ctx: {now (ms), selfId, enabled, neverSites: Set, inflight: Set}
+// ctx: {now (ms), selfId, enabled, neverSites: Set, inflight: Set, checkAge}
+// checkAge is for Firefox onCreated only: Chromium's filename event comes after the headers, which can take long.
 // Returns null when the download should go to lazyaria, else the reason it should not.
 export function skipReason(item, ctx) {
   if (!ctx.enabled) return "disabled";
@@ -31,7 +32,7 @@ export function skipReason(item, ctx) {
   const u = parse(inflightKey(item));
   if (!u || !["http:", "https:", "ftp:"].includes(u.protocol)) return "scheme";
   const started = Date.parse(item.startTime);
-  if (Number.isFinite(started) && ctx.now - started > MAX_AGE_MS) return "old";
+  if (ctx.checkAge && Number.isFinite(started) && ctx.now - started > MAX_AGE_MS) return "old";
   if (siteListed(u.hostname.toLowerCase(), ctx.neverSites)) return "site";
   if (ctx.inflight.has(inflightKey(item))) return "inflight";
   return null;
