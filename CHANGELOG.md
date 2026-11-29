@@ -5,6 +5,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-29
+
 ### Added
 
 - `ui.glyphs` has a new value, `auto`, which is now the default. It uses
