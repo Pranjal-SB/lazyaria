@@ -229,11 +229,14 @@ func (d *daemonProc) refreshBrowserFiles() {
 	if err != nil {
 		return
 	}
-	changed, err := browser.Refresh(browser.EnvFromOS(), exe, buildinfo.Version)
+	e := browser.EnvFromOS()
+	changed, err := browser.Refresh(e, exe, buildinfo.Version)
 	switch {
 	case err != nil:
 		d.log.Warn("could not update the browser extension files", "err", err)
 	case changed:
 		d.log.Info("updated the browser extension files; restart your browsers to load the new version")
+	case browser.WrapperElsewhere(e):
+		d.log.Info("browser extension files were set up under another XDG_DATA_HOME than this daemon's, so they were not updated; run `laria browser install` to refresh them")
 	}
 }

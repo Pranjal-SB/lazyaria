@@ -107,3 +107,28 @@ func TestRefreshNothingInstalled(t *testing.T) {
 		t.Error("the data dir was created")
 	}
 }
+
+// A host file of ours that names a wrapper in another data dir means Refresh
+// is looking in the wrong place; the daemon logs that.
+func TestWrapperElsewhere(t *testing.T) {
+	k := useTestKey(t)
+	e, _ := chromiumEnv(t)
+	first := filepath.Join(t.TempDir(), "a.crx")
+	writeCRX(t, first, k, "0.2.0")
+	if _, err := Install(context.Background(), e, InstallOptions{Exe: fakeExe(t, t.TempDir()), Version: "0.2.0", CRX: first}, "chromium"); err != nil {
+		t.Fatal(err)
+	}
+	if WrapperElsewhere(e) {
+		t.Error("reported elsewhere for the installer's own data dir")
+	}
+	home := e.Getenv
+	e.Getenv = func(k string) string {
+		if k == "XDG_DATA_HOME" {
+			return t.TempDir()
+		}
+		return home(k)
+	}
+	if !WrapperElsewhere(e) {
+		t.Error("a different data dir was not noticed")
+	}
+}

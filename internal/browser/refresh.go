@@ -70,3 +70,24 @@ func Refresh(e Env, exe, version string) (changed bool, err error) {
 	}
 	return changed, nil
 }
+
+// WrapperElsewhere reports whether a host file of ours names a wrapper other
+// than this environment's, as when the daemon runs with another
+// XDG_DATA_HOME than the one `browser install` ran with. Refresh then has
+// nothing to look at.
+func WrapperElsewhere(e Env) bool {
+	for _, b := range Known {
+		p := e.HostManifestPath(b)
+		raw, err := os.ReadFile(p)
+		if p == "" || err != nil || !e.ours(p) {
+			continue
+		}
+		var m struct {
+			Path string `json:"path"`
+		}
+		if json.Unmarshal(raw, &m) == nil && m.Path != "" && m.Path != WrapperPath(e) {
+			return true
+		}
+	}
+	return false
+}
