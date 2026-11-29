@@ -46,6 +46,7 @@ var commands = map[string]func(ctx context.Context, args []string, out, errOut i
 	"service": cli.Service,
 	"setup":   cli.Setup,
 	"update":  cli.Update,
+	"browser": cli.Browser,
 }
 
 const usage = `usage: lazyaria <command> [args]
@@ -82,6 +83,8 @@ commands:
             run the daemon as a systemd user service
   setup     go through the first-run choices again in the
             terminal interface
+  browser install|uninstall|status
+            connect lazyaria to your browsers
   update    install a newer lazyaria now if one is out, or print
             the command that updates this copy
   daemon [--detach] [--mode on-demand|always]

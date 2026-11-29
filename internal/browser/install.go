@@ -63,6 +63,9 @@ func pick(e Env, ids []string) ([]Browser, error) {
 		if !ok {
 			return nil, fmt.Errorf("unknown browser %q (known: %s)", id, strings.Join(IDs(), ", "))
 		}
+		if !e.native(b) && !e.sandboxed(b) {
+			return nil, fmt.Errorf("%s is not installed here (no %s on PATH with a profile folder)", b.Name, b.Bins[0])
+		}
 		out = append(out, b)
 	}
 	return out, nil

@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"text/tabwriter"
 
+	"github.com/Pranjal-SB/lazyaria/internal/browser"
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
@@ -54,6 +55,7 @@ func Doctor(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if bt, ok := checkBT(d); ok {
 		rows = append(rows, bt)
 	}
+	rows = append(rows, checkBrowsers(browser.EnvFromOS())...)
 	rows = append(rows, optionalTools()...)
 
 	code := exitOK

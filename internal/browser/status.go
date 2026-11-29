@@ -57,7 +57,10 @@ func StatusOf(e Env, b Browser) Status {
 
 func (e Env) state(b Browser) (st State, detail, fix string) {
 	if !e.native(b) {
-		return Unsupported, sandboxDetail, ""
+		if e.sandboxed(b) {
+			return Unsupported, sandboxDetail, ""
+		}
+		return NotConnected, "not installed here", ""
 	}
 	install := "run `laria browser install " + b.ID + "`"
 	manifest := e.HostManifestPath(b)

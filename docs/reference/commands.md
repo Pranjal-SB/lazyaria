@@ -56,6 +56,8 @@ commands:
             run the daemon as a systemd user service
   setup     go through the first-run choices again in the
             terminal interface
+  browser install|uninstall|status
+            connect lazyaria to your browsers
   update    install a newer lazyaria now if one is out, or print
             the command that updates this copy
   daemon [--detach] [--mode on-demand|always]
@@ -88,6 +90,13 @@ Flags:
     	add the jobs paused
   -wait
     	wait until every job finishes; exit 1 if any fails
+```
+
+## browser
+
+```text
+browser install|uninstall|status
+          connect lazyaria to your browsers
 ```
 
 ## config
