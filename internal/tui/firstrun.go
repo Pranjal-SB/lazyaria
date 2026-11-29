@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -11,6 +12,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/Pranjal-SB/lazyaria/internal/browser"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/tui/form"
 )
@@ -21,6 +23,7 @@ const (
 	frCheck
 	frAuto
 	frLogin
+	frBrowsers
 	frMouse
 	frGlyphs
 	frStart
@@ -28,7 +31,7 @@ const (
 )
 
 // Hit-test ids of the stops, after layerModal; a choice adds =<index>.
-var frIDs = [frStops]string{"dir", "check", "auto", "login", "mouse", "glyphs", "start"}
+var frIDs = [frStops]string{"dir", "check", "auto", "login", "browsers", "mouse", "glyphs", "start"}
 
 // actSkipFirstRun names the save that esc on the first-run screen makes.
 const actSkipFirstRun = "skip_first_run"
@@ -46,15 +49,16 @@ const loginTimeout = time.Minute
 // people, so enter alone starts with all of them. The daemon saves
 // them, as `config set` does; nothing writes the config file.
 type firstRun struct {
-	open   bool
-	focus  int
-	busy   bool   // the choices are being saved
-	err    string // why saving failed
-	dir    form.Field
-	boxes  [3]form.Checkbox // updates.check, updates.auto, start with login
-	choice [2]int           // ui.mouse, ui.glyphs
-	login  bool             // the start-with-login choice is offered
-	was    firstRunValues   // the values it opened with
+	open      bool
+	focus     int
+	busy      bool   // the choices are being saved
+	err       string // why saving failed
+	dir       form.Field
+	boxes     [4]form.Checkbox // updates.check, updates.auto, start with login, connect browsers
+	choice    [2]int           // ui.mouse, ui.glyphs
+	login     bool             // the start-with-login choice is offered
+	toConnect []browser.Status // the browsers the connect choice is for; none: not offered
+	was       firstRunValues   // the values it opened with
 }
 
 type firstRunValues struct {
@@ -67,7 +71,9 @@ type firstRunValues struct {
 // setting up the service.
 type firstRunMsg struct {
 	err, loginErr error
-	login, dir    bool // start with login was set up; the folder changed
+	login, dir    bool   // start with login was set up; the folder changed
+	browsers      string // how connecting the browsers went, for the toast
+	browsersBad   bool
 }
 
 // firstRunListMsg carries the daemon's settings the screen starts from.
@@ -102,10 +108,11 @@ func (m Model) openFirstRun(es []ipc.ConfigEntry) Model {
 	}
 	s := m.o.Settings
 	w := firstRunValues{dir: m.status.DownloadDir, check: on("updates.check"), auto: on("updates.auto"), mouse: s.UI.Mouse, glyphs: s.UI.Glyphs}
-	f := firstRun{open: true, was: w, login: m.o.StartAtLogin != nil && m.status.Mode != "always"}
+	f := firstRun{open: true, was: w, login: m.o.StartAtLogin != nil && m.status.Mode != "always", toConnect: m.browsersToConnect()}
 	f.dir = form.NewField(labelSaveTo, w.dir, "", m.theme.muted)
 	f.dir.SetWidth(m.firstFieldWidth())
-	f.boxes = [3]form.Checkbox{{Label: labelCheckUpdates, Checked: w.check}, {Label: labelAutoUpdate, Checked: w.auto}, {Label: labelStartAtLogin}}
+	f.boxes = [4]form.Checkbox{{Label: labelCheckUpdates, Checked: w.check}, {Label: labelAutoUpdate, Checked: w.auto}, {Label: labelStartAtLogin},
+		{Label: fmt.Sprintf(fmtConnectBrowsers, browserNames(f.toConnect)), Checked: true}}
 	f.choice = [2]int{max(slices.Index(mouseChoices, w.mouse), 0), max(slices.Index(glyphChoices, w.glyphs), 0)}
 	f.setFocus(frStart)
 	m.first = f
@@ -120,10 +127,16 @@ func (f *firstRun) setFocus(i int) {
 	}
 }
 
-// move goes to the next stop, past start with login when it is not offered.
+// offered says whether a stop is shown: start with login and the
+// browsers come and go.
+func (f firstRun) offered(stop int) bool {
+	return !(stop == frLogin && !f.login || stop == frBrowsers && len(f.toConnect) == 0)
+}
+
+// move goes to the next stop, past the choices that are not offered.
 func (f *firstRun) move(delta int) {
 	i := (f.focus + delta + frStops) % frStops
-	if i == frLogin && !f.login {
+	for !f.offered(i) {
 		i = (i + delta + frStops) % frStops
 	}
 	f.setFocus(i)
@@ -132,7 +145,7 @@ func (f *firstRun) move(delta int) {
 // change flips the focused box or steps the focused choice.
 func (f *firstRun) change(delta int) {
 	switch f.focus {
-	case frCheck, frAuto, frLogin:
+	case frCheck, frAuto, frLogin, frBrowsers:
 		f.boxes[f.focus-frCheck].Toggle()
 	case frMouse, frGlyphs:
 		n := len(mouseChoices)
@@ -253,8 +266,12 @@ func (m Model) startFirstRun() (Model, tea.Cmd) {
 	add(now.glyphs != f.was.glyphs, "ui.glyphs", now.glyphs)
 	add(m.o.Settings.UI.FirstRun, "ui.first_run", "false")
 	login := f.login && f.boxes[2].Checked
+	var connect []browser.Status
+	if f.offered(frBrowsers) && f.boxes[3].Checked {
+		connect = f.toConnect
+	}
 	f.busy, f.err = true, ""
-	d, startAtLogin, dirChanged := m.d, m.o.StartAtLogin, now.dir != f.was.dir
+	d, startAtLogin, dirChanged, setup := m.d, m.o.StartAtLogin, now.dir != f.was.dir, m.o.Browsers
 	return m, m.cmd(func() tea.Msg {
 		msg := firstRunMsg{dir: dirChanged}
 		for _, s := range sets {
@@ -264,6 +281,9 @@ func (m Model) startFirstRun() (Model, tea.Cmd) {
 			if msg.err != nil {
 				return msg
 			}
+		}
+		if len(connect) > 0 { // before login: that restarts the daemon
+			msg.browsers, msg.browsersBad = connectBrowsers(setup, connect)
 		}
 		if login {
 			ctx, cancel := context.WithTimeout(context.Background(), loginTimeout)
@@ -282,15 +302,24 @@ func (m Model) firstRunDone(msg firstRunMsg) (Model, tea.Cmd) {
 		return m, nil
 	}
 	m.first = firstRun{}
+	// The settings are saved, so a failure here only shows in the toast.
+	var texts []string
+	bad := msg.browsersBad || msg.loginErr != nil
+	if msg.browsers != "" {
+		texts = append(texts, msg.browsers)
+	}
 	switch {
 	case msg.loginErr != nil:
-		return m, m.showToast(toast{text: msg.loginErr.Error(), bad: true})
+		texts = append(texts, msg.loginErr.Error())
 	case msg.login:
-		return m, m.showToast(toast{text: textLoginOn})
+		texts = append(texts, textLoginOn)
 	case msg.dir:
-		return m, m.showToast(toast{text: textDirLater})
+		texts = append(texts, textDirLater)
 	}
-	return m, nil
+	if len(texts) == 0 {
+		return m, nil
+	}
+	return m, m.showToast(toast{text: strings.Join(texts, "; "), bad: bad})
 }
 
 func (m Model) firstFieldWidth() int { return max(min(firstRunMaxW, m.layout().w-2)-7, 1) }

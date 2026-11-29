@@ -3,22 +3,22 @@
   [1mDownloading 3[m   Waiting 3   Finished 2   [31mProblems 1[m
   [34m━━━━━━━━━━━━━[90m───────────────────────────────────────────────────────────────────────────────────────────────────────[m
 [34m╭─[m [34;1mDownloading[m [34m────────────────────────────────────────────────────────────────╮[90m╭─[m [90mDetails[m [90m────────────────────────────╮[m
-[34m│▌[m [34m↓[m [90m#16[m [1mubuntu-26.04-[34;22m╭─[m [34;1mWelcome[m [34m────────────────────────────────────────────────────────────────╮[39;1mktop-amd64.iso[m       [90m│[m
-[34m│▌[m  [34m██████████████████│[m  Welcome to lazyaria. It works as it is; change anything first if you    [34m│ing[m · 76%            [90m│[m
-[34m│[m                     [34m│[m  like.                                                                   [34m│[m                     [90m│[m
-[34m│[m  [34m↓[m [90m#15[m conference-ta[34m│[m                                                                          [34m│[m left                [90m│[m
-[34m│[m   [34m███████▎[90m░░░░░░░░░░[34m│[m  [90mSave to[m                                                                 [34m│[m                     [90m│[m
-[34m│[m                     [34m│[m  /dl                                                                     [34m│[m                     [90m│[m
-[34m│[m  [34m↓[m [90m#14[m a-file-whose-[34m│[m                                                                          [34m│[m]8;;file://box/home/me/Downloadsds]8;;                   [90m│[m
-[34m│[m   [34mstarting[m          [34m│[m  [x] Check for updates  [90monly the latest version number is fetched[m        [34m│[m                     [90m│[m
-[34m│[m                     [34m│[m  [x] Install updates automatically  [90monly for script installs[m             [34m│[m                     [90m│[m
-[34m│[m                     [34m│[m  [ ] Start with login  [90mkeeps downloads going in the background[m           [34m│[m]8;;https://example.com/files/ubuntu-26.04-desktop-amd64.isocom/file…p-amd64.iso]8;; [90m│[m
+[34m│▌[m [34m↓[m [90m#16[m [1mubuntu-26.04-desktop-amd64.iso[m                         [90m4.6 of 6.0 GiB[m [34m│[90m│[m [1mubuntu-26.04-desktop-amd64.iso[m       [90m│[m
+[34m│▌[m  [34m██████████████████╭─[m [34;1mWelcome[m [34m────────────────────────────────────────────────────────────────╮ing[m · 76%            [90m│[m
+[34m│[m                     [34m│[m  Welcome to lazyaria. It works as it is; change anything first if you    [34m│[m                     [90m│[m
+[34m│[m  [34m↓[m [90m#15[m conference-ta[34m│[m  like.                                                                   [34m│[m left                [90m│[m
+[34m│[m   [34m███████▎[90m░░░░░░░░░░[34m│[m                                                                          [34m│[m                     [90m│[m
+[34m│[m                     [34m│[m  [90mSave to[m                                                                 [34m│[m                     [90m│[m
+[34m│[m  [34m↓[m [90m#14[m a-file-whose-[34m│[m  /dl                                                                     [34m│[m]8;;file://box/home/me/Downloadsds]8;;                   [90m│[m
+[34m│[m   [34mstarting[m          [34m│[m                                                                          [34m│[m                     [90m│[m
+[34m│[m                     [34m│[m  [x] Check for updates  [90monly the latest version number is fetched[m        [34m│[m                     [90m│[m
+[34m│[m                     [34m│[m  [x] Install updates automatically  [90monly for script installs[m             [34m│[m]8;;https://example.com/files/ubuntu-26.04-desktop-amd64.isocom/file…p-amd64.iso]8;; [90m│[m
+[34m│[m                     [34m│[m  [ ] Start with login  [90mkeeps downloads going in the background[m           [34m│[m                     [90m│[m
 [34m│[m                     [34m│[m  Mouse    [all]  cell   off    [90mclick, scroll and hover[m                   [34m│[m                     [90m│[m
 [34m│[m                     [34m│[m  Glyphs   [auto]  unicode   ascii   nerd    [90m↓ ‖ ✓  no local Nerd Font[m    [34m│[m                     [90m│[m
 [34m│[m                     [34m│[m                                                                          [34m│[m                     [90m│[m
-[34m│[m                     [34m│[m  [90mComing later: a browser extension, video downloads (yt-dlp), clipboard[m  [34m│[m                     [90m│[m
-[34m│[m                     [34m│[m  [90mwatching and notifications, a scheduler and categories, and remote use[m  [34m│[m                     [90m│[m
-[34m│[m                     [34m│[m  [90mover SSH.[m                                                               [34m│[m                     [90m│[m
+[34m│[m                     [34m│[m  [90mComing later: video downloads (yt-dlp), clipboard watching and[m          [34m│[m                     [90m│[m
+[34m│[m                     [34m│[m  [90mnotifications, a scheduler and categories, and remote use over SSH.[m     [34m│[m                     [90m│[m
 [34m│[m                     [34m│[m                                                                          [34m│[m                     [90m│[m
 [34m│[m                     [34m│[m  [34;1;7m[ Start ][m  [90mchange any of this later: press , or run lazyaria setup[m      [34m│[m                     [90m│[m
 [34m│[m                     [34m│[m                                                                          [34m│[m                     [90m│[m

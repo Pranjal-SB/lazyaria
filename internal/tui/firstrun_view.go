@@ -18,7 +18,7 @@ const (
 )
 
 var (
-	boxNotes   = [3]string{noteCheckUpdates, noteAutoUpdate, noteStartAtLogin}
+	boxNotes   = [4]string{noteCheckUpdates, noteAutoUpdate, noteStartAtLogin, noteConnectBrowsers}
 	mouseNotes = []string{noteMouseAll, noteMouseCell, noteMouseOff}
 )
 
@@ -71,7 +71,7 @@ func (m Model) firstRunView(maxW, maxH int) overlay {
 	lines = append(lines, "")
 	for i, b := range f.boxes {
 		stop := frCheck + i
-		if stop == frLogin && !f.login {
+		if !f.offered(stop) {
 			continue
 		}
 		box := focused(stop, b.View())

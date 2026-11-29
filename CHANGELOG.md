@@ -11,6 +11,8 @@ All notable changes to this project are listed here. The format follows
   found, says whether each is connected and why not, and `enter` connects or
   disconnects the highlighted one, as `browser install` and
   `browser uninstall` do.
+- The first-run screen offers to connect your browsers when it finds one
+  that is not connected. It is on by default; untick it to skip.
 
 ## [0.1.1] - 2026-11-29
 

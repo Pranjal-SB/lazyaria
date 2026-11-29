@@ -125,13 +125,8 @@ func (m Model) toggleBrowser() (Model, tea.Cmd) {
 		case i < 0:
 		case !install:
 			done.text = fmt.Sprintf(fmtBrowserOff, s.Name)
-		case rows[i].State == browser.Connected || rows[i].State == browser.Restart:
-			done.text = fmt.Sprintf(fmtBrowserRestart, s.Name)
 		default:
-			done.text, done.bad = detailOf(rows[i]), rows[i].State == browser.Broken
-			if done.text == "" {
-				done.text = stateWords(rows[i])
-			}
+			done.text, done.bad = installNote(rows[i])
 		}
 		return done
 	})
@@ -284,4 +279,62 @@ func (m Model) browsersLayers() []*lipgloss.Layer {
 		fit(" "+note, w),
 	}, "\n")
 	return append(layers, lipgloss.NewLayer(screen).Z(zDrawn))
+}
+
+// installNote says how connecting one browser went: restart it, or why
+// it is not done yet.
+func installNote(s browser.Status) (text string, bad bool) {
+	switch s.State {
+	case browser.Connected, browser.Restart:
+		return fmt.Sprintf(fmtBrowserRestart, s.Name), false
+	}
+	if text = detailOf(s); text == "" {
+		text = stateWords(s)
+	}
+	return text, s.State == browser.Broken
+}
+
+// browsersToConnect are the detected browsers that are not connected, or
+// are broken, when there is a way to connect them.
+func (m Model) browsersToConnect() []browser.Status {
+	if m.o.Browsers == nil {
+		return nil
+	}
+	return slices.DeleteFunc(m.o.Browsers.Status(), func(s browser.Status) bool {
+		return s.State != browser.NotConnected && s.State != browser.Broken
+	})
+}
+
+func browserNames(rows []browser.Status) string {
+	names := make([]string, len(rows))
+	for i, r := range rows {
+		names[i] = r.Name
+	}
+	return strings.Join(names, ", ")
+}
+
+// connectBrowsers connects rows and says how it went, in one line.
+func connectBrowsers(b BrowserSetup, rows []browser.Status) (text string, bad bool) {
+	ids := make([]string, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), browsersTimeout)
+	defer cancel()
+	after, err := b.Install(ctx, ids...)
+	if err != nil {
+		return err.Error(), true
+	}
+	var restart, other []string
+	for _, s := range after {
+		if t, isBad := installNote(s); s.State == browser.Connected || s.State == browser.Restart {
+			restart = append(restart, s.Name)
+		} else {
+			other, bad = append(other, s.Name+": "+t), bad || isBad
+		}
+	}
+	if len(restart) > 0 {
+		other = append([]string{fmt.Sprintf(fmtBrowserRestart, strings.Join(restart, ", "))}, other...)
+	}
+	return strings.Join(other, "; "), bad
 }

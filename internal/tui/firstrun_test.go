@@ -184,6 +184,10 @@ func TestFirstRunGolden(t *testing.T) {
 	for _, tc := range []goldenCase{
 		{name: "firstrun_120x32_ansi", w: 120, h: 32, d: sampleDaemon(), set: set, wait: labelCheckUpdates},
 		{name: "firstrun_80x24_ansi", w: 80, h: 24, d: sampleDaemon(), set: set, wait: labelCheckUpdates},
+		{name: "firstrun_browsers_80x24_ansi", w: 80, h: 24, d: sampleDaemon(), wait: labelCheckUpdates, set: func(o *Options) {
+			set(o)
+			o.Browsers = sampleBrowsers()
+		}},
 	} {
 		tc.profile = colorprofile.ANSI
 		t.Run(tc.name, func(t *testing.T) { runGolden(t, tc) })

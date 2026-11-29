@@ -22,6 +22,8 @@ type fakeBrowsers struct {
 	rows  []browser.Status
 	calls []string
 	err   error
+
+	onInstall func() // called when Install starts; tests note the order
 }
 
 func (f *fakeBrowsers) called() []string {
@@ -44,7 +46,15 @@ func (f *fakeBrowsers) set(id string, st browser.State) {
 	}
 }
 
+// only is the states of the named browsers, as the real Install and Uninstall answer.
+func (f *fakeBrowsers) only(ids []string) []browser.Status {
+	return slices.DeleteFunc(slices.Clone(f.rows), func(r browser.Status) bool { return !slices.Contains(ids, r.ID) })
+}
+
 func (f *fakeBrowsers) Install(_ context.Context, ids ...string) ([]browser.Status, error) {
+	if f.onInstall != nil {
+		f.onInstall()
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.calls = append(f.calls, "install "+strings.Join(ids, ","))
@@ -54,7 +64,7 @@ func (f *fakeBrowsers) Install(_ context.Context, ids ...string) ([]browser.Stat
 	for _, id := range ids {
 		f.set(id, browser.Restart)
 	}
-	return slices.Clone(f.rows), nil
+	return f.only(ids), nil
 }
 
 func (f *fakeBrowsers) Uninstall(ids ...string) ([]browser.Status, error) {
@@ -64,7 +74,7 @@ func (f *fakeBrowsers) Uninstall(ids ...string) ([]browser.Status, error) {
 	for _, id := range ids {
 		f.set(id, browser.NotConnected)
 	}
-	return slices.Clone(f.rows), nil
+	return f.only(ids), nil
 }
 
 func sampleBrowsers() *fakeBrowsers {
