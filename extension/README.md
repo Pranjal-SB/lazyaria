@@ -32,6 +32,6 @@ pick `extension/dist/firefox/manifest.json`.
   download only after the browser started it, and without `webRequest` it cannot tell a POST
   from a GET. lazyaria would fetch it with GET and get an error page or nothing, so a
   captured POST would be lost. Such downloads need the browser's own downloader.
-  TODO(T5 docs): say this on the user-facing extension page.
+  TODO: say this on the browser capture guide page too.
 - A Firefox event page killed mid-capture leaves the download paused; it is resumed the next
   time the extension starts, so it may download in the browser if lazyaria had also taken it.

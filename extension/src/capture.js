@@ -1,6 +1,6 @@
 // What to capture. No browser globals, so node --test covers it.
 // Known limit: a POST download looks like a GET here (no webRequest), so it is captured and fails.
-// shortcut: see extension/README.md "Known limits"; the T5 docs page should repeat it.
+// shortcut: see extension/README.md "Known limits"; the browser capture guide should repeat it.
 
 const MAX_AGE_MS = 5000;
 
