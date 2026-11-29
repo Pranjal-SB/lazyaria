@@ -52,10 +52,7 @@ func Browser(ctx context.Context, args []string, out, errOut io.Writer) int {
 		if xerr != nil {
 			return fail(errOut, "browser", xerr)
 		}
-		o := browser.InstallOptions{Exe: exe, Version: buildinfo.Version, CRX: *crxFile,
-			Fetch: func(ctx context.Context, v string) ([]byte, error) {
-				return update.New().FetchAsset(ctx, v, "lazyaria.crx", 10<<20)
-			}}
+		o := installOptions(exe, *crxFile)
 		if len(ids) == 0 && len(browser.Detect(e)) == 0 {
 			return noBrowsers(errOut)
 		}
@@ -90,6 +87,32 @@ func Browser(ctx context.Context, args []string, out, errOut io.Writer) int {
 		}
 	}
 	return exitOK
+}
+
+// installOptions say where the extension file may come from: the --crx
+// file, next to the binary, the cache, and last a checked download.
+func installOptions(exe, crxFile string) browser.InstallOptions {
+	return browser.InstallOptions{Exe: exe, Version: buildinfo.Version, CRX: crxFile,
+		Fetch: func(ctx context.Context, v string) ([]byte, error) {
+			return update.New().FetchAsset(ctx, v, "lazyaria.crx", 10<<20)
+		}}
+}
+
+// tuiBrowsers lets the TUI run what `browser install` and `uninstall` do.
+type tuiBrowsers struct{ e browser.Env }
+
+func (b tuiBrowsers) Status() []browser.Status { return browser.StatusAll(b.e) }
+
+func (b tuiBrowsers) Install(ctx context.Context, ids ...string) ([]browser.Status, error) {
+	exe, err := executable()
+	if err != nil {
+		return nil, err
+	}
+	return browser.Install(ctx, b.e, installOptions(exe, ""), ids...)
+}
+
+func (b tuiBrowsers) Uninstall(ids ...string) ([]browser.Status, error) {
+	return browser.Uninstall(b.e, nil, ids...)
 }
 
 // exitCodeUsageOr reports a setup error; a wrong browser name is a usage error.

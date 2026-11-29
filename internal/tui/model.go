@@ -248,6 +248,12 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.firstRunDone(msg)
 	case configListMsg:
 		return m.gotSettings(msg)
+	case brStatusMsg:
+		if m.set.open {
+			m = m.gotBrowsers(msg.rows)
+		}
+	case brDoneMsg:
+		return m.browsersDone(msg)
 	case settingDoneMsg:
 		m.set = m.set.done(msg)
 		m.fitSettings()

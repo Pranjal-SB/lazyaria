@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/Pranjal-SB/lazyaria/internal/browser"
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/textutil"
@@ -173,7 +174,7 @@ func settingsBodyH(h int) int { return max(h-settingsTop-4, 1) }
 
 // fitSettings scrolls the selected setting into view and sizes the field.
 func (m *Model) fitSettings() {
-	if !m.set.open {
+	if !m.set.open || m.set.br.on {
 		return
 	}
 	w, h := m.size()
@@ -197,6 +198,9 @@ func (m *Model) fitSettings() {
 func (m Model) settingsLayers() []*lipgloss.Layer {
 	w, h := m.size()
 	t, s := m.theme, m.set
+	if s.br.on {
+		return m.browsersLayers()
+	}
 	lines, spans, rows := s.settingsLines()
 	_, valX, valW := s.settingsCols(w - 2)
 	end := min(s.top+settingsBodyH(h), len(lines))
@@ -251,6 +255,16 @@ func (m Model) settingsClick(kind, id string) (Model, tea.Cmd) {
 		m.set.err, m.set.errKey = "", ""
 		m.set.showTab(i)
 		m.fitSettings()
+		if m.set.br.on {
+			return m, m.readBrowsers()
+		}
+		return m, nil
+	}
+	if kind == "br" {
+		if i := slices.IndexFunc(m.set.br.rows, func(r browser.Status) bool { return r.ID == id }); i >= 0 {
+			m.set.br.sel = i
+			return m.toggleBrowser()
+		}
 		return m, nil
 	}
 	i := slices.IndexFunc(m.set.entries, func(e ipc.ConfigEntry) bool { return e.Key == id })

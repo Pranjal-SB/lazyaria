@@ -5,6 +5,13 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The settings screen has a Browsers tab. It lists the browsers lazyaria
+  found, says whether each is connected and why not, and `enter` connects or
+  disconnects the highlighted one, as `browser install` and
+  `browser uninstall` do.
+
 ## [0.1.1] - 2026-11-29
 
 ### Added

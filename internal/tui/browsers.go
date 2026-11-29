@@ -1,0 +1,287 @@
+package tui
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/Pranjal-SB/lazyaria/internal/browser"
+)
+
+// BrowserSetup connects browsers to lazyaria. The TUI shows what it
+// reports and never reads the browsers' files itself.
+type BrowserSetup interface {
+	Status() []browser.Status
+	Install(ctx context.Context, ids ...string) ([]browser.Status, error)
+	Uninstall(ids ...string) ([]browser.Status, error)
+}
+
+// layerBr is the hit-test id of a row of the Browsers tab.
+const layerBr = "br:"
+
+// browsersTimeout bounds one connect: it may fetch the extension file.
+const browsersTimeout = time.Minute
+
+// browsersTab is the settings screen's last tab. Its rows are the
+// detected browsers, not settings, so it keeps its own selection.
+type browsersTab struct {
+	offered bool // Options.Browsers is set: the tab exists
+	on      bool // the tab is the one shown
+	rows    []browser.Status
+	sel     int
+	busy    bool
+}
+
+type (
+	// brStatusMsg is the browsers' state, read when the tab opens.
+	brStatusMsg struct{ rows []browser.Status }
+	// brDoneMsg is how a connect or disconnect went, with the state after it.
+	brDoneMsg struct {
+		rows []browser.Status
+		text string
+		bad  bool
+	}
+)
+
+// stateWords says a state in the words the tab shows.
+func stateWords(s browser.Status) string {
+	w := map[browser.State]string{
+		browser.Connected: stateConnected, browser.Restart: stateRestart, browser.Disabled: stateDisabled,
+		browser.Removed: stateRemoved, browser.NotConnected: stateNotConnected, browser.AddonPending: statePending,
+		browser.Broken: stateBroken, browser.Unsupported: stateUnsupported,
+	}[s.State]
+	if w == "" {
+		w = string(s.State)
+	}
+	if !s.Tested {
+		w += " " + textBrowserUntested
+	}
+	return w
+}
+
+// detailOf is the reason a status gives, without the untested mark the
+// row already shows, or "" when it only repeats the state.
+func detailOf(s browser.Status) string {
+	d := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(s.Detail), textBrowserUntested))
+	if d == "" || d == stateWords(browser.Status{State: s.State, Tested: true}) || d == stateNotConnected || d == stateConnected {
+		return ""
+	}
+	return d
+}
+
+// canToggle says whether enter does anything on a row.
+func canToggle(s browser.Status) bool {
+	switch s.State {
+	case browser.NotConnected, browser.Broken, browser.Connected, browser.Restart:
+		return true
+	}
+	return false
+}
+
+func (m Model) readBrowsers() tea.Cmd {
+	b := m.o.Browsers
+	if b == nil {
+		return nil
+	}
+	return m.cmd(func() tea.Msg { return brStatusMsg{b.Status()} })
+}
+
+// toggleBrowser connects a browser that is not, or disconnects one that is.
+func (m Model) toggleBrowser() (Model, tea.Cmd) {
+	t := &m.set.br
+	if m.o.Browsers == nil || t.busy || t.sel >= len(t.rows) {
+		return m, nil
+	}
+	s := t.rows[t.sel]
+	if !canToggle(s) {
+		return m, nil
+	}
+	t.busy = true
+	b, install := m.o.Browsers, s.State == browser.NotConnected || s.State == browser.Broken
+	return m, m.cmd(func() tea.Msg {
+		var (
+			rows []browser.Status
+			err  error
+		)
+		if install {
+			ctx, cancel := context.WithTimeout(context.Background(), browsersTimeout)
+			defer cancel()
+			rows, err = b.Install(ctx, s.ID)
+		} else {
+			rows, err = b.Uninstall(s.ID)
+		}
+		done := brDoneMsg{rows: b.Status()} // what is on disk now, whatever the call said
+		i := slices.IndexFunc(rows, func(r browser.Status) bool { return r.ID == s.ID })
+		switch {
+		case err != nil:
+			done.text, done.bad = err.Error(), true
+		case i < 0:
+		case !install:
+			done.text = fmt.Sprintf(fmtBrowserOff, s.Name)
+		case rows[i].State == browser.Connected || rows[i].State == browser.Restart:
+			done.text = fmt.Sprintf(fmtBrowserRestart, s.Name)
+		default:
+			done.text, done.bad = detailOf(rows[i]), rows[i].State == browser.Broken
+			if done.text == "" {
+				done.text = stateWords(rows[i])
+			}
+		}
+		return done
+	})
+}
+
+func (m Model) gotBrowsers(rows []browser.Status) Model {
+	t := &m.set.br
+	var id string
+	if t.sel < len(t.rows) {
+		id = t.rows[t.sel].ID
+	}
+	t.rows = rows
+	if i := slices.IndexFunc(rows, func(r browser.Status) bool { return r.ID == id }); i >= 0 {
+		t.sel = i
+	}
+	t.sel = min(t.sel, max(len(rows)-1, 0))
+	return m
+}
+
+func (m Model) browsersDone(msg brDoneMsg) (Model, tea.Cmd) {
+	m = m.gotBrowsers(msg.rows)
+	m.set.br.busy = false
+	if msg.text == "" {
+		return m, nil
+	}
+	return m, m.showToast(toast{text: msg.text, bad: msg.bad})
+}
+
+// browsersInput handles a key on the Browsers tab. The keys are the
+// settings screen's own, so a rebinding cannot take them.
+func (m Model) browsersInput(k tea.KeyPressMsg, act string) (Model, tea.Cmd) {
+	t := &m.set.br
+	switch k.String() {
+	case "esc":
+		m.set = settingsScreen{}
+	case "down", "j":
+		m.set.move(1)
+	case "up", "k":
+		m.set.move(-1)
+	case "pgdown", "ctrl+d":
+		m.set.move(settingsPage)
+	case "pgup", "ctrl+u":
+		m.set.move(-settingsPage)
+	case "home", "g":
+		m.set.move(-len(t.rows))
+	case "end", "G":
+		m.set.move(len(t.rows))
+	case "enter", "space":
+		return m.toggleBrowser()
+	default:
+		switch act {
+		case actNextTab:
+			m.set.switchTab(1)
+		case actPrevTab:
+			m.set.switchTab(-1)
+		}
+		m.fitSettings()
+	}
+	return m, nil
+}
+
+// browsersBody lays out the tab's body for w by h cells: a line per
+// browser, and under the selected one its reason and fix. start is the
+// line each row begins at.
+func (m Model) browsersBody(w, h int) (lines []string, rowAt []int, first int) {
+	t, br := m.theme, m.set.br
+	if len(br.rows) == 0 {
+		return []string{"  " + t.muted.Render(textNoBrowsers)}, nil, 0
+	}
+	nameW := 0
+	for _, r := range br.rows {
+		nameW = max(nameW, lipgloss.Width(r.Name))
+	}
+	nameW = min(nameW, 20)
+	rowAt = make([]int, len(br.rows))
+	blockEnd := 0
+	for i, r := range br.rows {
+		rowAt[i] = len(lines)
+		name := fit(truncate(r.Name, nameW, t.G.ellipsis), nameW)
+		state := truncate(stateWords(r), max(w-nameW-6, 0), t.G.ellipsis)
+		head := "  " + name + "  "
+		if i == br.sel {
+			head = t.accent.Bold(true).Render(t.G.sel+" "+name) + "  "
+		}
+		style := lipgloss.NewStyle()
+		switch r.State {
+		case browser.Connected:
+			style = t.accent
+		case browser.Broken:
+			style = t.bad
+		}
+		lines = append(lines, head+style.Render(state))
+		if i != br.sel {
+			continue
+		}
+		for _, s := range []string{detailOf(r), r.Fix} {
+			for _, l := range strings.Split(ansi.Wordwrap(s, max(w-6, 1), ""), "\n") {
+				if l != "" {
+					lines = append(lines, "    "+t.muted.Render(l))
+				}
+			}
+		}
+		if !canToggle(r) && r.Fix == "" && detailOf(r) == "" {
+			lines = append(lines, "    "+t.muted.Render(textBrowserNotNeeded))
+		}
+		blockEnd = len(lines)
+	}
+	// Scroll so the selected browser and as much of its text as fits show.
+	first = max(min(rowAt[br.sel], blockEnd-h), 0)
+	return lines, rowAt, first
+}
+
+// browsersLayers draws the settings screen with the Browsers tab shown.
+func (m Model) browsersLayers() []*lipgloss.Layer {
+	w, h := m.size()
+	t, s := m.theme, m.set
+	bh := settingsBodyH(h)
+	lines, rowAt, first := m.browsersBody(w-2, bh)
+	end := min(first+bh, len(lines))
+	var layers []*lipgloss.Layer
+	hitBox := func(id string, x, y, w, z int) {
+		layers = append(layers, lipgloss.NewLayer(blank(w, 1)).ID(id).X(x).Y(y).Z(z))
+	}
+	tabs, rule, tabSpans := m.settingsTabs(w)
+	for i, sp := range tabSpans {
+		if sp[1] > 0 {
+			hitBox(layerTab+strconv.Itoa(i), sp[0], 0, sp[1], zRow)
+		}
+	}
+	for i, at := range rowAt {
+		if at >= first && at < end {
+			hitBox(layerBr+s.br.rows[i].ID, 1, settingsTop+1+at-first, w-2, zRow)
+		}
+	}
+	keys := textBrowsersKeys
+	if tk := strings.TrimSpace(m.tabKey(actPrevTab) + " " + m.tabKey(actNextTab)); tk != "" {
+		keys = fmt.Sprintf(fmtSettingsTabKeys, tk) + keys
+	}
+	note := ""
+	if s.br.busy {
+		note = t.muted.Render(textBrowsersBusy)
+	}
+	if m.toast.text != "" {
+		note, _, _ = m.toastView()
+	}
+	screen := strings.Join([]string{
+		tabs, rule,
+		pane(t, titleSettings, strings.Join(lines[first:end], "\n"), w, h-settingsTop-2, true),
+		fit(" "+t.muted.Render(keys), w),
+		fit(" "+note, w),
+	}, "\n")
+	return append(layers, lipgloss.NewLayer(screen).Z(zDrawn))
+}

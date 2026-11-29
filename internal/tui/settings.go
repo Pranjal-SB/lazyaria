@@ -26,6 +26,8 @@ type settingsScreen struct {
 	editW   int        // the width the field was last given
 	err     string     // the daemon's answer to the last change of errKey
 	errKey  string
+
+	br browsersTab // the last tab, when Options.Browsers is set
 }
 
 type (
@@ -165,11 +167,16 @@ func (m Model) tabKey(action string) string {
 
 // move selects the setting delta rows away, within its section.
 func (s *settingsScreen) move(delta int) {
+	if s.br.on {
+		s.br.sel = min(max(s.br.sel+delta, 0), max(len(s.br.rows)-1, 0))
+		return
+	}
 	lo, hi := s.section()
 	s.sel = min(max(s.sel+delta, lo), max(hi-1, lo))
 }
 
-// sections are the sections shown, one tab each, in the daemon's order.
+// sections are the sections shown, one tab each, in the daemon's order,
+// and the browsers last when they are offered.
 func (s settingsScreen) sections() []string {
 	var out []string
 	for _, e := range s.entries {
@@ -177,11 +184,17 @@ func (s settingsScreen) sections() []string {
 			out = append(out, sec)
 		}
 	}
+	if s.br.offered {
+		out = append(out, tabBrowsers)
+	}
 	return out
 }
 
 // tab is the tab of the selected setting's section.
 func (s settingsScreen) tab() int {
+	if s.br.on {
+		return len(s.sections()) - 1
+	}
 	return max(slices.Index(s.sections(), settingSection(s.cur().Key)), 0)
 }
 
@@ -204,6 +217,11 @@ func (s settingsScreen) section() (lo, hi int) {
 func (s *settingsScreen) showTab(i int) {
 	secs := s.sections()
 	if i < 0 || i >= len(secs) {
+		return
+	}
+	s.br.on = s.br.offered && i == len(secs)-1
+	if s.br.on {
+		s.br.sel = 0
 		return
 	}
 	s.sel = slices.IndexFunc(s.entries, func(e ipc.ConfigEntry) bool { return settingSection(e.Key) == secs[i] })
@@ -306,9 +324,9 @@ func (m Model) openSettings() (Model, tea.Cmd) {
 	if m.d == nil {
 		return m, m.showToast(toast{text: textNotConnected})
 	}
-	m.set = settingsScreen{open: true} // keys typed before the list comes go to the screen
-	cmd := m.fetchSettings(true)       // before m is returned: it counts the request
-	return m, cmd
+	m.set = settingsScreen{open: true, br: browsersTab{offered: m.o.Browsers != nil}} // keys typed before the list comes go to the screen
+	cmd := m.fetchSettings(true)                                                      // before m is returned: it counts the request
+	return m, tea.Batch(cmd, m.readBrowsers())
 }
 
 func (m *Model) fetchSettings(show bool) tea.Cmd {
@@ -345,10 +363,17 @@ func (m Model) gotSettings(msg configListMsg) (Model, tea.Cmd) {
 func (m Model) settingsInput(msg tea.Msg) (Model, tea.Cmd) {
 	var cmd tea.Cmd
 	act := ""
-	if k, ok := msg.(tea.KeyPressMsg); ok {
+	k, isKey := msg.(tea.KeyPressMsg)
+	if isKey {
 		act = m.actionFor(k.String())
+	}
+	if isKey && m.set.br.on {
+		return m.browsersInput(k, act)
 	}
 	m.set, cmd = m.set.Update(msg, m.d, act)
 	m.fitSettings()
+	if m.set.br.on { // a tab key came here from another tab
+		return m, tea.Batch(m.cmd(cmd), m.readBrowsers())
+	}
 	return m, m.cmd(cmd)
 }

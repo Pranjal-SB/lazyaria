@@ -54,11 +54,14 @@ type Options struct {
 	// StartAtLogin sets the daemon up to start with the user's session;
 	// nil leaves the choice off the first-run screen.
 	StartAtLogin func(ctx context.Context) error
-	CrashDir     string              // crash-<time>.log goes here
-	Prog         string              // the name the binary was invoked as, for hints
-	Now          func() time.Time    // nil: time.Now; tests fix it for relative times
-	Program      []tea.ProgramOption // tests: input, size, colour profile
-	Output       io.Writer           // where the screen is drawn; nil: standard output
+	// Browsers connects browsers to lazyaria; nil hides the Browsers tab
+	// of the settings and the browser step of the first-run screen.
+	Browsers BrowserSetup
+	CrashDir string              // crash-<time>.log goes here
+	Prog     string              // the name the binary was invoked as, for hints
+	Now      func() time.Time    // nil: time.Now; tests fix it for relative times
+	Program  []tea.ProgramOption // tests: input, size, colour profile
+	Output   io.Writer           // where the screen is drawn; nil: standard output
 	// Exec runs the commands that open files and copy text; nil starts
 	// them detached from the terminal. Tests capture the command.
 	Exec func(*exec.Cmd) error

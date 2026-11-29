@@ -78,6 +78,7 @@ type goldenCase struct {
 	set     func(o *Options)
 	keys    []tea.Msg
 	wait    string // text to wait for after the keys, when they fetch something
+	settle  string // text to wait for after the first key, before the others
 }
 
 func key(s string) tea.Msg {
@@ -108,8 +109,11 @@ func runGolden(t *testing.T, tc goldenCase) {
 	}
 	u := startTUI(t, o, tc.w, tc.h, tea.WithEnvironment([]string{"TERM=xterm-256color"}))
 	u.waitFor(t, textEngine)
-	for _, k := range tc.keys {
+	for i, k := range tc.keys {
 		u.Send(k)
+		if i == 0 && tc.settle != "" {
+			u.waitFor(t, tc.settle)
+		}
 	}
 	if tc.wait != "" {
 		u.waitFor(t, tc.wait)

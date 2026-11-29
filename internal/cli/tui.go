@@ -14,6 +14,7 @@ import (
 
 	"github.com/charmbracelet/x/term"
 
+	"github.com/Pranjal-SB/lazyaria/internal/browser"
 	"github.com/Pranjal-SB/lazyaria/internal/buildinfo"
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
@@ -81,6 +82,7 @@ func runTUI(ctx context.Context, out, errOut io.Writer, setup bool) int {
 		Reload:       reloader(os.Environ()),
 		Setup:        setup,
 		StartAtLogin: startAtLogin(&installing, serviceInstaller()),
+		Browsers:     tuiBrowsers{browser.EnvFromOS()},
 		CrashDir:     p.StateDir,
 		Prog:         Prog,
 		NerdFont:     tui.NerdFontInstalled,
