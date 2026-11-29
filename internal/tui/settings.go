@@ -144,6 +144,25 @@ func (s settingsScreen) Update(msg tea.Msg, d Daemon, act string) (settingsScree
 	return s, nil
 }
 
+// settingsOwnKeys are the keys Update handles before it asks the key table.
+var settingsOwnKeys = []string{"esc", "down", "j", "up", "k", "pgdown", "ctrl+d", "pgup", "ctrl+u",
+	"home", "g", "end", "G", "enter", "space", "right", "left", "backspace", "delete"}
+
+// tabKey is the first key bound to action that the screen passes on, as
+// its key line shows it; "" when there is none.
+func (m Model) tabKey(action string) string {
+	for _, d := range m.keyTable() {
+		if d.action == action {
+			for _, k := range d.keys {
+				if !slices.Contains(settingsOwnKeys, k) {
+					return k
+				}
+			}
+		}
+	}
+	return ""
+}
+
 // move selects the setting delta rows away, within its section.
 func (s *settingsScreen) move(delta int) {
 	lo, hi := s.section()

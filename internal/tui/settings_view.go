@@ -224,7 +224,7 @@ func (m Model) settingsLayers() []*lipgloss.Layer {
 		}
 	}
 	keys := textSettingsKeys
-	if tk := strings.TrimSpace(m.keyFor(actPrevTab) + " " + m.keyFor(actNextTab)); tk != "" {
+	if tk := strings.TrimSpace(m.tabKey(actPrevTab) + " " + m.tabKey(actNextTab)); tk != "" {
 		keys = fmt.Sprintf(fmtSettingsTabKeys, tk) + keys
 	}
 	if s.editing {

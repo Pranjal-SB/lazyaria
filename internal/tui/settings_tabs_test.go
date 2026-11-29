@@ -92,7 +92,7 @@ func TestSettingsTabsRebound(t *testing.T) {
 		t.Fatalf("space, the screen's own key, went to %s", section(m))
 	}
 	keys := ansi.Strip(strings.Split(m.View().Content, "\n")[30])
-	if !strings.Contains(keys, "space N section") {
+	if !strings.HasPrefix(strings.TrimSpace(keys), "N section") { // not space, which the screen keeps for itself
 		t.Fatalf("keys line %q does not name the bound keys", keys)
 	}
 }
@@ -138,5 +138,19 @@ func TestSettingsTabsClick(t *testing.T) {
 		if m.set.sel != slices.IndexFunc(m.set.entries, func(e ipc.ConfigEntry) bool { return settingSection(e.Key) == secs[j] }) {
 			t.Fatalf("%d wide: a click on the first row selected %s", w, m.set.cur().Key)
 		}
+	}
+}
+
+// The key line only names tab keys the screen passes on: a key it uses
+// itself would be shown but never switch the tab.
+func TestSettingsTabHintSkipsKeysTheScreenUses(t *testing.T) {
+	m := settingsModel(t, 120, 32)
+	m.keys, _ = keymap(bound(m.o.Settings, "next_tab", "right", "prev_tab", "["))
+	if v := ansi.Strip(m.View().Content); !strings.Contains(v, "[ section") || strings.Contains(v, "right") {
+		t.Fatalf("the key line names a dead key:\n%s", v)
+	}
+	m.keys, _ = keymap(bound(m.o.Settings, "next_tab", "right", "prev_tab", "g"))
+	if v := ansi.Strip(m.View().Content); strings.Contains(v, " section") {
+		t.Fatalf("the key line has a tab hint with no live key:\n%s", v)
 	}
 }
