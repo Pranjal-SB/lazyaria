@@ -25,3 +25,13 @@ pick `extension/dist/firefox/manifest.json`.
 ## Tests
 
     node --test extension/test/
+
+## Known limits
+
+- POST downloads (a form that answers with a file) are not captured. The extension sees a
+  download only after the browser started it, and without `webRequest` it cannot tell a POST
+  from a GET. lazyaria would fetch it with GET and get an error page or nothing, so a
+  captured POST would be lost. Such downloads need the browser's own downloader.
+  TODO(T5 docs): say this on the user-facing extension page.
+- A Firefox event page killed mid-capture leaves the download paused; it is resumed the next
+  time the extension starts, so it may download in the browser if lazyaria had also taken it.
