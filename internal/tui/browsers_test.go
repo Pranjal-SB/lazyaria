@@ -207,11 +207,16 @@ func TestBrowsersTabFixShown(t *testing.T) {
 	}
 }
 
-// A click on a row does what enter does.
+// A click selects a row; a click on the selected row does what enter does.
 func TestBrowsersTabClick(t *testing.T) {
 	b := sampleBrowsers()
 	m := browsersModel(t, b, 120, 32)
-	m, cmd := m.settingsClick("br", "chromium")
+	m, cmd := m.settingsClick("br", "helium")
+	if cmd != nil || m.set.br.sel != 1 || len(b.called()) != 0 {
+		t.Fatalf("a first click changed something: sel %d, calls %q", m.set.br.sel, b.called())
+	}
+	m, _ = m.settingsClick("br", "chromium")
+	m, cmd = m.settingsClick("br", "chromium")
 	if cmd == nil {
 		t.Fatal("a click on a not connected row did nothing")
 	}

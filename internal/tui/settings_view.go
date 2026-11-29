@@ -262,7 +262,10 @@ func (m Model) settingsClick(kind, id string) (Model, tea.Cmd) {
 	}
 	if kind == "br" {
 		if i := slices.IndexFunc(m.set.br.rows, func(r browser.Status) bool { return r.ID == id }); i >= 0 {
-			m.set.br.sel = i
+			if i != m.set.br.sel { // it writes into a browser's folders, so a second click does that
+				m.set.br.sel = i
+				return m, nil
+			}
 			return m.toggleBrowser()
 		}
 		return m, nil
