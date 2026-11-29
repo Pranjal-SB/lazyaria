@@ -98,9 +98,11 @@ func (h *host) handle(ctx context.Context, raw []byte) Reply {
 	h.cookie = ""
 	var req Request
 	dec := json.NewDecoder(bytes.NewReader(raw))
+	// encoding/json matches keys case-insensitively and keeps the last of a
+	// duplicate; that is accepted here, the fields are checked after decoding.
 	dec.DisallowUnknownFields()
 	err := dec.Decode(&req)
-	if err == nil && dec.More() {
+	if _, terr := dec.Token(); err == nil && terr != io.EOF {
 		err = errors.New("trailing data")
 	}
 	if req.Capture != nil {
