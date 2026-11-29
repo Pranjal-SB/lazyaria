@@ -37,11 +37,12 @@ type Client struct {
 	// any other fails with ErrCutOff. It is used once, and never after
 	// Subscribe: those events died with the old connection. Set it before
 	// the client is shared.
-	Redial     func(context.Context) (*Client, error)
-	subscribed bool
+	Redial func(context.Context) (*Client, error)
 
 	// Role is sent in hello. Set it before the client is shared.
-	Role       string
+	Role string
+
+	subscribed bool
 	dead       bool          // closed, or the connection dropped and none replaced it
 	redialing  chan struct{} // closed when the redial under way ends
 	stopRedial func()        // cancels the redial under way
