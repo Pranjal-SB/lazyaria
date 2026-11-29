@@ -29,3 +29,13 @@ test("a capture with no token is described by its outcome", () => {
   assert.equal(recentRow(entry({ token: "", outcome: "refreshed" }), undefined), "f.iso · link refreshed");
   assert.equal(recentRow(entry({ token: "", outcome: "duplicate" }), undefined), "f.iso · already in lazyaria");
 });
+
+test("an undone capture says it was downloaded in the browser, whatever the host answers", () => {
+  const e = entry({ outcome: "undone" });
+  assert.equal(recentRow(e, undefined), "f.iso · downloaded in the browser");
+  assert.equal(recentRow(e, { state: "removed" }), "f.iso · downloaded in the browser");
+  assert.equal(recentRow(e, { state: "active", done: 1, total: 2 }), "f.iso · downloaded in the browser");
+});
+test("a token gone for another reason still says gone", () => {
+  assert.equal(recentRow(entry({ outcome: "started" }), undefined), "f.iso · gone");
+});

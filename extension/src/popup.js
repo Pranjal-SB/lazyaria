@@ -25,7 +25,7 @@ let lis = []; // their <li>, same order
 const poller = createPoller({
   request: async () => {
     const { recent = [] } = await api.storage.local.get("recent");
-    const tokens = recent.map((r) => r.token).filter(Boolean);
+    const tokens = recent.filter((r) => r.outcome !== "undone").map((r) => r.token).filter(Boolean);
     if (!tokens.length) return { ok: true, items: [] };
     return hostPort.send({ type: "status", protocol: PROTOCOL, version: VERSION, tokens });
   },

@@ -5,6 +5,7 @@ export function recentRow(entry, item) {
 }
 
 function word(entry, item) {
+  if (entry.outcome === "undone") return "downloaded in the browser";
   if (!entry.token) return entry.outcome === "refreshed" ? "link refreshed" : "already in lazyaria";
   if (!item) return "gone";
   switch (item.state) {

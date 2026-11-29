@@ -7,6 +7,7 @@ import { getCookies, slim, downloadOptions } from "./cookies.js";
 import { captureMessage, nameHint } from "./request.js";
 import { feedback } from "./messages.js";
 import { sendHost } from "./host.js";
+import { markUndone } from "./recent.js";
 import * as notify from "./notify.js";
 
 const api = globalThis.browser ?? globalThis.chrome;
@@ -170,8 +171,10 @@ notify.listen(async (action, x) => {
     await startPending(api.storage.session, x.token, (token) => sendHost({ type: "start", ...base, token }));
   } else if (action === "undo") {
     const r = await sendHost({ type: "undo", ...base, token: x.token });
-    if (r.ok || (r.error && r.error.code === "gone")) await downloadInBrowser(x.url, x.name, x.item && x.item.cookieStoreId);
-    else await notify.show({ title: "Could not undo", text: r.error?.text || "", buttons: [] }, {});
+    if (r.ok || (r.error && r.error.code === "gone")) {
+      await markUndone(api.storage.local, x.token);
+      await downloadInBrowser(x.url, x.name, x.item && x.item.cookieStoreId);
+    } else await notify.show({ title: "Could not undo", text: r.error?.text || "", buttons: [] }, {});
   } else if (action === "again") {
     const fb = await capture(x.item, true);
     if (fb.fallback) await downloadInBrowser(x.url, x.name, x.item && x.item.cookieStoreId);
