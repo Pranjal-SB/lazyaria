@@ -19,9 +19,6 @@ type CaptureParams struct {
 	Again     bool   `json:"again,omitempty"`
 }
 
-// DisallowUnknownFields makes jrpc2 refuse a field CaptureParams lacks.
-func (*CaptureParams) DisallowUnknownFields() {}
-
 // CaptureItem is what a capture shows the browser about one job. Token is
 // set only for a job the capture itself created.
 type CaptureItem struct {

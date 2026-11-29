@@ -65,23 +65,23 @@ func TestHelloSendsRole(t *testing.T) {
 
 func TestCaptureParamsStrict(t *testing.T) {
 	raw := []byte(`{"url":"x","browser":"c","dir":"/"}`)
-	var p daemon.CaptureParams
-	if err := json.Unmarshal(raw, jrpc2.StrictFields(&p)); err == nil {
-		t.Error("StrictFields accepted an unknown field")
-	}
-	// handler.New alone ignores the hook for a struct argument (its
-	// positional-array decoder hides it), so the capture handlers must be
-	// built with SetStrict(true).
-	fi, err := handler.Check(func(context.Context, daemon.CaptureParams) (int, error) { return 0, nil })
-	if err != nil {
-		t.Fatal(err)
-	}
-	h := fi.SetStrict(true).Wrap()
 	reqs, err := jrpc2.ParseRequests([]byte(`{"jsonrpc":"2.0","id":1,"method":"m","params":` + string(raw) + `}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h(context.Background(), reqs[0].ToRequest()); err == nil {
-		t.Error("handler accepted an unknown field")
+	// handler.New alone ignores unknown fields, so the capture handlers
+	// must be built with SetStrict(true), for value and pointer alike.
+	for name, fn := range map[string]any{
+		"value":   func(context.Context, daemon.CaptureParams) (int, error) { return 0, nil },
+		"pointer": func(context.Context, *daemon.CaptureParams) (int, error) { return 0, nil },
+	} {
+		fi, err := handler.Check(fn)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = fi.SetStrict(true).Wrap()(context.Background(), reqs[0].ToRequest())
+		if code := jrpc2.ErrorCode(err); code != jrpc2.InvalidParams {
+			t.Errorf("%s: err = %v, code %v, want -32602", name, err, code)
+		}
 	}
 }
