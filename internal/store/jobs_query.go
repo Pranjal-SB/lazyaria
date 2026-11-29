@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"time"
 )
@@ -66,6 +67,14 @@ func (s *Store) ListJobs(ctx context.Context, f Filter) ([]*Job, error) {
 		}
 		conds = append(conds, `num IN (SELECT value FROM json_each(?))`)
 		a = append(a, string(ns))
+	}
+	if len(f.CaptureTokens) > 0 {
+		ts, err := json.Marshal(f.CaptureTokens)
+		if err != nil {
+			return nil, err
+		}
+		conds = append(conds, `capture_token IN (SELECT value FROM json_each(?))`)
+		a = append(a, string(ts))
 	}
 	return s.list(ctx, `WHERE `+strings.Join(conds, " AND "), a, f.Limit, f.Offset)
 }
@@ -198,4 +207,25 @@ func (s *Store) ScrubSecrets(ctx context.Context, keys []string, removedBefore t
 func (s *Store) Checkpoint(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`)
 	return err
+}
+
+// FindByNameSize returns the newest job with this name and a known total of
+// size bytes in one of states. A size of 0 or less never matches.
+func (s *Store) FindByNameSize(ctx context.Context, name string, size int64, states ...State) (*Job, error) {
+	if size <= 0 || len(states) == 0 {
+		return nil, ErrNotFound
+	}
+	a := []any{name, size}
+	for _, st := range states {
+		a = append(a, string(st))
+	}
+	js, err := s.list(ctx, `WHERE name = ? AND total_bytes = ? AND state IN (`+
+		strings.TrimSuffix(strings.Repeat("?,", len(states)), ",")+`)`, a, 0, 0)
+	if err != nil {
+		return nil, err
+	}
+	if len(js) == 0 {
+		return nil, ErrNotFound
+	}
+	return slices.MaxFunc(js, func(x, y *Job) int { return x.CreatedAt.Compare(y.CreatedAt) }), nil
 }

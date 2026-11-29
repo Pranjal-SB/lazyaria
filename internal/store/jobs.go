@@ -61,6 +61,9 @@ type Job struct {
 	Staged     bool              `json:"staged"` // files live in the job's staging folder
 	Publish    *Publish          `json:"-"`      // the move into Dir in progress, if any
 
+	CaptureToken *string `json:"-"`                      // the browser capture that made this job; never on the wire
+	CaptureFrom  *string `json:"capture_from,omitempty"` // the browser's label, e.g. "chromium"
+
 	// Filled by the daemon for clients from live state; never stored.
 	SpeedDown  int64    `json:"speed_down,omitempty"`
 	SpeedUp    int64    `json:"speed_up,omitempty"`
@@ -102,6 +105,7 @@ type Filter struct {
 	IDs            []string // when set, only these jobs
 	IDPrefixes     []string // when set, only jobs whose id starts with one of these
 	Nums           []int64  // when set, only jobs with these numbers
+	CaptureTokens  []string // when set, only jobs with one of these capture tokens
 	Limit, Offset  int
 }
 
@@ -110,7 +114,7 @@ type Filter struct {
 const cols = `id, kind, engine, engine_ref, state, error_kind, error_code, error_msg, name, uris,
 	dir, out, dir_dev, total_bytes, done_bytes, options, limit_down, limit_up, category,
 	queue, priority, retry_count, retry_at, referrer, created_at, started_at, finished_at, removed_at,
-	staged, publish, num`
+	staged, publish, num, capture_token, capture_from`
 
 // smartOrder: needs-attention, active, waiting, then finished newest first.
 const smartOrder = `ORDER BY CASE state WHEN 'error' THEN 0 WHEN 'active' THEN 1
@@ -143,7 +147,7 @@ func scanJob(r scanner) (*Job, error) {
 	err := r.Scan(&j.ID, &j.Kind, &j.Engine, &j.EngineRef, &state, &j.ErrorKind, &errCode, &j.ErrorMsg,
 		&j.Name, &uris, &j.Dir, &j.Out, &dev, &total, &done, &opts, &j.LimitDown, &j.LimitUp,
 		&j.Category, &j.Queue, &j.Priority, &j.RetryCount, &retryAt, &j.Referrer, &created, &started,
-		&finished, &removed, &j.Staged, &publish, &j.Num, &j.Torrent)
+		&finished, &removed, &j.Staged, &publish, &j.Num, &j.CaptureToken, &j.CaptureFrom, &j.Torrent)
 	if err != nil {
 		return nil, err
 	}
@@ -220,7 +224,7 @@ func args(j *Job, keys ...string) ([]any, error) {
 	return []any{j.ID, j.Kind, j.Engine, j.EngineRef, string(j.State), j.ErrorKind, code, j.ErrorMsg,
 		j.Name, uris, j.Dir, j.Out, dev, j.TotalBytes, j.DoneBytes, opts,
 		j.LimitDown, j.LimitUp, j.Category, j.Queue, j.Priority, j.RetryCount, ms(j.RetryAt), j.Referrer,
-		j.CreatedAt.UnixMilli(), ms(j.StartedAt), ms(j.FinishedAt), ms(j.RemovedAt), j.Staged, publish, j.Num, normJSON}, nil
+		j.CreatedAt.UnixMilli(), ms(j.StartedAt), ms(j.FinishedAt), ms(j.RemovedAt), j.Staged, publish, j.Num, j.CaptureToken, j.CaptureFrom, normJSON}, nil
 }
 
 // marshal skips HTML escaping so & < > stay literal in stored JSON.
@@ -241,7 +245,7 @@ func nonNil(s []string) []string {
 	return s
 }
 
-const placeholders = `?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?`
+const placeholders = `?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?`
 
 // InsertJob stores a new job and sets j.Num to its new number. keys are
 // extra strings FindByNormalizedURL matches it by, such as a .torrent's
