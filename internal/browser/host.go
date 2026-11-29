@@ -22,6 +22,13 @@ import (
 // so the host can say how to start the daemon.
 var ErrAutoStartOff = errors.New("lazyaria is not running and daemon.auto_start is off; start it with `lazyaria daemon`")
 
+// ConfigError is what a dial returns when lazyaria's own config cannot be
+// read, so the host can still answer and name the problem.
+type ConfigError struct{ Err error }
+
+func (e *ConfigError) Error() string { return e.Err.Error() }
+func (e *ConfigError) Unwrap() error { return e.Err }
+
 // callTimeout bounds one request's dial and daemon call, so a stuck daemon
 // cannot hang the host and the extension; tests shorten it.
 var callTimeout = 30 * time.Second
@@ -179,6 +186,7 @@ func (h *host) fromErr(typ string, err error) Reply {
 		ns  *daemon.NoSpaceError
 		je  *jrpc2.Error
 		pm  *ipc.ErrProtocolMismatch
+		ce  *ConfigError
 	)
 	switch {
 	case errors.Is(err, context.DeadlineExceeded):
@@ -190,6 +198,8 @@ func (h *host) fromErr(typ string, err error) Reply {
 			return h.fail(ErrInternal, "lazyaria did not answer in time, so the download may have been added. Check `laria list` before clicking again.")
 		}
 		return h.fail(ErrUnreachable, "lazyaria did not answer in time. Run `laria doctor`, then try again.")
+	case errors.As(err, &ce):
+		return h.fail(ErrInternal, "lazyaria cannot read its config: "+ce.Error()+". Fix the config file (`laria config path` shows where), then try again.")
 	case errors.Is(err, daemon.ErrCaptureGone):
 		return h.fail(ErrGone, "lazyaria no longer has this download. Start it again from the page.")
 	case errors.Is(err, daemon.ErrCaptureFinished):

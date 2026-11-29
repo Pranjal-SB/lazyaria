@@ -26,8 +26,13 @@ func NMHost(ctx context.Context, args []string, out, errOut io.Writer) int {
 	}
 	s, p, err := resolveLocal(os.Environ(), nil)
 	if err != nil {
-		fmt.Fprintf(errOut, "lazyaria nm-host: %v\n", err)
-		return exitRuntime
+		// Still answer: hello works and a request gets the config error.
+		bad := func(context.Context) (browser.Capturer, error) { return nil, &browser.ConfigError{Err: err} }
+		if serr := browser.Serve(ctx, stdin, out, bad, buildinfo.Version, nil); serr != nil {
+			fmt.Fprintf(errOut, "lazyaria nm-host: %v\n", serr)
+			return exitRuntime
+		}
+		return exitOK
 	}
 	exe, err := executable()
 	if err != nil {
