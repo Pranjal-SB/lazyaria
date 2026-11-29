@@ -13,6 +13,9 @@ All notable changes to this project are listed here. The format follows
   `browser uninstall` do.
 - The first-run screen offers to connect your browsers when it finds one
   that is not connected. It is on by default; untick it to skip.
+- The install script offers to connect your browsers when it finishes and
+  there is a terminal to ask on, and otherwise prints the command to run.
+  `--uninstall` disconnects them again.
 
 ## [0.1.1] - 2026-11-29
 

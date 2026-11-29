@@ -65,12 +65,17 @@ check() {
 	grep -q '"source": "script"' "$HOME/.local/share/lazyaria/install.json" || fail "no receipt"
 	echo "$out" | grep -q "Install aria2 with: " || fail "no aria2 hint"
 	echo "$out" | grep -q "is not on your PATH" || fail "no PATH hint"
+	echo "$out" | grep -q 'Run "lazyaria browser install" to connect your browsers.' || fail "no browser hint"
+	[ -f "$HOME/.local/share/lazyaria/lazyaria-$version.crx" ] || fail "extension file not kept"
+	# Piped into sh there is no terminal, so nothing may have been asked.
+	echo "$out" | grep -q "Connect your browsers?" && fail "asked about browsers with no terminal"
 
 	echo "== --uninstall"
 	out=$(sh /install.sh --uninstall 2>&1) || fail "uninstall: $out"
 	echo "$out"
 	[ ! -e "$bin/lazyaria" ] && [ ! -L "$bin/laria" ] || fail "binary or laria left behind"
 	[ ! -e "$HOME/.local/share/lazyaria/install.json" ] || fail "receipt left behind"
+	[ ! -e "$HOME/.local/share/lazyaria/lazyaria-$version.crx" ] || fail "extension file left behind"
 	echo "$out" | grep -q ".config/lazyaria" || fail "config path not printed"
 	echo "PASS"
 }
@@ -93,7 +98,8 @@ mkdir -p "$rel" "$srv/download" "$srv/tampered/latest/download" "$work/pkg"
 (cd "$root" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath \
 	-ldflags "-X github.com/Pranjal-SB/lazyaria/internal/buildinfo.Version=$version" \
 	-o "$work/pkg/lazyaria" .)
-tar -czf "$rel/lazyaria_linux_amd64.tar.gz" -C "$work/pkg" lazyaria
+printf 'dummy extension file\n' >"$work/pkg/lazyaria.crx"
+tar -czf "$rel/lazyaria_linux_amd64.tar.gz" -C "$work/pkg" lazyaria lazyaria.crx
 (cd "$rel" && sha256sum lazyaria_linux_amd64.tar.gz >checksums.txt)
 cp -r "$rel" "$srv/download/v$version"
 cp "$rel/lazyaria_linux_amd64.tar.gz" "$srv/tampered/latest/download/"

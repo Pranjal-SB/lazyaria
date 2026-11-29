@@ -143,7 +143,26 @@ ensure_aria2() {
 	say "Install aria2 with: ${sudo:+$sudo }$cmd"
 }
 
-receipt_file() { echo "${XDG_DATA_HOME:-$HOME/.local/share}/lazyaria/install.json"; }
+data_dir() { echo "${XDG_DATA_HOME:-$HOME/.local/share}/lazyaria"; }
+
+receipt_file() { echo "$(data_dir)/install.json"; }
+
+# offer_browsers connects the browsers lazyaria finds. It asks on the
+# terminal; piped into sh there is none, so it only says what to run.
+offer_browsers() {
+	if ! (true </dev/tty) 2>/dev/null; then
+		say 'Run "lazyaria browser install" to connect your browsers.'
+		return 0
+	fi
+	# An older release has no browser command, and a machine may have no
+	# browser: both print nothing useful, so nothing is asked.
+	found=$("$bin_dir/lazyaria" browser status --json 2>/dev/null) || found=
+	case $found in "" | "[]") return 0 ;; esac
+	printf 'Connect your browsers? [Y/n] ' >/dev/tty
+	read -r answer </dev/tty || answer=
+	case $answer in [nN]*) return 0 ;; esac
+	"$bin_dir/lazyaria" browser install || warn "browser setup did not finish; run \"lazyaria doctor\""
+}
 
 uninstall() {
 	receipt=$(receipt_file)
@@ -154,7 +173,9 @@ uninstall() {
 	unit=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/lazyaria.service
 	[ -f "$unit" ] && warn "a systemd user service is set up; run \"lazyaria service uninstall\" first"
 	[ -e "$bin_dir/lazyaria" ] || warn "no lazyaria in $bin_dir"
-	rm -f "$bin_dir/lazyaria" "$receipt"
+	# Disconnect the browsers first, while there is a binary to do it.
+	[ -x "$bin_dir/lazyaria" ] && "$bin_dir/lazyaria" browser uninstall >/dev/null 2>&1 || true
+	rm -f "$bin_dir/lazyaria" "$receipt" "$(data_dir)"/lazyaria*.crx "$(data_dir)/nm-host"
 	if [ -L "$bin_dir/laria" ] && [ "$(readlink "$bin_dir/laria")" = lazyaria ]; then
 		rm -f "$bin_dir/laria"
 	fi
@@ -233,6 +254,9 @@ main() {
 	got=$(sha256 "$tmp/$asset")
 	[ "$got" = "$want" ] || die "checksum mismatch for $asset (got $got, want $want); nothing was installed"
 	tar -xzf "$tmp/$asset" -C "$tmp" lazyaria || die "could not unpack $asset"
+	# The browser extension file is optional: an older release has none.
+	crx=
+	if tar -xzf "$tmp/$asset" -C "$tmp" lazyaria.crx 2>/dev/null; then crx=$tmp/lazyaria.crx; fi
 
 	mkdir -p "$bin_dir"
 	old=
@@ -246,6 +270,13 @@ main() {
 		say "Upgraded lazyaria $old to $new in $bin_dir."
 	else
 		say "Installed lazyaria $new in $bin_dir."
+	fi
+
+	if [ -n "$crx" ]; then
+		# Kept under its version, where "browser install" looks first.
+		mkdir -p "$(data_dir)"
+		cp "$crx" "$(data_dir)/.lazyaria.crx.new"
+		mv -f "$(data_dir)/.lazyaria.crx.new" "$(data_dir)/lazyaria-$new.crx"
 	fi
 
 	if [ "$laria" = yes ]; then
@@ -275,6 +306,7 @@ main() {
 	esac
 
 	ensure_aria2
+	offer_browsers
 	say "Run \"lazyaria doctor\" to check the setup."
 }
 
