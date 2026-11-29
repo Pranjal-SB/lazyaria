@@ -89,6 +89,10 @@ func TestManifestFirefox(t *testing.T) {
 	if g["id"] != browser.GeckoID || g["strict_min_version"] != "128.0" {
 		t.Errorf("gecko %v", g)
 	}
+	dc, _ := g["data_collection_permissions"].(map[string]any)
+	if req, _ := dc["required"].([]any); len(req) != 1 || req[0] != "none" {
+		t.Errorf("data_collection_permissions %v", g["data_collection_permissions"])
+	}
 	bg := m["background"].(map[string]any)
 	if s, _ := bg["scripts"].([]any); len(s) != 1 || s[0] != "background.js" || bg["service_worker"] != nil || bg["type"] != "module" {
 		t.Errorf("background %v", bg)
