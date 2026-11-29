@@ -106,7 +106,7 @@ func TestDoubleClickNeverDeletes(t *testing.T) {
 					t.Fatal("the settings screen did not open with its list")
 				}
 				news, _ := m.openWhatsNew()
-				for name, s := range map[string]Model{"settings": set, "first run": m.openFirstRun(nil), "what's new": news} {
+				for name, s := range map[string]Model{"settings": set, "first run": m.openFirstRun(firstRunListMsg{}), "what's new": news} {
 					for _, l := range m.layers() {
 						if !strings.HasPrefix(l.GetID(), layerBtn) && !strings.HasPrefix(l.GetID(), layerRow) {
 							continue

@@ -23,6 +23,8 @@ type fakeBrowsers struct {
 	calls []string
 	err   error
 
+	statuses int // how many times Status was asked
+
 	onInstall func() // called when Install starts; tests note the order
 }
 
@@ -32,9 +34,16 @@ func (f *fakeBrowsers) called() []string {
 	return slices.Clone(f.calls)
 }
 
+func (f *fakeBrowsers) statusCalls() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.statuses
+}
+
 func (f *fakeBrowsers) Status() []browser.Status {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.statuses++
 	return slices.Clone(f.rows)
 }
 

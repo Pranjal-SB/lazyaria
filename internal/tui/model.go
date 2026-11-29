@@ -243,7 +243,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 	case keyProblemsMsg:
 		return m, m.showToast(toast{text: msg.text, bad: true})
 	case firstRunListMsg:
-		return m.openFirstRun(msg.es), nil
+		return m.openFirstRun(msg), nil
 	case firstRunMsg:
 		return m.firstRunDone(msg)
 	case configListMsg:

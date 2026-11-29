@@ -71,7 +71,7 @@ func TestFirstRunBrowsersInstallsBeforeLogin(t *testing.T) {
 		order = append(order, "login after "+strings.Join(b.called(), ","))
 		return nil
 	}
-	m := update(New(o), tea.WindowSizeMsg{Width: 120, Height: 32}, connectedMsg{d: d}, firstRunListMsg{})
+	m := update(New(o), tea.WindowSizeMsg{Width: 120, Height: 32}, connectedMsg{d: d}, firstRunListMsg{toConnect: browsersToConnect(b)})
 	m.first.boxes[2].Checked = true
 	_, cmd := m.startFirstRun()
 	cmd()
@@ -117,8 +117,31 @@ func TestFirstRunBrowsersLeavesOutFirefox(t *testing.T) {
 	b := sampleBrowsers()
 	b.rows = append(b.rows, browser.Status{ID: "firefox", Name: "Firefox", State: browser.NotConnected, Tested: true})
 	m := update(New(browserFirstRunOptions(t, b, newFakeDaemon())), tea.WindowSizeMsg{Width: 120, Height: 32},
-		connectedMsg{d: newFakeDaemon()}, firstRunListMsg{})
+		connectedMsg{d: newFakeDaemon()}, firstRunListMsg{toConnect: browsersToConnect(b)})
 	if got := browserNames(m.first.toConnect); got != "Chromium" {
 		t.Fatalf("offered %q, want Chromium only", got)
+	}
+}
+
+// Reading the browsers' profiles is slow, so Update leaves it to the command.
+func TestFirstRunBrowsersNotReadInUpdate(t *testing.T) {
+	b := sampleBrowsers()
+	o := browserFirstRunOptions(t, b, newFakeDaemon())
+	m := update(New(o), tea.WindowSizeMsg{Width: 120, Height: 32}, connectedMsg{d: newFakeDaemon()})
+	m.firstShown = false // connecting already asked once, with the command dropped
+	m, cmd := m.maybeFirstRun()
+	if b.statusCalls() != 0 {
+		t.Fatal("maybeFirstRun read the browsers")
+	}
+	msg := cmd().(firstRunListMsg)
+	if b.statusCalls() != 1 || len(msg.toConnect) != 1 {
+		t.Fatalf("command: %d reads, %d to connect", b.statusCalls(), len(msg.toConnect))
+	}
+	b.mu.Lock()
+	b.statuses = 0
+	b.mu.Unlock()
+	m = update(m, msg)
+	if b.statusCalls() != 0 || !m.first.open || !m.first.offered(frBrowsers) {
+		t.Fatalf("Update read the browsers %d times (open %v)", b.statusCalls(), m.first.open)
 	}
 }

@@ -145,7 +145,7 @@ func TestFirstRunHidesLoginWithoutService(t *testing.T) {
 func TestFirstRunShowsDaemonValues(t *testing.T) {
 	es := []ipc.ConfigEntry{{Key: "updates.auto", Value: false}, {Key: "updates.check", Value: true}}
 	m := update(New(firstRunOptions(t)), tea.WindowSizeMsg{Width: 120, Height: 32},
-		connectedMsg{d: newFakeDaemon()}, firstRunListMsg{es})
+		connectedMsg{d: newFakeDaemon()}, firstRunListMsg{es: es})
 	if !m.first.boxes[0].Checked || m.first.boxes[1].Checked {
 		t.Fatalf("boxes %v, want check on and auto off", m.first.boxes)
 	}

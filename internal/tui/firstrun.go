@@ -77,7 +77,10 @@ type firstRunMsg struct {
 }
 
 // firstRunListMsg carries the daemon's settings the screen starts from.
-type firstRunListMsg struct{ es []ipc.ConfigEntry }
+type firstRunListMsg struct {
+	es        []ipc.ConfigEntry
+	toConnect []browser.Status // read here, off the update loop: it reads browser profiles
+}
 
 // maybeFirstRun opens the screen after the first connect, when
 // ui.first_run asks for it or setup was run. It shows the daemon's
@@ -87,17 +90,18 @@ func (m Model) maybeFirstRun() (Model, tea.Cmd) {
 		return m, nil
 	}
 	m.firstShown = true
-	d := m.d
+	d, setup := m.d, m.o.Browsers
 	return m, m.cmd(func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
 		defer cancel()
 		es, _ := d.ConfigList(ctx) // without them, the defaults show
-		return firstRunListMsg{es}
+		return firstRunListMsg{es, browsersToConnect(setup)}
 	})
 }
 
 // openFirstRun shows the screen with the daemon's values.
-func (m Model) openFirstRun(es []ipc.ConfigEntry) Model {
+func (m Model) openFirstRun(msg firstRunListMsg) Model {
+	es := msg.es
 	on := func(key string) bool {
 		i := slices.IndexFunc(es, func(e ipc.ConfigEntry) bool { return e.Key == key })
 		v, ok := false, i >= 0
@@ -108,7 +112,7 @@ func (m Model) openFirstRun(es []ipc.ConfigEntry) Model {
 	}
 	s := m.o.Settings
 	w := firstRunValues{dir: m.status.DownloadDir, check: on("updates.check"), auto: on("updates.auto"), mouse: s.UI.Mouse, glyphs: s.UI.Glyphs}
-	f := firstRun{open: true, was: w, login: m.o.StartAtLogin != nil && m.status.Mode != "always", toConnect: m.browsersToConnect()}
+	f := firstRun{open: true, was: w, login: m.o.StartAtLogin != nil && m.status.Mode != "always", toConnect: msg.toConnect}
 	f.dir = form.NewField(labelSaveTo, w.dir, "", m.theme.muted)
 	f.dir.SetWidth(m.firstFieldWidth())
 	f.boxes = [4]form.Checkbox{{Label: labelCheckUpdates, Checked: w.check}, {Label: labelAutoUpdate, Checked: w.auto}, {Label: labelStartAtLogin},

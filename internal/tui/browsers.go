@@ -332,5 +332,3 @@ func connectBrowsers(b BrowserSetup, rows []browser.Status) (text string, bad bo
 	}
 	return strings.Join(other, "; "), bad
 }
-
-func (m Model) browsersToConnect() []browser.Status { return browsersToConnect(m.o.Browsers) }
