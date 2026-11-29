@@ -195,8 +195,8 @@ light or dark theme by itself. With `NO_COLOR` set it uses no colours.
 
 - `auto` (the default) uses `nerd` when a Nerd Font is installed on this
   machine and lazyaria is not running over SSH, and `unicode` otherwise.
-  It looks for the font with `fc-list` when the interface starts and when
-  the settings change. It cannot see which font your terminal actually
+  It looks for the font with `fc-list` once, the first time it is needed;
+  restart to pick up a newly installed font. It cannot see which font your terminal actually
   uses, so if a Nerd Font is installed but your terminal uses another
   font, the icons show as empty boxes; pick `unicode` then.
 - `unicode` works with every common monospace font.
