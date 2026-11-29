@@ -231,11 +231,19 @@ setting that only applies after the daemon restarts is marked. Key
 bindings and colours are not on the screen; change them in the config
 file with `lazyaria config edit`.
 
+The last tab, `browsers`, lists the browsers lazyaria found and whether
+each one is connected to it. `enter` connects the chosen
+browser or disconnects it, and a click on a row selects it; click the
+selected row to do the same. A browser installed as a Flatpak or Snap
+cannot be connected, so `enter` does nothing on it.
+
 ## The first-run screen
 
 The first time you open the interface, it shows a few choices: the
 download folder, whether to check for updates and install them by
-itself, starting with your login, the mouse and the glyphs. Each is set
+itself, starting with your login, connecting your browsers, the mouse
+and the glyphs. The browser choice only shows when a browser is found
+that is not connected yet. Each is set
 to what works for most people, so `enter` alone starts. `tab` moves
 between the choices, `space` changes one, and `esc` skips the screen
 and keeps the defaults. It does not come back on its own; change the
