@@ -51,3 +51,26 @@ func (m *Manager) scrubSecrets(ctx context.Context) {
 		m.log.Info("scrubbed stored credentials", "count", n)
 	}
 }
+
+// scrubRemoved drops the secret options of these jobs if they are still
+// removed (an undone job needs them). Under m.mu.
+func (m *Manager) scrubRemoved(ctx context.Context, ids []string) {
+	for _, id := range ids {
+		_, err := m.st.UpdateJob(ctx, id, func(x *store.Job) error {
+			if x.State != store.Removed {
+				return nil
+			}
+			x.Options = maps.Clone(x.Options)
+			for _, k := range SecretOptions {
+				delete(x.Options, k)
+			}
+			return nil
+		})
+		if err != nil {
+			m.log.Warn("drop stored credentials of a removed job", "job", id, "err", err)
+		}
+	}
+	if err := m.st.Checkpoint(ctx); err != nil {
+		m.log.Warn("checkpoint after dropping credentials", "err", err)
+	}
+}

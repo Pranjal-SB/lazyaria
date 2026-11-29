@@ -5,8 +5,10 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/Pranjal-SB/lazyaria/internal/engine"
@@ -167,9 +169,25 @@ func (m *Manager) remove(ctx context.Context, ids []string, deleteFiles bool, re
 	}
 	err = errors.Join(errs...)
 	secs := m.s.Load().Remove.UndoSeconds
-	if secs <= 0 || len(prev) == 0 {
+	if len(prev) == 0 {
 		return "", kept, err
 	}
+	removedIDs := slices.Collect(maps.Keys(prev))
+	if secs <= 0 {
+		m.scrubRemoved(ctx, removedIDs) // no undo will ever need the cookies
+		return "", kept, err
+	}
+	// Once the window is over the cookies are of no use to anyone; do not
+	// wait for the daily purge. Not after shutdown.
+	rctx := m.ctx
+	time.AfterFunc(time.Duration(secs)*time.Second+time.Second, func() {
+		if rctx.Err() != nil {
+			return
+		}
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		m.scrubRemoved(rctx, removedIDs)
+	})
 	now := m.now()
 	for tok, r := range m.undo {
 		if now.After(r.until.Add(undoKeep)) {

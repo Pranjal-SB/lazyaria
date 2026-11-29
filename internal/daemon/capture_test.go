@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Pranjal-SB/lazyaria/internal/engine"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
@@ -310,9 +311,55 @@ func TestCaptureStatusCap(t *testing.T) {
 	}
 }
 
-func jobState(t *testing.T, r *rig, id string) store.State {
+func removedHeader(t *testing.T, r *rig, id string) (string, store.State) {
 	t.Helper()
-	return r.get(t, id).State
+	j := r.get(t, id)
+	return j.Options["header"], j.State
+}
+
+func TestCaptureUndoDropsCookie(t *testing.T) {
+	r := captureRig(t)
+	res, err := r.m.Capture(bg, cap1())
+	if err != nil {
+		t.Fatal(err)
+	}
+	js, _ := r.st.ListJobs(bg, store.Filter{CaptureTokens: []string{res.Item.Token}})
+	if err := r.m.CaptureUndo(bg, res.Item.Token); err != nil {
+		t.Fatal(err)
+	}
+	if h, st := removedHeader(t, r, js[0].ID); st != store.Removed || h != "" {
+		t.Fatalf("state %s, header %q", st, h)
+	}
+}
+
+func TestRemoveWithoutUndoDropsSecrets(t *testing.T) {
+	r := captureRig(t)
+	r.m.s.Load().Remove.UndoSeconds = 0
+	j := r.add(t, AddParams{URIs: []string{"https://dl.example.com/a.iso"}, Options: map[string]string{"header": "Cookie: a=SECRET"}})
+	if _, _, err := r.m.Remove(bg, []string{j.ID}, false); err != nil {
+		t.Fatal(err)
+	}
+	if h, st := removedHeader(t, r, j.ID); st != store.Removed || h != "" {
+		t.Fatalf("state %s, header %q", st, h)
+	}
+}
+
+func TestRemoveScrubsWhenWindowEnds(t *testing.T) {
+	r := captureRig(t)
+	r.m.s.Load().Remove.UndoSeconds = 1
+	j := r.add(t, AddParams{URIs: []string{"https://dl.example.com/a.iso"}, Options: map[string]string{"header": "Cookie: a=SECRET"}})
+	if _, _, err := r.m.Remove(bg, []string{j.ID}, false); err != nil {
+		t.Fatal(err)
+	}
+	if h, _ := removedHeader(t, r, j.ID); h == "" {
+		t.Fatal("dropped inside the undo window")
+	}
+	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+		if h, _ := removedHeader(t, r, j.ID); h == "" {
+			return
+		}
+	}
+	t.Fatal("the cookie outlived the undo window")
 }
 
 func TestCaptureUndoJobFinishesMeanwhile(t *testing.T) {
@@ -328,7 +375,7 @@ func TestCaptureUndoJobFinishesMeanwhile(t *testing.T) {
 	if err := r.m.CaptureUndo(bg, res.Item.Token); !errors.Is(err, ErrCaptureFinished) {
 		t.Fatalf("err %v", err)
 	}
-	if st := jobState(t, r, js[0].ID); st != store.Done {
+	if _, st := removedHeader(t, r, js[0].ID); st != store.Done {
 		t.Fatalf("state %s", st)
 	}
 }

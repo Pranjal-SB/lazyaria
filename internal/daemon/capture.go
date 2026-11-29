@@ -155,6 +155,9 @@ func (m *Manager) CaptureUndo(ctx context.Context, token string) error {
 	if errors.Is(err, ErrCaptureFinished) {
 		return ErrCaptureFinished
 	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.scrubRemoved(context.WithoutCancel(ctx), []string{j.ID}) // nothing can undo it now
 	return err
 }
 
