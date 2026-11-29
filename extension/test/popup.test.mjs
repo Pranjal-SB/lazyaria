@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { recentRow } from "../src/rows.js";
+
+const entry = (over = {}) => ({ token: "t".repeat(32), name: "f.iso", outcome: "started", ...over });
+
+test("a running download shows its percent", () => {
+  assert.equal(recentRow(entry(), { state: "active", done: 42, total: 100 }), "f.iso · downloading 42%");
+});
+test("a running download of unknown size has no percent", () => {
+  assert.equal(recentRow(entry(), { state: "active", done: 42, total: 0 }), "f.iso · downloading");
+});
+test("a finished download says done", () => {
+  assert.equal(recentRow(entry(), { state: "done", done: 100, total: 100 }), "f.iso · done");
+});
+test("a token the host does not know says gone", () => {
+  assert.equal(recentRow(entry(), undefined), "f.iso · gone");
+});
+test("a paused capture that waits for the user says so", () => {
+  assert.equal(recentRow(entry({ outcome: "asked" }), { state: "paused", label: "waiting for you (from browser)" }), "f.iso · waiting for you");
+  assert.equal(recentRow(entry(), { state: "paused", label: "paused" }), "f.iso · paused");
+});
+test("other states have words too", () => {
+  assert.equal(recentRow(entry(), { state: "queued" }), "f.iso · queued");
+  assert.equal(recentRow(entry(), { state: "error" }), "f.iso · failed");
+  assert.equal(recentRow(entry(), { state: "retry-wait" }), "f.iso · retrying");
+});
+test("a capture with no token is described by its outcome", () => {
+  assert.equal(recentRow(entry({ token: "", outcome: "refreshed" }), undefined), "f.iso · link refreshed");
+  assert.equal(recentRow(entry({ token: "", outcome: "duplicate" }), undefined), "f.iso · already in lazyaria");
+});

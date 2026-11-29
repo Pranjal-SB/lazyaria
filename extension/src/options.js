@@ -1,0 +1,30 @@
+const api = globalThis.browser ?? globalThis.chrome;
+const $ = (id) => document.getElementById(id);
+
+async function render() {
+  const { enabled = true, neverSites = [] } = await api.storage.local.get({ enabled: true, neverSites: [] });
+  $("enabled").checked = enabled !== false;
+  $("enabled-word").textContent = enabled !== false ? "Capture on" : "Capture off";
+  $("none").hidden = neverSites.length > 0;
+  const list = $("sites");
+  list.replaceChildren();
+  for (const host of neverSites) {
+    const li = document.createElement("li");
+    const t = document.createElement("span");
+    t.textContent = host;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "Remove " + host;
+    b.addEventListener("click", async () => {
+      await api.storage.local.set({ neverSites: neverSites.filter((h) => h !== host) });
+      await render();
+    });
+    li.append(t, b);
+    list.append(li);
+  }
+}
+$("enabled").addEventListener("change", async (e) => {
+  await api.storage.local.set({ enabled: e.target.checked });
+  await render();
+});
+render();

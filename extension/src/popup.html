@@ -1,5 +1,34 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>lazyaria</title></head>
-<body><p>lazyaria</p></body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>lazyaria</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>lazyaria</h1>
+    <label class="switch"><input type="checkbox" id="enabled"> <span id="enabled-word">Capture on</span></label>
+  </header>
+  <p id="note" class="note" hidden></p>
+  <section id="perm" hidden>
+    <p>Firefox needs your permission to read cookies, so lazyaria can fetch what your browser may download.</p>
+    <button id="grant" type="button">Allow lazyaria on all sites</button>
+  </section>
+  <section id="pending" class="card" hidden>
+    <p><strong>Waiting for you:</strong> <span id="pending-name"></span></p>
+    <div class="row">
+      <button id="start" type="button">Start</button>
+      <button id="notnow" type="button">Not now</button>
+    </div>
+  </section>
+  <section>
+    <h2>Recent</h2>
+    <ul id="recent"></ul>
+    <p id="empty" class="note">Nothing yet. Downloads you click in this browser show up here.</p>
+  </section>
+  <footer><a id="docs" target="_blank" rel="noopener">How it works</a> · <a id="options" href="options.html" target="_blank">Options</a></footer>
+  <script type="module" src="popup.js"></script>
+</body>
 </html>
