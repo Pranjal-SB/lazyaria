@@ -6,7 +6,7 @@ A download manager for the terminal, built on aria2.
 > interface and the command line described here work, but commands, keys
 > and settings may still change.
 
-<!-- demo: a recording of the terminal interface goes here -->
+![The terminal interface: adding a download, a speed limit, search and the settings screen](docs/demo.gif)
 
 ## Highlights
 
