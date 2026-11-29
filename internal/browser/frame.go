@@ -27,12 +27,15 @@ func ReadMessage(r io.Reader) ([]byte, error) {
 	}
 	buf := make([]byte, n)
 	if _, err := io.ReadFull(r, buf); err != nil {
+		if err == io.EOF { // a header with no body is a cut message, not a clean close
+			err = io.ErrUnexpectedEOF
+		}
 		return nil, fmt.Errorf("short message: %w", err)
 	}
 	return buf, nil
 }
 
-// WriteMessage sends v as one native message, in a single write.
+// WriteMessage sends v as one native message: the length, then the body.
 func WriteMessage(w io.Writer, v any) error {
 	b, err := json.Marshal(v)
 	if err != nil {
