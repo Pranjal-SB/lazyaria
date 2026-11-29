@@ -258,6 +258,9 @@ func TestInstallNoCRXLeavesChromiumUntouched(t *testing.T) {
 	if _, err := os.Stat(e.HostManifestPath(b)); err == nil {
 		t.Error("a host manifest was written without a CRX")
 	}
+	if _, err := os.Stat(WrapperPath(e)); err == nil {
+		t.Error("a host wrapper was written without a CRX")
+	}
 }
 
 func listFiles(t *testing.T, root string) []string {

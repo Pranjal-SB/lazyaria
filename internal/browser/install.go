@@ -97,9 +97,7 @@ func Install(ctx context.Context, e Env, o InstallOptions, ids ...string) ([]Sta
 			out = append(out, StatusOf(e, b))
 			continue
 		}
-		if err := writeAtomic(WrapperPath(e), []byte(wrapperScript(exe)), 0o755); err != nil {
-			return out, err
-		}
+		wrapper := func() error { return writeAtomic(WrapperPath(e), []byte(wrapperScript(exe)), 0o755) }
 		if b.Kind == Chromium {
 			if !crxDone {
 				crxDone = true
@@ -122,6 +120,9 @@ func Install(ctx context.Context, e Env, o InstallOptions, ids ...string) ([]Sta
 				out = append(out, s)
 				continue
 			}
+			if err := wrapper(); err != nil { // only once the extension file is there
+				return out, err
+			}
 			if err := writeJSON(e.HostManifestPath(b), map[string]any{
 				"name": HostName, "description": "lazyaria browser capture", "path": WrapperPath(e),
 				"type": "stdio", "allowed_origins": []string{"chrome-extension://" + ChromiumID() + "/"},
@@ -134,6 +135,9 @@ func Install(ctx context.Context, e Env, o InstallOptions, ids ...string) ([]Sta
 				return out, err
 			}
 		} else {
+			if err := wrapper(); err != nil {
+				return out, err
+			}
 			if err := writeJSON(e.HostManifestPath(b), map[string]any{
 				"name": HostName, "description": "lazyaria browser capture", "path": WrapperPath(e),
 				"type": "stdio", "allowed_extensions": []string{GeckoID},
