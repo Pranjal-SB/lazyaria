@@ -37,3 +37,20 @@ export function skipReason(item, ctx) {
   if (ctx.inflight.has(inflightKey(item))) return "inflight";
   return null;
 }
+
+// The match pattern that permissions.contains needs for a download's url.
+export function originPattern(item) {
+  const u = parse(inflightKey(item));
+  return u ? `${u.protocol}//${u.host}/*` : null;
+}
+
+// Firefox grants host access on demand. Without it cookies.getAll answers [] and a capture would 403.
+export async function mayRead(item, contains) {
+  const p = originPattern(item);
+  if (!p) return false;
+  try {
+    return await contains({ origins: [p] });
+  } catch {
+    return false;
+  }
+}

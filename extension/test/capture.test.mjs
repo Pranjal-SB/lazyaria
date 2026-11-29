@@ -57,3 +57,15 @@ test("inflight dedupes a repeated event", () => {
   c.inflight.add(inflightKey(item()));
   assert.equal(skipReason(item(), c), "inflight");
 });
+
+import { originPattern, mayRead } from "../src/capture.js";
+test("originPattern is the origin of the final url", () => {
+  assert.equal(originPattern(item({ finalUrl: "https://dl.example.com:8443/a/b?x=1" })), "https://dl.example.com:8443/*");
+});
+test("mayRead asks permissions.contains and says no on false or error", async () => {
+  const asked = [];
+  assert.equal(await mayRead(item(), async (q) => (asked.push(q), true)), true);
+  assert.deepEqual(asked, [{ origins: ["https://dl.example.com/*"] }]);
+  assert.equal(await mayRead(item(), async () => false), false);
+  assert.equal(await mayRead(item(), async () => { throw new Error("x"); }), false);
+});

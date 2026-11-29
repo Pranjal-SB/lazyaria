@@ -1,5 +1,5 @@
 import { PROTOCOL } from "./names.js";
-import { skipReason, inflightKey } from "./capture.js";
+import { skipReason, inflightKey, mayRead } from "./capture.js";
 import { handleItem } from "./follow.js";
 import { captureMessage, nameHint } from "./request.js";
 import { feedback } from "./messages.js";
@@ -156,6 +156,7 @@ if (isFirefox) {
     await handleItem(item, {
       ...shared,
       hold: (i) => api.downloads.pause(i.id).catch(() => {}),
+      allowed: (i) => mayRead(i, (q) => api.permissions.contains(q)),
       skip: async () => {},
       fallback: (i) => api.downloads.resume(i.id).catch(() => {}),
       accept: (i) => removeFromBrowser(i.id),
