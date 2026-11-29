@@ -39,6 +39,9 @@ func TestCaptureErrorsRoundTrip(t *testing.T) {
 	if !errors.As(toWire(daemon.ErrCaptureFinished), &e) || e.Code != CodeCaptureFinished {
 		t.Errorf("finished code = %v", e)
 	}
+	if !errors.As(toWire(ErrForbidden), &e) || e.Code != CodeForbidden {
+		t.Errorf("forbidden code = %v", e)
+	}
 }
 
 func TestHelloSendsRole(t *testing.T) {
