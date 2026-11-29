@@ -16,13 +16,23 @@ type Receipt struct {
 	Version string `json:"version"`
 }
 
-// ReceiptPath is $XDG_DATA_HOME/lazyaria/install.json, as install.sh writes it.
-func ReceiptPath(getenv func(string) string) string {
+// DataDir is $XDG_DATA_HOME/lazyaria, where install.sh keeps its receipt.
+func DataDir(getenv func(string) string) string {
 	data := getenv("XDG_DATA_HOME")
 	if data == "" {
 		data = filepath.Join(getenv("HOME"), ".local", "share")
 	}
-	return filepath.Join(data, "lazyaria", "install.json")
+	return filepath.Join(data, "lazyaria")
+}
+
+// ReceiptPath is $XDG_DATA_HOME/lazyaria/install.json, as install.sh writes it.
+func ReceiptPath(getenv func(string) string) string {
+	return filepath.Join(DataDir(getenv), "install.json")
+}
+
+// CRXCachePath is where a verified browser extension of one version is kept.
+func CRXCachePath(getenv func(string) string, version string) string {
+	return filepath.Join(DataDir(getenv), "lazyaria-"+version+".crx")
 }
 
 func readReceipt(path string) (Receipt, error) {

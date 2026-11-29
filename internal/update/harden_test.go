@@ -80,7 +80,7 @@ func TestExtract(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var out bytes.Buffer
-			err := extract(archiveOf(t, tc.entries...), &out)
+			err := extractFile(archiveOf(t, tc.entries...), "lazyaria", &out)
 			if tc.want == "" {
 				if err == nil {
 					t.Fatalf("extracted %q, want an error", out.String())

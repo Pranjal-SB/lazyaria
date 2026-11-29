@@ -44,21 +44,9 @@ func (c *Client) Install(ctx context.Context, version, exe string) error {
 	if err != nil {
 		return err
 	}
-	url := c.Base + "/download/v" + version + "/"
-	sums, err := c.get(ctx, url+"checksums.txt", 1<<20)
-	if err != nil {
-		return fmt.Errorf("download checksums.txt: %w", err)
-	}
-	want, err := sumFor(sums, Asset())
+	archive, err := c.FetchAsset(ctx, version, Asset(), maxArchive)
 	if err != nil {
 		return err
-	}
-	archive, err := c.get(ctx, url+Asset(), maxArchive)
-	if err != nil {
-		return fmt.Errorf("download %s: %w", Asset(), err)
-	}
-	if got := sha256.Sum256(archive); hex.EncodeToString(got[:]) != want {
-		return fmt.Errorf("checksum mismatch for %s (got %x, want %s); nothing was installed", Asset(), got, want)
 	}
 
 	// A temp file in the same folder, so the final rename is atomic.
@@ -67,7 +55,7 @@ func (c *Client) Install(ctx context.Context, version, exe string) error {
 		return err
 	}
 	defer os.Remove(tmp.Name()) // a no-op once it is renamed
-	err = extract(archive, tmp)
+	err = extractFile(archive, "lazyaria", tmp)
 	if err == nil {
 		err = tmp.Chmod(0o755)
 	}
@@ -88,7 +76,45 @@ func (c *Client) Install(ctx context.Context, version, exe string) error {
 	if err := copyFile(exe, OldPath(exe)); err != nil {
 		return fmt.Errorf("keep the old binary: %w", err)
 	}
-	return os.Rename(tmp.Name(), exe)
+	if err := os.Rename(tmp.Name(), exe); err != nil {
+		return err
+	}
+	cacheCRX(archive, version)
+	return nil
+}
+
+// FetchAsset downloads one asset of a release and checks it against the
+// release's checksums.txt. An asset that is not listed is refused.
+func (c *Client) FetchAsset(ctx context.Context, version, name string, max int64) ([]byte, error) {
+	url := c.Base + "/download/v" + version + "/"
+	sums, err := c.get(ctx, url+"checksums.txt", 1<<20)
+	if err != nil {
+		return nil, fmt.Errorf("download checksums.txt: %w", err)
+	}
+	want, err := sumFor(sums, name)
+	if err != nil {
+		return nil, err
+	}
+	data, err := c.get(ctx, url+name, max)
+	if err != nil {
+		return nil, fmt.Errorf("download %s: %w", name, err)
+	}
+	if got := sha256.Sum256(data); hex.EncodeToString(got[:]) != want {
+		return nil, fmt.Errorf("checksum mismatch for %s (got %x, want %s); nothing was installed", name, got, want)
+	}
+	return data, nil
+}
+
+// cacheCRX keeps the browser extension from a release archive where
+// `laria browser install` looks for it. It is best effort: an archive
+// without one, or a cache folder that cannot be written, is not an update
+// failure, and `browser install` downloads the file when it needs it.
+func cacheCRX(archive []byte, version string) {
+	var b bytes.Buffer
+	if extractFile(archive, "lazyaria.crx", &b) != nil {
+		return
+	}
+	_ = writeAtomic(CRXCachePath(os.Getenv, version), b.Bytes(), 0o644)
 }
 
 // sumFor finds name's sha256 in a checksums.txt.
@@ -102,9 +128,9 @@ func sumFor(sums []byte, name string) (string, error) {
 	return "", fmt.Errorf("%s is not listed in checksums.txt; nothing was installed", name)
 }
 
-// extract writes the archive's lazyaria binary to w: a regular file named
-// lazyaria (or ./lazyaria) at the top. Links and anything else are skipped.
-func extract(archive []byte, w io.Writer) error {
+// extractFile writes the archive's file called name to w: a regular file at
+// the top (or ./name). Links and anything else are skipped.
+func extractFile(archive []byte, name string, w io.Writer) error {
 	zr, err := gzip.NewReader(bytes.NewReader(archive))
 	if err != nil {
 		return err
@@ -114,11 +140,11 @@ func extract(archive []byte, w io.Writer) error {
 		h, err := tr.Next()
 		if err != nil {
 			if errors.Is(err, io.EOF) {
-				return errors.New("no lazyaria binary in the archive")
+				return fmt.Errorf("no %s in the archive", name)
 			}
 			return err
 		}
-		if path.Clean(h.Name) == "lazyaria" && h.Typeflag == tar.TypeReg {
+		if path.Clean(h.Name) == name && h.Typeflag == tar.TypeReg {
 			_, err = io.Copy(w, io.LimitReader(tr, maxArchive))
 			return err
 		}
