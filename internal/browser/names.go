@@ -3,8 +3,9 @@
 package browser
 
 import (
-	"crypto/sha256"
 	"encoding/base64"
+
+	"github.com/Pranjal-SB/lazyaria/internal/browser/crx"
 )
 
 // These names are not final. Each lives here once; extension/src/names.js is
@@ -30,17 +31,5 @@ func ChromiumID() string {
 	if err != nil {
 		panic("browser: ChromiumKey is not base64: " + err.Error())
 	}
-	return IDFromKey(der)
-}
-
-// IDFromKey maps the first 16 bytes of sha256(der) to the letters a..p, one
-// per nibble, which is how Chromium names an extension.
-func IDFromKey(der []byte) string {
-	sum := sha256.Sum256(der)
-	id := make([]byte, 32)
-	for i, b := range sum[:16] {
-		id[2*i] = 'a' + b>>4
-		id[2*i+1] = 'a' + b&0xf
-	}
-	return string(id)
+	return crx.IDFromKey(der)
 }

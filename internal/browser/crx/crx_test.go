@@ -7,8 +7,6 @@ import (
 	"crypto/rsa"
 	"crypto/x509"
 	"testing"
-
-	"github.com/Pranjal-SB/lazyaria/internal/browser"
 )
 
 func testZip(t *testing.T) []byte {
@@ -43,7 +41,7 @@ func TestPackParseRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	der, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
-	if id != browser.IDFromKey(der) || !bytes.Equal(got, z) {
+	if id != IDFromKey(der) || !bytes.Equal(got, z) {
 		t.Errorf("id %s, zip equal %v", id, bytes.Equal(got, z))
 	}
 	if v, err := Manifest(c); err != nil || v != "1.2.3" {

@@ -4,6 +4,8 @@ import (
 	"encoding/base64"
 	"strings"
 	"testing"
+
+	"github.com/Pranjal-SB/lazyaria/internal/browser/crx"
 )
 
 // The public half of the key in a throwaway test extension.
@@ -29,5 +31,5 @@ func idOf(t *testing.T, b64 string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return IDFromKey(der)
+	return crx.IDFromKey(der)
 }

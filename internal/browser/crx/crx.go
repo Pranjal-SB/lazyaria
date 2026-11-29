@@ -16,8 +16,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-
-	"github.com/Pranjal-SB/lazyaria/internal/browser"
 )
 
 const (
@@ -132,7 +130,7 @@ func Parse(crx []byte) (id string, zipData []byte, err error) {
 	if err := rsa.VerifyPKCS1v15(rk, crypto.SHA256, h[:], sig); err != nil {
 		return "", nil, errors.New("CRX signature does not match its contents")
 	}
-	id = browser.IDFromKey(der)
+	id = IDFromKey(der)
 	if num, v, _, err := field(signed); err != nil || num != 1 || !sameID(v, der) {
 		return "", nil, errors.New("CRX id does not match its key")
 	}
@@ -170,4 +168,16 @@ func Manifest(crx []byte) (version string, err error) {
 		return "", errors.New("manifest.json has no version")
 	}
 	return m.Version, nil
+}
+
+// IDFromKey maps the first 16 bytes of sha256(der) to the letters a..p, one
+// per nibble, which is how Chromium names an extension.
+func IDFromKey(der []byte) string {
+	sum := sha256.Sum256(der)
+	id := make([]byte, 32)
+	for i, b := range sum[:16] {
+		id[2*i] = 'a' + b>>4
+		id[2*i+1] = 'a' + b&0xf
+	}
+	return string(id)
 }
