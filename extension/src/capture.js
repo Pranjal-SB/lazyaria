@@ -1,0 +1,38 @@
+// What to capture. No browser globals, so node --test covers it.
+
+const MAX_AGE_MS = 5000;
+
+export const inflightKey = (item) => item.finalUrl || item.url;
+
+function parse(u) {
+  try {
+    return new URL(u);
+  } catch {
+    return null;
+  }
+}
+
+// A host or any parent domain in the set: a.b.com matches b.com, but never the bare "com".
+function siteListed(host, sites) {
+  const parts = host.split(".");
+  for (let i = 0; i < parts.length - 1 || i === 0; i++) {
+    if (sites.has(parts.slice(i).join("."))) return true;
+  }
+  return false;
+}
+
+// item: {url, finalUrl, startTime (ISO), incognito, byExtensionId}
+// ctx: {now (ms), selfId, enabled, neverSites: Set, inflight: Set}
+// Returns null when the download should go to lazyaria, else the reason it should not.
+export function skipReason(item, ctx) {
+  if (!ctx.enabled) return "disabled";
+  if (item.incognito) return "incognito";
+  if (item.byExtensionId && item.byExtensionId === ctx.selfId) return "self";
+  const u = parse(inflightKey(item));
+  if (!u || !["http:", "https:", "ftp:"].includes(u.protocol)) return "scheme";
+  const started = Date.parse(item.startTime);
+  if (Number.isFinite(started) && ctx.now - started > MAX_AGE_MS) return "old";
+  if (siteListed(u.hostname.toLowerCase(), ctx.neverSites)) return "site";
+  if (ctx.inflight.has(inflightKey(item))) return "inflight";
+  return null;
+}

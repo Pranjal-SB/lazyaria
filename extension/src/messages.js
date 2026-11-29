@@ -1,0 +1,37 @@
+// What to tell the user about a host reply.
+
+const BUTTONS = {
+  started: { title: "Download in the browser instead", action: "undo" },
+  asked: { title: "Start", action: "start" },
+  duplicate: { title: "Download again", action: "again" },
+};
+const TITLES = {
+  started: "Sent to lazyaria",
+  asked: "Waiting for you in lazyaria",
+  refreshed: "Link refreshed",
+  duplicate: "Already in lazyaria",
+};
+
+// ctx.buttonsSupported is false on Firefox: the button becomes a line of text and the click does it.
+export function feedback(reply, ctx) {
+  const outcome = reply && reply.ok ? reply.outcome : undefined;
+  if (!(outcome in TITLES)) {
+    const why = reply && reply.error && reply.error.text
+      ? reply.error.text
+      : "lazyaria sent an answer this extension does not understand. Update lazyaria and restart the browser.";
+    return {
+      kind: "error",
+      title: "lazyaria could not take this download",
+      text: `${why} The browser downloads it instead.`,
+      buttons: [],
+      fallback: true,
+    };
+  }
+  const name = (reply.item && reply.item.name) || "";
+  const b = BUTTONS[outcome];
+  let text = name;
+  let buttons = [];
+  if (b && ctx.buttonsSupported) buttons = [b];
+  else if (b) text = `${name}\nClick to ${b.title[0].toLowerCase()}${b.title.slice(1)}.`;
+  return { kind: outcome, title: TITLES[outcome], text, buttons, fallback: false };
+}

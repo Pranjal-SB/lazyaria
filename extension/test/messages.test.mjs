@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { feedback } from "../src/messages.js";
+import { versionNote } from "../src/version.js";
+
+const ok = (outcome, name = "f.iso") => ({ ok: true, protocol: 1, version: "0.2.0", outcome, item: { name } });
+const btn = { buttonsSupported: true };
+
+test("started offers the browser instead", () => {
+  const f = feedback(ok("started"), btn);
+  assert.equal(f.kind, "started");
+  assert.equal(f.title, "Sent to lazyaria");
+  assert.equal(f.text, "f.iso");
+  assert.deepEqual(f.buttons, [{ title: "Download in the browser instead", action: "undo" }]);
+  assert.equal(f.fallback, false);
+});
+test("asked offers Start", () => {
+  const f = feedback(ok("asked"), btn);
+  assert.equal(f.title, "Waiting for you in lazyaria");
+  assert.deepEqual(f.buttons, [{ title: "Start", action: "start" }]);
+});
+test("refreshed has no buttons", () => {
+  const f = feedback(ok("refreshed"), btn);
+  assert.equal(f.title, "Link refreshed");
+  assert.deepEqual(f.buttons, []);
+});
+test("duplicate offers Download again", () => {
+  const f = feedback(ok("duplicate"), btn);
+  assert.equal(f.title, "Already in lazyaria");
+  assert.deepEqual(f.buttons, [{ title: "Download again", action: "again" }]);
+});
+test("error reply falls back to the browser", () => {
+  const f = feedback({ ok: false, error: { code: "daemon_unreachable", text: "lazyaria is not running. Run `laria doctor`." } }, btn);
+  assert.equal(f.kind, "error");
+  assert.equal(f.title, "lazyaria could not take this download");
+  assert.equal(f.text, "lazyaria is not running. Run `laria doctor`. The browser downloads it instead.");
+  assert.equal(f.fallback, true);
+  assert.deepEqual(f.buttons, []);
+});
+test("a reply that makes no sense is an error too", () => {
+  assert.equal(feedback({ ok: true }, btn).fallback, true);
+  assert.equal(feedback(undefined, btn).fallback, true);
+});
+test("Firefox text says what a click does", () => {
+  const f = feedback(ok("started"), { buttonsSupported: false });
+  assert.deepEqual(f.buttons, []);
+  assert.equal(f.text, "f.iso\nClick to download in the browser instead.");
+  assert.equal(feedback(ok("asked"), { buttonsSupported: false }).text, "f.iso\nClick to start.");
+  assert.equal(feedback(ok("duplicate"), { buttonsSupported: false }).text, "f.iso\nClick to download again.");
+  assert.equal(feedback(ok("refreshed"), { buttonsSupported: false }).text, "f.iso");
+});
+
+test("versionNote: same version is quiet", () => {
+  assert.equal(versionNote("0.2.0", { ok: true, version: "0.2.0" }), "");
+});
+test("versionNote: an older extension asks for a restart", () => {
+  assert.equal(versionNote("0.1.9", { ok: true, version: "0.2.0" }), "restart the browser to update the extension");
+});
+test("versionNote: a newer extension asks for a lazyaria update", () => {
+  assert.equal(versionNote("0.3.0", { ok: true, version: "0.2.0" }), "update lazyaria");
+});
+test("versionNote: a protocol mismatch gives the host's text", () => {
+  const r = { ok: false, error: { code: "protocol_mismatch", text: "lazyaria v0.3.0 needs a newer extension: restart your browser." } };
+  assert.equal(versionNote("0.2.0", r), r.error.text);
+});
+test("versionNote: unknown versions are quiet", () => {
+  assert.equal(versionNote("0.2.0", { ok: true, version: "dev" }), "");
+  assert.equal(versionNote("0.2.0", undefined), "");
+});

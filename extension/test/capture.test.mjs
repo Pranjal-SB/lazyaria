@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { skipReason, inflightKey } from "../src/capture.js";
+
+const now = Date.parse("2026-01-01T00:00:10Z");
+const ctx = (over = {}) => ({
+  now, selfId: "self-id", enabled: true, neverSites: new Set(), inflight: new Set(), ...over,
+});
+const item = (over = {}) => ({
+  url: "https://dl.example.com/f.iso", finalUrl: "https://dl.example.com/f.iso",
+  startTime: "2026-01-01T00:00:09Z", incognito: false, ...over,
+});
+
+test("a fresh https item with no flags is null", () => {
+  assert.equal(skipReason(item(), ctx()), null);
+});
+test("ftp and http are captured", () => {
+  assert.equal(skipReason(item({ finalUrl: "ftp://h/f" }), ctx()), null);
+  assert.equal(skipReason(item({ finalUrl: "http://h/f" }), ctx()), null);
+});
+test("schemes other than http, https and ftp are skipped", () => {
+  for (const u of ["blob:https://x/1", "data:text/plain,hi", "file:///a", "not a url"]) {
+    assert.equal(skipReason(item({ url: u, finalUrl: u }), ctx()), "scheme", u);
+  }
+});
+test("the final url decides the scheme", () => {
+  assert.equal(skipReason(item({ url: "https://a/x", finalUrl: "blob:https://a/1" }), ctx()), "scheme");
+  assert.equal(skipReason(item({ url: "blob:https://a/1", finalUrl: undefined }), ctx()), "scheme");
+});
+test("an old download is skipped", () => {
+  assert.equal(skipReason(item({ startTime: "2026-01-01T00:00:04Z" }), ctx()), "old");
+  assert.equal(skipReason(item({ startTime: "2026-01-01T00:00:05.5Z" }), ctx()), null);
+});
+test("a never-capture host and its parent domains are skipped", () => {
+  const c = ctx({ neverSites: new Set(["example.com"]) });
+  assert.equal(skipReason(item(), c), "site");
+  assert.equal(skipReason(item({ finalUrl: "https://example.com/f" }), c), "site");
+  assert.equal(skipReason(item({ finalUrl: "https://notexample.com/f" }), c), null);
+  assert.equal(skipReason(item({ finalUrl: "https://example.com.evil.io/f" }), c), null);
+});
+test("a download this extension started is skipped", () => {
+  assert.equal(skipReason(item({ byExtensionId: "self-id" }), ctx()), "self");
+  assert.equal(skipReason(item({ byExtensionId: "other" }), ctx()), null);
+});
+test("incognito is skipped", () => {
+  assert.equal(skipReason(item({ incognito: true }), ctx()), "incognito");
+});
+test("capture switched off is skipped", () => {
+  assert.equal(skipReason(item(), ctx({ enabled: false })), "disabled");
+});
+test("inflight dedupes a repeated event", () => {
+  const c = ctx();
+  assert.equal(skipReason(item(), c), null);
+  c.inflight.add(inflightKey(item()));
+  assert.equal(skipReason(item(), c), "inflight");
+});
