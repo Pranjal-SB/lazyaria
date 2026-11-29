@@ -24,7 +24,7 @@ pick `extension/dist/firefox/manifest.json`.
 
 ## Tests
 
-    node --test extension/test/
+    node --test extension/test/*.test.mjs
 
 ## Known limits
 
