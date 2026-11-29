@@ -1,4 +1,200 @@
-import { HOST_NAME } from "./names.js";
+import { PROTOCOL } from "./names.js";
+import { skipReason, inflightKey } from "./capture.js";
+import { captureMessage, nameHint } from "./request.js";
+import { feedback } from "./messages.js";
+import { sendHost } from "./host.js";
+import * as notify from "./notify.js";
 
-// Capture is wired in the next step; this stub only proves the build loads.
-console.log("lazyaria extension loaded for", HOST_NAME);
+const api = globalThis.browser ?? globalThis.chrome;
+const isFirefox = typeof globalThis.browser !== "undefined" && typeof globalThis.browser.runtime.getBrowserInfo === "function";
+const VERSION = api.runtime.getManifest().version;
+const INFLIGHT_MS = 60_000;
+const RECENT_MAX = 20;
+
+// Settings and the in-flight set are cached, so an event handler decides
+// without awaiting; two events can then never both pass the same check.
+let enabled = true;
+let neverSites = new Set();
+const inflight = new Map(); // url -> expiry (ms); mirrored to storage.session so a worker restart keeps it
+
+const ready = (async () => {
+  const [local, session] = await Promise.all([
+    api.storage.local.get({ enabled: true, neverSites: [] }),
+    api.storage.session.get({ inflight: {} }),
+  ]);
+  enabled = local.enabled !== false;
+  neverSites = new Set(local.neverSites);
+  for (const [u, t] of Object.entries(session.inflight)) inflight.set(u, t);
+})();
+
+api.storage.onChanged.addListener((ch, area) => {
+  if (area !== "local") return;
+  if (ch.enabled) enabled = ch.enabled.newValue !== false;
+  if (ch.neverSites) neverSites = new Set(ch.neverSites.newValue || []);
+});
+
+function saveInflight() {
+  return api.storage.session.set({ inflight: Object.fromEntries(inflight) }).catch(() => {});
+}
+function release(item) {
+  inflight.delete(inflightKey(item));
+  return saveInflight();
+}
+
+// claim returns null and marks the item in flight when it should be captured.
+function claim(item) {
+  const now = Date.now();
+  for (const [u, t] of inflight) if (t < now) inflight.delete(u);
+  const reason = skipReason(item, {
+    now, selfId: api.runtime.id, enabled, neverSites, inflight: new Set(inflight.keys()),
+  });
+  if (reason === null) {
+    inflight.set(inflightKey(item), now + INFLIGHT_MS);
+    saveInflight();
+  }
+  return reason;
+}
+
+async function cookiesFor(item) {
+  const url = inflightKey(item);
+  const q = { url };
+  if (item.cookieStoreId) q.storeId = item.cookieStoreId;
+  try {
+    return await api.cookies.getAll(isFirefox ? { ...q, firstPartyDomain: null } : q);
+  } catch {
+    try {
+      return await api.cookies.getAll(q); // Firefox without first-party isolation rejects the key
+    } catch {
+      return [];
+    }
+  }
+}
+
+async function remember(entry) {
+  const { recent = [] } = await api.storage.local.get("recent");
+  await api.storage.local.set({ recent: [entry, ...recent].slice(0, RECENT_MAX) });
+}
+
+// What the host did with a capture, for the popup and the notification.
+async function report(item, reply, fb) {
+  const url = inflightKey(item);
+  const entry = {
+    token: (reply.item && reply.item.token) || "",
+    name: (reply.item && reply.item.name) || nameHint(item),
+    host: new URL(url).hostname,
+    outcome: fb.kind,
+    at: Date.now(),
+  };
+  if (fb.fallback) return notify.show(fb, {});
+  await remember(entry);
+  const extra = { token: entry.token, url, name: nameHint(item), item: slim(item) };
+  if (fb.kind === "asked") {
+    await api.storage.session.set({ pending: { token: entry.token, name: entry.name } });
+    try {
+      await api.action.openPopup(); // never windows.update: it would steal focus
+      return;
+    } catch {
+      /* no focused window: say it with a notification */
+    }
+  }
+  return notify.show(fb, extra);
+}
+
+// Only what Download again and Undo need, nothing secret.
+const slim = (i) => ({ url: i.url, finalUrl: i.finalUrl, referrer: i.referrer, filename: i.filename, totalBytes: i.totalBytes, fileSize: i.fileSize });
+
+// Sends one capture to the host and tells the user. Returns the feedback; fb.fallback means the host did not take it.
+async function capture(item, again = false) {
+  const msg = captureMessage(item, {
+    cookies: await cookiesFor(item),
+    userAgent: navigator.userAgent,
+    browser: isFirefox ? "firefox" : "chromium",
+    version: VERSION,
+    again,
+  });
+  const reply = await sendHost(msg);
+  const fb = feedback(reply, { buttonsSupported: !isFirefox });
+  await report(item, reply, fb).catch(() => {});
+  return fb;
+}
+
+async function removeFromBrowser(id) {
+  await api.downloads.cancel(id).catch(() => {});
+  if (isFirefox) await api.downloads.removeFile(id).catch(() => {}); // a paused Firefox download may have made a partial file
+  await api.downloads.erase({ id }).catch(() => {});
+}
+
+// Chromium: onDeterminingFilename gives the real name. suggest() is held
+// until lazyaria answers; on an error it is called, so the browser finishes
+// the original request (POST bodies and one-time links survive).
+api.downloads.onDeterminingFilename?.addListener((item, suggest) => {
+  (async () => {
+    let done = false;
+    let claimed = false;
+    const pass = () => { if (!done) { done = true; suggest(); } };
+    try {
+      await ready;
+      if (claim(item) !== null) return pass();
+      claimed = true;
+      const fb = await capture(item);
+      if (fb.fallback) pass();
+      else {
+        done = true; // the held download is cancelled, not suggested
+        await removeFromBrowser(item.id);
+      }
+    } catch {
+      pass();
+    } finally {
+      if (claimed) await release(item); // never drop another event's claim
+    }
+  })();
+  return true;
+});
+
+// Firefox: pause at once, cancel and erase when lazyaria accepts, resume on error.
+if (isFirefox) {
+  api.downloads.onCreated.addListener(async (item) => {
+    await ready;
+    if (claim(item) !== null) return;
+    try {
+      await api.downloads.pause(item.id).catch(() => {});
+      const fb = await capture(item);
+      if (fb.fallback) await api.downloads.resume(item.id).catch(() => {});
+      else await removeFromBrowser(item.id);
+    } catch {
+      await api.downloads.resume(item.id).catch(() => {});
+    } finally {
+      await release(item);
+    }
+  });
+}
+
+// The browser downloads it itself. It carries our extension id, so claim() skips it.
+async function downloadInBrowser(url, name) {
+  try {
+    await api.downloads.download({ url, filename: name || undefined, conflictAction: "uniquify" });
+  } catch {
+    await api.downloads.download({ url }).catch(() => {});
+  }
+}
+
+notify.listen(async (action, x) => {
+  const base = { protocol: PROTOCOL, version: VERSION };
+  if (action === "start") {
+    await sendHost({ type: "start", ...base, token: x.token });
+  } else if (action === "undo") {
+    const r = await sendHost({ type: "undo", ...base, token: x.token });
+    if (r.ok || (r.error && r.error.code === "gone")) await downloadInBrowser(x.url, x.name);
+    else await notify.show({ title: "Could not undo", text: r.error?.text || "", buttons: [] }, {});
+  } else if (action === "again") {
+    const fb = await capture(x.item, true);
+    if (fb.fallback) await downloadInBrowser(x.url, x.name);
+  }
+});
+
+async function hello() {
+  const reply = await sendHost({ type: "hello", protocol: PROTOCOL, version: VERSION });
+  await api.storage.local.set({ hostState: { reply, at: Date.now() } });
+}
+api.runtime.onStartup.addListener(hello);
+api.runtime.onInstalled.addListener(hello);
