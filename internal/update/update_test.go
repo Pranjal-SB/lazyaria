@@ -279,8 +279,25 @@ func TestFetchAssetChecksum(t *testing.T) {
 	}
 }
 
+// connectBrowser fakes a connected browser: the wrapper `laria browser
+// install` writes (the same name browser.WrapperPath uses).
+func connectBrowser(t *testing.T) {
+	t.Helper()
+	if err := os.MkdirAll(DataDir(os.Getenv), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(DataDir(os.Getenv), "nm-host"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestInstallCachesCRX(t *testing.T) {
 	exe := installed(t)
+	connectBrowser(t)
+	old := CRXCachePath(os.Getenv, "0.1.0")
+	if err := os.WriteFile(old, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	r := newRelease(t, "0.2.0", "")
 	r.asset = tarballOf(t, map[string]string{"lazyaria": versionScript("0.2.0"), "lazyaria.crx": "crx-bytes"})
 	r.sums = sumsOf(r.asset)
@@ -289,6 +306,22 @@ func TestInstallCachesCRX(t *testing.T) {
 	}
 	if b, err := os.ReadFile(CRXCachePath(os.Getenv, "0.2.0")); err != nil || string(b) != "crx-bytes" {
 		t.Fatalf("cache = %q, %v", b, err)
+	}
+	if _, err := os.Stat(old); err == nil {
+		t.Error("the older version's CRX was kept")
+	}
+}
+
+func TestInstallNoBrowserNoCRXCache(t *testing.T) {
+	exe := installed(t)
+	r := newRelease(t, "0.2.0", "")
+	r.asset = tarballOf(t, map[string]string{"lazyaria": versionScript("0.2.0"), "lazyaria.crx": "crx-bytes"})
+	r.sums = sumsOf(r.asset)
+	if err := r.client().Install(context.Background(), "0.2.0", exe); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(CRXCachePath(os.Getenv, "0.2.0")); err == nil {
+		t.Error("a CRX was cached with no browser connected")
 	}
 }
 

@@ -110,11 +110,25 @@ func (c *Client) FetchAsset(ctx context.Context, version, name string, max int64
 // without one, or a cache folder that cannot be written, is not an update
 // failure, and `browser install` downloads the file when it needs it.
 func cacheCRX(archive []byte, version string) {
+	// Only a connected browser needs it; its wrapper is DataDir/nm-host (see
+	// browser.WrapperPath, which this package cannot import).
+	if _, err := os.Stat(filepath.Join(DataDir(os.Getenv), "nm-host")); err != nil {
+		return
+	}
 	var b bytes.Buffer
 	if extractFile(archive, "lazyaria.crx", &b) != nil {
 		return
 	}
-	_ = writeAtomic(CRXCachePath(os.Getenv, version), b.Bytes(), 0o644)
+	keep := CRXCachePath(os.Getenv, version)
+	if writeAtomic(keep, b.Bytes(), 0o644) != nil {
+		return
+	}
+	olds, _ := filepath.Glob(filepath.Join(DataDir(os.Getenv), "lazyaria-*.crx"))
+	for _, p := range olds {
+		if p != keep {
+			os.Remove(p)
+		}
+	}
 }
 
 // sumFor finds name's sha256 in a checksums.txt.
