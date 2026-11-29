@@ -1,5 +1,6 @@
 import { PROTOCOL } from "./names.js";
 import { skipReason, inflightKey } from "./capture.js";
+import { handleItem } from "./follow.js";
 import { captureMessage, nameHint } from "./request.js";
 import { feedback } from "./messages.js";
 import { sendHost } from "./host.js";
@@ -124,30 +125,27 @@ async function removeFromBrowser(id) {
   await api.downloads.erase({ id }).catch(() => {});
 }
 
+// Both browsers: handleItem decides what a download event does (src/follow.js).
+const running = new Map(); // url -> Promise<feedback|null> of the capture in progress
+const shared = { runs: running, key: inflightKey, claim, release, capture };
+
 // Chromium: onDeterminingFilename gives the real name. suggest() is held
 // until lazyaria answers; on an error it is called, so the browser finishes
 // the original request (POST bodies and one-time links survive).
 api.downloads.onDeterminingFilename?.addListener((item, suggest) => {
-  (async () => {
-    let done = false;
-    let claimed = false;
-    const pass = () => { if (!done) { done = true; suggest(); } };
-    try {
-      await ready;
-      if (claim(item) !== null) return pass();
-      claimed = true;
-      const fb = await capture(item);
-      if (fb.fallback) pass();
-      else {
+  let done = false;
+  const pass = () => { if (!done) { done = true; suggest(); } };
+  ready
+    .then(() => handleItem(item, {
+      ...shared,
+      skip: pass,
+      fallback: pass,
+      accept: async () => {
         done = true; // the held download is cancelled, not suggested
         await removeFromBrowser(item.id);
-      }
-    } catch {
-      pass();
-    } finally {
-      if (claimed) await release(item); // never drop another event's claim
-    }
-  })();
+      },
+    }))
+    .catch(pass);
   return true;
 });
 
@@ -155,17 +153,13 @@ api.downloads.onDeterminingFilename?.addListener((item, suggest) => {
 if (isFirefox) {
   api.downloads.onCreated.addListener(async (item) => {
     await ready;
-    if (claim(item) !== null) return;
-    try {
-      await api.downloads.pause(item.id).catch(() => {});
-      const fb = await capture(item);
-      if (fb.fallback) await api.downloads.resume(item.id).catch(() => {});
-      else await removeFromBrowser(item.id);
-    } catch {
-      await api.downloads.resume(item.id).catch(() => {});
-    } finally {
-      await release(item);
-    }
+    await handleItem(item, {
+      ...shared,
+      hold: (i) => api.downloads.pause(i.id).catch(() => {}),
+      skip: async () => {},
+      fallback: (i) => api.downloads.resume(i.id).catch(() => {}),
+      accept: (i) => removeFromBrowser(i.id),
+    }).catch(() => api.downloads.resume(item.id).catch(() => {}));
   });
 }
 
