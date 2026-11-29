@@ -3,7 +3,7 @@ package main
 // The reference pages in docs/reference are generated from the code below
 // and the settings schema, and docs/install.sh is a copy of install.sh for
 // the Pages site; docs_test.go fails when they are out of date.
-//go:generate go test -count=1 -run ^(TestReferenceDocs|TestInstallScriptCopy)$ . -args -update-docs
+//go:generate go test -count=1 -run ^(TestReferenceDocs|TestInstallScriptCopy|TestExtensionNames)$ . -args -update-docs
 
 import (
 	"context"

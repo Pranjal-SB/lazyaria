@@ -4,3 +4,7 @@
 coverage.out
 .env
 /testdata/tmp/
+*.pem
+*.crx
+*.xpi
+/extension/dist/
