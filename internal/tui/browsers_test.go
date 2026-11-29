@@ -42,6 +42,7 @@ func (f *fakeBrowsers) set(id string, st browser.State) {
 	for i := range f.rows {
 		if f.rows[i].ID == id {
 			f.rows[i].State = st
+			f.rows[i].Offer = st == browser.NotConnected || st == browser.Broken
 		}
 	}
 }
@@ -79,7 +80,7 @@ func (f *fakeBrowsers) Uninstall(ids ...string) ([]browser.Status, error) {
 
 func sampleBrowsers() *fakeBrowsers {
 	return &fakeBrowsers{rows: []browser.Status{
-		{ID: "chromium", Name: "Chromium", State: browser.NotConnected, Tested: true, Detail: "not connected", Fix: "run `laria browser install`"},
+		{ID: "chromium", Name: "Chromium", State: browser.NotConnected, Offer: true, Tested: true, Detail: "not connected", Fix: "run `laria browser install`"},
 		{ID: "helium", Name: "Helium", State: browser.Connected, Tested: true, Detail: "connected"},
 		{ID: "firefox", Name: "Firefox", State: browser.AddonPending, Tested: true, Detail: "the Firefox add-on is not published yet"},
 		{ID: "brave", Name: "Brave", State: browser.Unsupported, Detail: "native messaging is blocked for Flatpak and Snap browsers; install the browser from your distribution's packages (untested)"},
@@ -227,5 +228,23 @@ func TestBrowsersGolden(t *testing.T) {
 	} {
 		tc.profile = colorprofile.ANSI
 		t.Run(tc.name, func(t *testing.T) { runGolden(t, tc) })
+	}
+}
+
+// Our files are there in every state but Unsupported, so enter can remove them.
+func TestBrowsersTabUninstallsHalfConnected(t *testing.T) {
+	for _, st := range []browser.State{browser.AddonPending, browser.Disabled, browser.Removed} {
+		b := sampleBrowsers()
+		b.set("firefox", st)
+		m := browsersModel(t, b, 120, 32)
+		m = update(m, key("j"), key("j"))
+		m, cmd := m.browsersInput(key("enter").(tea.KeyPressMsg), "")
+		if cmd == nil {
+			t.Fatalf("%s: enter does nothing", st)
+		}
+		update(m, cmd())
+		if got := b.called(); !slices.Equal(got, []string{"uninstall firefox"}) {
+			t.Fatalf("%s: calls %q", st, got)
+		}
 	}
 }

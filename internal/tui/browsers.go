@@ -78,11 +78,7 @@ func detailOf(s browser.Status) string {
 
 // canToggle says whether enter does anything on a row.
 func canToggle(s browser.Status) bool {
-	switch s.State {
-	case browser.NotConnected, browser.Broken, browser.Connected, browser.Restart:
-		return true
-	}
-	return false
+	return s.State != browser.Unsupported // every other state has our files to remove
 }
 
 func (m Model) readBrowsers() tea.Cmd {
@@ -294,15 +290,13 @@ func installNote(s browser.Status) (text string, bad bool) {
 	return text, s.State == browser.Broken
 }
 
-// browsersToConnect are the detected browsers that are not connected, or
-// are broken, when there is a way to connect them.
-func (m Model) browsersToConnect() []browser.Status {
-	if m.o.Browsers == nil {
+// browsersToConnect are the detected browsers that are worth offering a
+// connect: not connected, or broken, and able to finish.
+func browsersToConnect(b BrowserSetup) []browser.Status {
+	if b == nil {
 		return nil
 	}
-	return slices.DeleteFunc(m.o.Browsers.Status(), func(s browser.Status) bool {
-		return s.State != browser.NotConnected && s.State != browser.Broken
-	})
+	return slices.DeleteFunc(b.Status(), func(s browser.Status) bool { return !s.Offer })
 }
 
 func browserNames(rows []browser.Status) string {
@@ -338,3 +332,5 @@ func connectBrowsers(b BrowserSetup, rows []browser.Status) (text string, bad bo
 	}
 	return strings.Join(other, "; "), bad
 }
+
+func (m Model) browsersToConnect() []browser.Status { return browsersToConnect(m.o.Browsers) }

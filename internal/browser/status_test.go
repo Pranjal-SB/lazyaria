@@ -239,3 +239,23 @@ func TestWrapperRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+func TestStatusOffer(t *testing.T) {
+	e := testEnv(t, "chromium", "firefox")
+	mustWrite(t, filepath.Join(e.configHome(), "chromium", "Default", "Preferences"), "{}")
+	mustWrite(t, filepath.Join(e.home(), ".mozilla", "firefox", "profiles.ini"), "")
+	got := map[string]bool{}
+	for _, s := range StatusAll(e) {
+		got[s.ID] = s.Offer
+	}
+	// Firefox cannot finish while there is no add-on to install.
+	if !got["chromium"] || got["firefox"] {
+		t.Fatalf("offer = %v, want chromium only", got)
+	}
+	writeOurFiles(t, e, mustB(t, "chromium"))
+	mustWrite(t, filepath.Join(e.configHome(), "chromium", "Default", "Preferences"),
+		`{"extensions":{"settings":{"`+ChromiumID()+`":{}}}}`)
+	if s := StatusOf(e, mustB(t, "chromium")); s.Offer {
+		t.Fatalf("a connected browser is offered: %+v", s)
+	}
+}

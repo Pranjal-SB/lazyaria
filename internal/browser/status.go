@@ -28,6 +28,10 @@ type Status struct {
 	Tested bool   `json:"tested"`
 	Detail string `json:"detail"`
 	Fix    string `json:"fix"`
+	// Offer says a connect is worth asking for: the browser is not
+	// connected or is broken, and a connect can finish. Firefox cannot
+	// until the add-on is published.
+	Offer bool `json:"offer"`
 }
 
 const sandboxDetail = "native messaging is blocked for Flatpak and Snap browsers; install the browser from your distribution's packages"
@@ -45,6 +49,7 @@ func StatusAll(e Env) []Status {
 func StatusOf(e Env, b Browser) Status {
 	s := Status{ID: b.ID, Name: b.Name, Tested: b.Tested}
 	s.State, s.Detail, s.Fix = e.state(b)
+	s.Offer = (s.State == NotConnected || s.State == Broken) && !(b.Kind == Firefox && AMOURL == "")
 	if !b.Tested {
 		if s.Detail == "" {
 			s.Detail = "(untested)"
