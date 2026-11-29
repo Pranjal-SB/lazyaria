@@ -16,6 +16,8 @@ const (
 	noteMouseOff      = "keys only"
 	labelGlyphs       = "Glyphs"
 	noteNerdFont      = "needs a Nerd Font"
+	noteNerdFound     = "found a Nerd Font"
+	noteNoNerdFont    = "no local Nerd Font"
 	textLater         = "Coming later: a browser extension, video downloads (yt-dlp), clipboard watching and notifications, a scheduler and categories, and remote use over SSH."
 	btnStart          = "Start"
 	fmtFirstRunLater  = "change any of this later: press , or run %s setup"

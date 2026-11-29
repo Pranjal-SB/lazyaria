@@ -22,11 +22,18 @@ var (
 	mouseNotes = []string{noteMouseAll, noteMouseCell, noteMouseOff}
 )
 
-// glyphNote shows a glyph set's icons for downloading, paused and done.
-func glyphNote(i int) string {
-	g := NewTheme(glyphChoices[i]).G
+// glyphNote shows a glyph set's icons for downloading, paused and done;
+// for auto, those of the set it picks here, and why.
+func (m Model) glyphNote(i int) string {
+	set := glyphSet(glyphChoices[i], m.o.NerdFont)
+	g := NewTheme(set).G
 	s := g.icon(store.Active) + " " + g.icon(store.Paused) + " " + g.icon(store.Done)
-	if glyphChoices[i] == "nerd" {
+	switch {
+	case glyphChoices[i] == "auto" && set == "nerd":
+		s += "  " + noteNerdFound
+	case glyphChoices[i] == "auto":
+		s += "  " + noteNoNerdFont
+	case set == "nerd":
 		s += "  " + noteNerdFont
 	}
 	return s
@@ -90,7 +97,7 @@ func (m Model) firstRunView(maxW, maxH int) overlay {
 		add(row + "   " + t.muted.Render(truncate(note, max(in-x-3, 0), t.G.ellipsis)))
 	}
 	choice(frMouse, labelMouse, mouseChoices, mouseNotes[f.choice[0]])
-	choice(frGlyphs, labelGlyphs, glyphChoices, glyphNote(f.choice[1]))
+	choice(frGlyphs, labelGlyphs, glyphChoices, m.glyphNote(f.choice[1]))
 	lines = append(lines, "")
 	for _, l := range strings.Split(ansi.Wordwrap(textLater, in, ""), "\n") {
 		add(t.muted.Render(l))

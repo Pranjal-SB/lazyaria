@@ -64,6 +64,10 @@ type Options struct {
 	Exec func(*exec.Cmd) error
 	// LookPath finds programs on PATH; nil: exec.LookPath.
 	LookPath func(string) (string, error)
+	// NerdFont says whether ui.glyphs auto picks nerd, such as
+	// NerdFontInstalled; nil picks unicode. It is asked at start and on
+	// each settings reload, so it should cache what it looks up.
+	NerdFont func() bool
 
 	Changelog string                                                    // CHANGELOG.md, for the What's new screen
 	Notes     func(ctx context.Context, version string) (string, error) // a release's notes, fetched when asked for

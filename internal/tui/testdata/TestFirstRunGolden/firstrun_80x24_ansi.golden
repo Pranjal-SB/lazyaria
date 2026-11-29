@@ -10,7 +10,7 @@
 [34m│[m [34m│[m  [x] Install updates automatically  [90monly for script installs[m             [34m│[m [34m│[m
 [34m│[m [34m│[m  [ ] Start with login  [90mkeeps downloads going in the background[m           [34m│[m [34m│[m
 [34m│[m [34m│[m  Mouse    [all]  cell   off    [90mclick, scroll and hover[m                   [34m│[m [34m│[m
-[34m│[m [34m│[m  Glyphs   [unicode]  ascii   nerd    [90m↓ ‖ ✓[m                               [34m│[m [34m│[m
+[34m│[m [34m│[m  Glyphs   [auto]  unicode   ascii   nerd    [90m↓ ‖ ✓  no local Nerd Font[m    [34m│[m [34m│[m
 [34m│[m [34m│[m                                                                          [34m│[m [34m│[m
 [34m│[m [34m│[m  [90mComing later: a browser extension, video downloads (yt-dlp), clipboard[m  [34m│[m [34m│[m
 [34m│[m [34m│[m  [90mwatching and notifications, a scheduler and categories, and remote use[m  [34m│[m [34m│[m

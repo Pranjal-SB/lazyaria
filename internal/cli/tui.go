@@ -82,6 +82,7 @@ func runTUI(ctx context.Context, out, errOut io.Writer, setup bool) int {
 		StartAtLogin: startAtLogin(&installing, serviceInstaller()),
 		CrashDir:     p.StateDir,
 		Prog:         Prog,
+		NerdFont:     tui.NerdFontInstalled,
 
 		Changelog: Changelog,
 		Notes:     update.New().Notes,

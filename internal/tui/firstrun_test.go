@@ -54,7 +54,7 @@ func TestFirstRunSavesChangedOnly(t *testing.T) {
 	// From Start, back up to the glyphs, the mouse, start with login and
 	// the update check, changing each.
 	u.Send(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
-	u.Send(tea.KeyPressMsg{Code: tea.KeyRight}) // glyphs: ascii
+	u.Send(tea.KeyPressMsg{Code: tea.KeyRight}) // glyphs: unicode, from auto
 	u.Send(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
 	u.Send(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
 	u.Send(key("space")) // start with login
@@ -66,7 +66,7 @@ func TestFirstRunSavesChangedOnly(t *testing.T) {
 	u.Send(key("x")) // downloads.dir /dx
 	u.Send(key("enter"))
 	waitCalls(t, d, "config list", "config set downloads.dir /dx", "config set updates.check false",
-		"config set ui.glyphs ascii", "config set ui.first_run false")
+		"config set ui.glyphs unicode", "config set ui.first_run false")
 	waitFor(t, "start with login", func() bool { return login.Load() == 1 })
 	u.waitFor(t, textLoginOn)
 	u.quit(t)
@@ -166,12 +166,12 @@ func TestFirstRunClicks(t *testing.T) {
 		t.Fatalf("no layer %s", id)
 		return 0, 0
 	}
-	for _, id := range []string{"glyphs=2", "mouse=1", "login", "check"} {
+	for _, id := range []string{"glyphs=3", "mouse=1", "login", "check"} {
 		x, y := at(id)
 		m = click(m, x, y)
 	}
 	f := m.first
-	if f.choice != [2]int{1, 2} || !f.boxes[2].Checked || f.boxes[0].Checked || f.focus != frCheck {
+	if f.choice != [2]int{1, 3} || !f.boxes[2].Checked || f.boxes[0].Checked || f.focus != frCheck {
 		t.Fatalf("after the clicks: choices %v, boxes %v, focus %d", f.choice, f.boxes, f.focus)
 	}
 }

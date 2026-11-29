@@ -116,9 +116,9 @@ func TestSettingsEnumCycles(t *testing.T) {
 	d := shortDaemon(t)
 	u := openSettings(t, d, 120, 32, "ui.glyphs")
 	u.Send(key("enter"))
-	waitCalls(t, d, "config list", "config set ui.glyphs ascii")
+	waitCalls(t, d, "config list", "config set ui.glyphs unicode")
 	u.Send(tea.KeyPressMsg{Code: tea.KeyLeft})
-	waitCalls(t, d, "config list", "config set ui.glyphs ascii", "config set ui.glyphs unicode") // steps back from the value just set
+	waitCalls(t, d, "config list", "config set ui.glyphs unicode", "config set ui.glyphs auto") // steps back from the value just set
 	u.quit(t)
 }
 

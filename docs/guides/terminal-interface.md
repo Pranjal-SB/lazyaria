@@ -193,15 +193,21 @@ light or dark theme by itself. With `NO_COLOR` set it uses no colours.
 
 `ui.glyphs` picks the symbols:
 
-- `unicode` (the default) works with every common monospace font.
+- `auto` (the default) uses `nerd` when a Nerd Font is installed on this
+  machine and lazyaria is not running over SSH, and `unicode` otherwise.
+  It looks for the font with `fc-list` when the interface starts and when
+  the settings change. It cannot see which font your terminal actually
+  uses, so if a Nerd Font is installed but your terminal uses another
+  font, the icons show as empty boxes; pick `unicode` then.
+- `unicode` works with every common monospace font.
 - `ascii` uses plain characters, for consoles that lack the others.
-  lazyaria also uses it when `TERM` is `dumb`.
+  lazyaria also uses it when `TERM` is `dumb`, whatever `ui.glyphs` says.
 - `nerd` uses icons from a [Nerd Font](https://www.nerdfonts.com/). Turn
   it on only if your terminal uses one; otherwise the icons show as
   empty boxes.
 
 ```sh
-lazyaria config set ui.glyphs nerd
+lazyaria config set ui.glyphs unicode
 ```
 
 ## The settings screen
@@ -260,7 +266,7 @@ reaches an open interface at once.
 | Setting | What it does |
 |---|---|
 | `ui.mouse` | `all`, `cell` or `off` |
-| `ui.glyphs` | `unicode`, `ascii` or `nerd` |
+| `ui.glyphs` | `auto`, `unicode`, `ascii` or `nerd` |
 | `ui.units` | sizes in 1024 steps (`iec`, KiB) or 1000 steps (`si`, kB) |
 | `ui.wide_breakpoint` | columns from which details sit next to the list |
 | `ui.details_position` | `auto`, `right`, `bottom` or `hidden` |

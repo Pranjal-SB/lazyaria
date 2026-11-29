@@ -79,7 +79,8 @@ type Model struct {
 }
 
 func New(o Options) Model {
-	m := Model{o: o, theme: NewTheme(o.Settings.UI.Glyphs)}
+	m := Model{o: o}
+	m.theme = m.newTheme()
 	m.keys, m.keyProblems = keymap(o.Settings)
 	return m
 }

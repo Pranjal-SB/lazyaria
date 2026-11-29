@@ -178,7 +178,7 @@ warning.
 |---|---|---|---|
 | `ui.mouse` | `all` | now | Mouse reporting mode. One of: `all`, `cell`, `off`. |
 | `ui.double_click_ms` | `400` | now | Double click interval in milliseconds. |
-| `ui.glyphs` | `unicode` | now | Glyph set; nerd needs a Nerd Font. One of: `unicode`, `ascii`, `nerd`. |
+| `ui.glyphs` | `auto` | now | Glyph set; nerd needs a Nerd Font. auto uses nerd when one is installed and lazyaria is not run over SSH, else unicode; it cannot see which font the terminal uses. One of: `auto`, `unicode`, `ascii`, `nerd`. |
 | `ui.units` | `iec` | now | Size units (1024 or 1000 based). One of: `iec`, `si`. |
 | `ui.speed_unit` | `bytes` | now | Show speeds in bytes or bits. One of: `bytes`, `bits`. *Not used yet.* |
 | `ui.time_format` | `relative` | now | Timestamp format. One of: `relative`, `24h`, `12h`, `iso`. *Not used yet.* |

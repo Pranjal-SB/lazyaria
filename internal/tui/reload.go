@@ -68,10 +68,11 @@ func (m Model) keysToast() tea.Cmd {
 	return func() tea.Msg { return keyProblemsMsg{text} }
 }
 
-// newTheme is the theme ui.glyphs asks for, or ASCII on a dumb terminal.
+// newTheme is the theme ui.glyphs asks for, with auto resolved, or ASCII
+// on a dumb terminal.
 func (m Model) newTheme() Theme {
 	if m.dumb {
 		return NewTheme("ascii")
 	}
-	return NewTheme(m.o.Settings.UI.Glyphs)
+	return NewTheme(glyphSet(m.o.Settings.UI.Glyphs, m.o.NerdFont))
 }

@@ -35,7 +35,7 @@ const actSkipFirstRun = "skip_first_run"
 
 var (
 	mouseChoices = []string{"all", "cell", "off"}
-	glyphChoices = []string{"unicode", "ascii", "nerd"}
+	glyphChoices = []string{"auto", "unicode", "ascii", "nerd"}
 )
 
 // loginTimeout bounds setting up the login service, which stops the
@@ -135,7 +135,11 @@ func (f *firstRun) change(delta int) {
 	case frCheck, frAuto, frLogin:
 		f.boxes[f.focus-frCheck].Toggle()
 	case frMouse, frGlyphs:
-		c, n := &f.choice[f.focus-frMouse], len(mouseChoices) // both have three
+		n := len(mouseChoices)
+		if f.focus == frGlyphs {
+			n = len(glyphChoices)
+		}
+		c := &f.choice[f.focus-frMouse]
 		*c = ((*c+delta)%n + n) % n
 	}
 }

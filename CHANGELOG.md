@@ -5,6 +5,14 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `ui.glyphs` has a new value, `auto`, which is now the default. It uses
+  the Nerd Font icons when a Nerd Font is installed and lazyaria is not
+  running over SSH, and the plain Unicode symbols otherwise. It cannot see
+  which font your terminal uses; if the icons show as boxes, set
+  `ui.glyphs` to `unicode`. A value you already set is kept.
+
 ### Changed
 
 - The keys at the bottom of the terminal interface now include `,` for
