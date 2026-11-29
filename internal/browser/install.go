@@ -83,6 +83,7 @@ func Install(ctx context.Context, e Env, o InstallOptions, ids ...string) ([]Sta
 	if err != nil {
 		return nil, err
 	}
+	exe = stableExe(e, exe)
 	var (
 		crxFile, crxVersion string
 		crxErr              error

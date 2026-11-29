@@ -16,6 +16,7 @@ func Refresh(e Env, exe, version string) (changed bool, err error) {
 	if version == "dev" {
 		return false, nil
 	}
+	exe = stableExe(e, exe)
 	type ext struct {
 		path string
 		m    map[string]any
