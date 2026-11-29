@@ -17,8 +17,14 @@ type empty struct{}
 func (c *conn) methods() handler.Map {
 	h := c.s.h
 	ok := func(err error) (empty, error) { return empty{}, toWire(err) }
-	return handler.Map{
+	return c.gate(handler.Map{
 		"hello": handler.New(func(ctx context.Context, p HelloParams) (HelloResult, error) {
+			if p.Role != "" && p.Role != RoleCapture {
+				return HelloResult{}, jrpc2.Errorf(jrpc2.InvalidParams, "unknown role %q", p.Role)
+			}
+			if p.Role == RoleCapture {
+				c.capture.Store(true)
+			}
 			r, err := h.Hello(ctx, p)
 			return r, toWire(err)
 		}),
@@ -91,5 +97,5 @@ func (c *conn) methods() handler.Map {
 		}),
 		"config.set":   handler.New(func(ctx context.Context, p KeyParams) (empty, error) { return ok(h.ConfigSet(ctx, p.Key, p.Value)) }),
 		"config.reset": handler.New(func(ctx context.Context, p KeyParams) (empty, error) { return ok(h.ConfigReset(ctx, p.Key)) }),
-	}
+	})
 }

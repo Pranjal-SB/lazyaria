@@ -6,10 +6,13 @@ import (
 	"log/slog"
 	"net"
 	"os"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/creachadair/jrpc2"
+	"github.com/creachadair/jrpc2/handler"
 
 	"github.com/Pranjal-SB/lazyaria/internal/daemon"
 )
@@ -106,10 +109,33 @@ type conn struct {
 	srv  *jrpc2.Server
 	sock net.Conn
 
-	mu       sync.Mutex // held across (un)subscribe so they never interleave
+	capture  atomic.Bool // set by a hello with the capture role; never cleared
+	mu       sync.Mutex  // held across (un)subscribe so they never interleave
 	sub      *daemon.Sub
 	progress bool
 	pushed   chan struct{} // closed when the pusher for sub exits
+}
+
+// allowed says whether this connection may call method: a capture
+// connection only hello and capture.*, any other never capture.*.
+func (c *conn) allowed(method string) bool {
+	if method == "hello" {
+		return true
+	}
+	return strings.HasPrefix(method, "capture.") == c.capture.Load()
+}
+
+// gate wraps every method of m with the role check.
+func (c *conn) gate(m handler.Map) handler.Map {
+	for name, h := range m {
+		m[name] = func(ctx context.Context, req *jrpc2.Request) (any, error) {
+			if !c.allowed(name) {
+				return nil, jrpc2.Errorf(CodeForbidden, "%s", ErrForbidden)
+			}
+			return h(ctx, req)
+		}
+	}
+	return m
 }
 
 func (c *conn) subscribe(progress bool) {
