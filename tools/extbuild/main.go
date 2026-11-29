@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/Pranjal-SB/lazyaria/internal/browser"
@@ -63,8 +64,11 @@ func build(src, out, version, keyFile string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err := os.RemoveAll(out); err != nil {
-		return err
+	// Only what a build writes: -out may be a directory that holds other things.
+	for _, n := range []string{"chromium", "firefox", "lazyaria.crx", "lazyaria.xpi"} {
+		if err := os.RemoveAll(filepath.Join(out, n)); err != nil {
+			return err
+		}
 	}
 	var chromeZip []byte
 	for _, target := range []string{"chromium", "firefox"} {
@@ -131,8 +135,23 @@ func readTree(root string) (files, error) {
 	fsys := os.DirFS(root)
 	res := files{}
 	err := fs.WalkDir(fsys, ".", func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+		if err != nil {
 			return err
+		}
+		// Dotfiles, editor backups and swap files stay out; so does anything
+		// that is not a regular file (a symlink is never followed).
+		n := d.Name()
+		if p != "." && (strings.HasPrefix(n, ".") || strings.HasPrefix(n, "#") || strings.HasSuffix(n, "~")) {
+			if d.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if d.IsDir() {
+			return nil
+		}
+		if !d.Type().IsRegular() {
+			return nil
 		}
 		b, err := fs.ReadFile(fsys, p)
 		res[p] = b

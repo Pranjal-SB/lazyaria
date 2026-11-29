@@ -158,3 +158,45 @@ func TestCRXVerifies(t *testing.T) {
 		t.Fatalf("id %q, err %v; want %q", id, err, browser.ChromiumID())
 	}
 }
+
+func TestOutKeepsUnrelatedFiles(t *testing.T) {
+	out := t.TempDir()
+	keep := filepath.Join(out, "notes.txt")
+	os.WriteFile(keep, []byte("mine"), 0o644)
+	os.MkdirAll(filepath.Join(out, "chromium"), 0o755)
+	os.WriteFile(filepath.Join(out, "chromium", "stale.js"), nil, 0o644)
+	t.Setenv("LAZYARIA_CRX_KEY", "")
+	t.Setenv("HOME", t.TempDir())
+	var so, se bytes.Buffer
+	if code := run([]string{"-src", "../../extension", "-version", "0.2.0", "-out", out}, &so, &se); code != 0 {
+		t.Fatal(se.String())
+	}
+	if b, err := os.ReadFile(keep); err != nil || string(b) != "mine" {
+		t.Errorf("unrelated file lost: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(out, "chromium", "stale.js")); err == nil {
+		t.Error("stale build file kept")
+	}
+}
+
+func TestReadTreeSkipsJunk(t *testing.T) {
+	d := t.TempDir()
+	os.WriteFile(filepath.Join(d, "a.js"), []byte("a"), 0o644)
+	os.WriteFile(filepath.Join(d, ".a.js.swp"), []byte("x"), 0o644)
+	os.WriteFile(filepath.Join(d, "a.js~"), []byte("x"), 0o644)
+	os.WriteFile(filepath.Join(d, "#a.js#"), []byte("x"), 0o644)
+	os.MkdirAll(filepath.Join(d, ".git"), 0o755)
+	os.WriteFile(filepath.Join(d, ".git", "HEAD"), []byte("x"), 0o644)
+	secret := filepath.Join(t.TempDir(), "secret")
+	os.WriteFile(secret, []byte("s"), 0o644)
+	if err := os.Symlink(secret, filepath.Join(d, "link.js")); err != nil {
+		t.Skip("no symlinks")
+	}
+	got, err := readTree(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || string(got["a.js"]) != "a" {
+		t.Errorf("readTree kept %v", got)
+	}
+}
