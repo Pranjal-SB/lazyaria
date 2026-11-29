@@ -171,6 +171,22 @@ func (f *fakeHandler) Capture(_ context.Context, p daemon.CaptureParams) (daemon
 	f.bus.Publish(daemon.Event{Type: "job.added", Job: j})
 	return daemon.CaptureResult{Outcome: daemon.OutcomeStarted, Item: daemon.CaptureItem{Token: "tok", Name: "f"}}, nil
 }
+func (f *fakeHandler) CaptureStart(_ context.Context, tok string) (daemon.CaptureItem, error) {
+	return daemon.CaptureItem{Token: tok, Name: "f"}, nil
+}
+func (f *fakeHandler) CaptureUndo(_ context.Context, tok string) error {
+	if tok == "gone" {
+		return daemon.ErrCaptureGone
+	}
+	return nil
+}
+func (f *fakeHandler) CaptureStatus(_ context.Context, toks []string) ([]daemon.CaptureItem, error) {
+	var out []daemon.CaptureItem
+	for _, t := range toks {
+		out = append(out, daemon.CaptureItem{Token: t})
+	}
+	return out, nil
+}
 func (f *fakeHandler) SetLimit(context.Context, string, int64, int64) error { return nil }
 func (f *fakeHandler) StopSeeding(context.Context, []string) error          { return nil }
 

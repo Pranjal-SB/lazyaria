@@ -307,3 +307,11 @@ func run(t *testing.T, cmd func(context.Context, []string, io.Writer, io.Writer)
 func (f *fake) Capture(context.Context, daemon.CaptureParams) (daemon.CaptureResult, error) {
 	return daemon.CaptureResult{}, nil
 }
+
+func (f *fake) CaptureStart(context.Context, string) (daemon.CaptureItem, error) {
+	return daemon.CaptureItem{}, nil
+}
+func (f *fake) CaptureUndo(context.Context, string) error { return nil }
+func (f *fake) CaptureStatus(context.Context, []string) ([]daemon.CaptureItem, error) {
+	return nil, nil
+}

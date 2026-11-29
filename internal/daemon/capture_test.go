@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Pranjal-SB/lazyaria/internal/engine"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 )
 
@@ -183,5 +184,128 @@ func TestCaptureNameHintTraversal(t *testing.T) {
 		if (out != "" && !filepath.IsLocal(out)) || strings.Contains(out, "/") || !filepath.IsLocal(js[0].Name) {
 			t.Errorf("%q -> out %q name %q", h, out, js[0].Name)
 		}
+	}
+}
+
+func captured(t *testing.T, r *rig) CaptureItem {
+	t.Helper()
+	res, err := r.m.Capture(bg, cap1())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res.Item
+}
+
+func tokenJob(t *testing.T, r *rig, tok string) *store.Job {
+	t.Helper()
+	js, err := r.st.ListJobs(bg, store.Filter{IncludeHistory: true, CaptureTokens: []string{tok}})
+	if err != nil || len(js) != 1 {
+		t.Fatalf("%v %v", js, err)
+	}
+	return js[0]
+}
+
+func TestCaptureStartResumes(t *testing.T) {
+	r := captureRig(t)
+	r.m.s.Load().Capture.Confirm = "ask"
+	it := captured(t, r)
+	got, err := r.m.CaptureStart(bg, it.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.State != store.Queued || strings.Contains(got.Label, "waiting for you") || got.Token != it.Token {
+		t.Fatalf("%+v", got)
+	}
+	if got2, err := r.m.CaptureStart(bg, it.Token); err != nil || got2.State != store.Queued {
+		t.Fatalf("a second start: %+v %v", got2, err)
+	}
+}
+
+func TestCaptureUndoRemovesUnfinished(t *testing.T) {
+	r := captureRig(t)
+	files := &recordFiles{}
+	r.m.Files = files
+	it := captured(t, r)
+	id := tokenJob(t, r, it.Token).ID
+	ref := r.ref(t, id)
+	r.e.setState(ref, "active")
+	r.event(ref, engine.KindStart)
+	if err := r.m.CaptureUndo(bg, it.Token); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.get(t, id); got.State != store.Removed {
+		t.Fatalf("state %s", got.State)
+	}
+	if len(files.got) != 1 {
+		t.Fatalf("file removes %v, want the staging files trashed", files.got)
+	}
+	if _, err := r.m.CaptureStart(bg, it.Token); !errors.Is(err, ErrCaptureGone) {
+		t.Fatalf("a removed capture: %v", err)
+	}
+}
+
+func TestCaptureUndoFinishedRefused(t *testing.T) {
+	r := captureRig(t)
+	files := &recordFiles{}
+	r.m.Files = files
+	it := captured(t, r)
+	j := tokenJob(t, r, it.Token)
+	stageFiles(t, j, map[string]string{"f.iso": "x"})
+	r.complete(t, j, "f.iso")
+	if err := r.m.CaptureUndo(bg, it.Token); !errors.Is(err, ErrCaptureFinished) {
+		t.Fatalf("err = %v", err)
+	}
+	if got := tokenJob(t, r, it.Token); got.State != store.Done || len(files.got) != 0 {
+		t.Fatalf("state %s, removes %v", got.State, files.got)
+	}
+}
+
+func TestCaptureUndoUnknownToken(t *testing.T) {
+	r := captureRig(t)
+	captured(t, r)
+	if err := r.m.CaptureUndo(bg, strings.Repeat("ab", 16)); !errors.Is(err, ErrCaptureGone) {
+		t.Fatalf("err = %v", err)
+	}
+	// A job added the normal way has no token, so no token reaches it.
+	j := r.add(t, AddParams{URIs: []string{"http://example.com/other"}})
+	if err := r.m.CaptureUndo(bg, j.ID); err == nil {
+		t.Fatal("undo by job id")
+	}
+}
+
+func TestCaptureStatusOnlyOwnTokens(t *testing.T) {
+	r := captureRig(t)
+	a := captured(t, r)
+	p := cap1()
+	p.URL, p.NameHint, p.Size = "https://dl.example.com/g.iso", "g.iso", 5
+	res, _ := r.m.Capture(bg, p)
+	other := r.add(t, AddParams{URIs: []string{"http://example.com/other"}})
+	items, err := r.m.CaptureStatus(bg, []string{a.Token, res.Item.Token, strings.Repeat("0", 32)})
+	if err != nil || len(items) != 2 {
+		t.Fatalf("%+v %v", items, err)
+	}
+	for _, it := range items {
+		if it.Num == other.Num || it.Token == "" {
+			t.Fatalf("item %+v", it)
+		}
+	}
+	var br *BadRequestError
+	if _, err := r.m.CaptureStatus(bg, []string{a.Token, "NOT-A-TOKEN"}); !errors.As(err, &br) {
+		t.Fatalf("malformed: %v", err)
+	}
+	if items, err := r.m.CaptureStatus(bg, nil); err != nil || items == nil || len(items) != 0 {
+		t.Fatalf("empty: %#v %v", items, err)
+	}
+}
+
+func TestCaptureStatusCap(t *testing.T) {
+	r := captureRig(t)
+	toks := make([]string, 51)
+	for i := range toks {
+		toks[i] = strings.Repeat("a", 32)
+	}
+	var br *BadRequestError
+	if _, err := r.m.CaptureStatus(bg, toks); !errors.As(err, &br) {
+		t.Fatalf("err = %v", err)
 	}
 }

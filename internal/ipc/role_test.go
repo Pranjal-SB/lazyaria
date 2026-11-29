@@ -130,3 +130,32 @@ func TestCaptureRepliesRedacted(t *testing.T) {
 		t.Fatalf("event header = %q", ev.Job.Options["header"])
 	}
 }
+
+func TestCaptureMethodsOverSocket(t *testing.T) {
+	f := newFake()
+	_, p := serve(t, f)
+	c := dialCapture(t, p)
+	ctx := context.Background()
+	tok := strings.Repeat("ab", 16)
+	if it, err := c.CaptureStart(ctx, tok); err != nil || it.Token != tok {
+		t.Fatalf("start: %+v %v", it, err)
+	}
+	if err := c.CaptureUndo(ctx, "gone"); !errors.Is(err, daemon.ErrCaptureGone) {
+		t.Fatalf("undo: %v", err)
+	}
+	if err := c.CaptureUndo(ctx, tok); err != nil {
+		t.Fatal(err)
+	}
+	if its, err := c.CaptureStatus(ctx, []string{tok}); err != nil || len(its) != 1 {
+		t.Fatalf("status: %+v %v", its, err)
+	}
+	// A plain connection may not.
+	plain, err := Dial(ctx, p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer plain.Close()
+	if _, err := plain.CaptureStatus(ctx, nil); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("plain connection: %v", err)
+	}
+}

@@ -52,6 +52,20 @@ func (c *conn) methods() handler.Map {
 			r, err := h.Capture(ctx, p)
 			return r, toWire(err)
 		}),
+		"capture.start": strict(func(ctx context.Context, p CaptureTokenParams) (CaptureItemResult, error) {
+			it, err := h.CaptureStart(ctx, p.Token)
+			return CaptureItemResult{Item: it}, toWire(err)
+		}),
+		"capture.undo": strict(func(ctx context.Context, p CaptureTokenParams) (empty, error) {
+			return ok(h.CaptureUndo(ctx, p.Token))
+		}),
+		"capture.status": strict(func(ctx context.Context, p CaptureTokensParams) (CaptureItemsResult, error) {
+			its, err := h.CaptureStatus(ctx, p.Tokens)
+			if its == nil {
+				its = []daemon.CaptureItem{} // [] on the wire, never null
+			}
+			return CaptureItemsResult{Items: its}, toWire(err)
+		}),
 		"jobs.pause":        handler.New(func(ctx context.Context, p IDsParams) (empty, error) { return ok(h.Pause(ctx, p.IDs)) }),
 		"jobs.resume":       handler.New(func(ctx context.Context, p IDsParams) (empty, error) { return ok(h.Resume(ctx, p.IDs)) }),
 		"jobs.stop_seeding": handler.New(func(ctx context.Context, p IDsParams) (empty, error) { return ok(h.StopSeeding(ctx, p.IDs)) }),

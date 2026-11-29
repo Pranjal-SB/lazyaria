@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
+	"fmt"
 
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 	"github.com/Pranjal-SB/lazyaria/internal/textutil"
@@ -81,4 +83,93 @@ func (m *Manager) captureItem(j *store.Job, token string) CaptureItem {
 		it.Total = *d.TotalBytes
 	}
 	return it
+}
+
+const maxCaptureTokens = 50
+
+// tokenOK is a token's shape: 32 lowercase hex characters.
+func tokenOK(s string) bool {
+	if len(s) != 32 {
+		return false
+	}
+	for i := range len(s) {
+		if c := s[i]; (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+// byToken is the job a capture created. A browser only ever reaches jobs
+// through tokens; an unknown token, or a removed job, is ErrCaptureGone.
+func (m *Manager) byToken(ctx context.Context, token string) (*store.Job, error) {
+	if !tokenOK(token) {
+		return nil, &BadRequestError{errors.New("token must be 32 lower-case hex characters")}
+	}
+	js, err := m.st.ListJobs(ctx, store.Filter{IncludeHistory: true, CaptureTokens: []string{token}})
+	if err != nil {
+		return nil, err
+	}
+	if len(js) == 0 {
+		return nil, ErrCaptureGone
+	}
+	return js[0], nil
+}
+
+// CaptureStart starts a capture that was added paused to ask the user. A
+// job in any other state is left as it is.
+func (m *Manager) CaptureStart(ctx context.Context, token string) (CaptureItem, error) {
+	j, err := m.byToken(ctx, token)
+	if err != nil {
+		return CaptureItem{}, err
+	}
+	if j.State == store.Paused {
+		if err := m.Resume(ctx, []string{j.ID}); err != nil {
+			return CaptureItem{}, err
+		}
+		if j, err = m.byToken(ctx, token); err != nil {
+			return CaptureItem{}, err
+		}
+	}
+	return m.captureItem(j, token), nil
+}
+
+// CaptureUndo removes a capture that has not finished, and trashes its
+// unfinished files. A finished download is never touched: its file is the
+// user's now.
+func (m *Manager) CaptureUndo(ctx context.Context, token string) error {
+	j, err := m.byToken(ctx, token)
+	if err != nil {
+		return err
+	}
+	if j.State == store.Done || j.State == store.Seeding {
+		return ErrCaptureFinished
+	}
+	_, _, err = m.Remove(ctx, []string{j.ID}, true) // the undo token is dropped: the browser downloads the file itself
+	return err
+}
+
+// CaptureStatus reports the captures whose tokens are given. An unknown
+// token is left out.
+func (m *Manager) CaptureStatus(ctx context.Context, tokens []string) ([]CaptureItem, error) {
+	if len(tokens) > maxCaptureTokens {
+		return nil, &BadRequestError{fmt.Errorf("at most %d tokens at a time", maxCaptureTokens)}
+	}
+	for _, t := range tokens {
+		if !tokenOK(t) {
+			return nil, &BadRequestError{errors.New("token must be 32 lower-case hex characters")}
+		}
+	}
+	items := []CaptureItem{}
+	if len(tokens) == 0 {
+		return items, nil
+	}
+	js, err := m.st.ListJobs(ctx, store.Filter{IncludeHistory: true, CaptureTokens: tokens})
+	if err != nil {
+		return nil, err
+	}
+	for _, j := range js {
+		items = append(items, m.captureItem(j, *j.CaptureToken))
+	}
+	return items, nil
 }
