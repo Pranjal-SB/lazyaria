@@ -82,9 +82,10 @@ func (m Model) widestHints(narrow bool, toggle string) []hint {
 // hintRows puts the keys on one row w cells wide, else on two with the
 // second as full as it gets, so the first leaves the most room for the
 // footer's text. When two rows are not enough it drops the least
-// important key, keeping the order, until they fit. A single key wider
+// important key, keeping the order, until they fit; oneRow allows only
+// the one row. A single key wider
 // than the screen stays, cut off.
-func hintRows(hs []hint, w int) [][]hint {
+func hintRows(hs []hint, w int, oneRow bool) [][]hint {
 	fits := func(hs []hint) bool { return hintsWidth(hs) <= w }
 	for {
 		if fits(hs) {
@@ -94,7 +95,7 @@ func hintRows(hs []hint, w int) [][]hint {
 		for i > 1 && fits(hs[i-1:]) {
 			i--
 		}
-		if i < len(hs) && fits(hs[:i]) {
+		if !oneRow && i < len(hs) && fits(hs[:i]) {
 			return [][]hint{hs[:i], hs[i:]}
 		}
 		if len(hs) == 1 {

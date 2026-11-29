@@ -31,7 +31,11 @@ const (
 // View draws the screen from the same layers that mouse hit tests use.
 func (m Model) View() tea.View {
 	defer logPanic(m.o.CrashDir)
-	v := tea.NewView(m.compose().Render())
+	out := m.compose().Render()
+	if _, h := m.size(); strings.Count(out, "\n") >= h { // too short for the list: cut the rest, as the terminal would
+		out = strings.Join(strings.SplitN(out, "\n", h+1)[:h], "\n")
+	}
+	v := tea.NewView(out)
 	v.AltScreen = true
 	v.MouseMode = m.mouseMode()
 	v.WindowTitle = m.title()

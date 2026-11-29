@@ -17,6 +17,7 @@ const (
 	defaultH   = 24
 	rowStride  = 3 // a job takes two lines, plus a blank one between jobs
 	rowLines   = 2
+	minList    = 3 // the fewest rows the list pane gets
 )
 
 type rect struct{ x, y, w, h int }
@@ -46,15 +47,16 @@ func (m Model) layout() layout {
 		l.compact, l.wide = true, false
 	}
 	// the rows come from the widest keys, not the selected job's
+	oneRow := h < topRows+minList+2 // no room for a second row beside the list
 	rows := 1
 	for _, t := range []string{daemon.ActPause, daemon.ActResume} {
-		rows = max(rows, len(hintRows(m.widestHints(l.narrow(), t), w)))
+		rows = max(rows, len(hintRows(m.widestHints(l.narrow(), t), w, oneRow)))
 	}
-	l.hints = hintRows(m.allHints(l.narrow()), w)
+	l.hints = hintRows(m.allHints(l.narrow()), w, oneRow)
 	for len(l.hints) < rows {
 		l.hints = append(l.hints, nil)
 	}
-	body := rect{0, topRows, w, max(h-topRows-rows, 3)}
+	body := rect{0, topRows, w, max(h-topRows-rows, minList)}
 	l.list = body
 	l.footY = body.y + body.h
 	bottom := func() {
