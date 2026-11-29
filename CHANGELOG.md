@@ -5,7 +5,9 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
-First public work. lazyaria is pre-release, so commands, keys and settings
+## [0.1.0] - 2026-11-29
+
+First public release. lazyaria is pre-release, so commands, keys and settings
 may still change.
 
 ### Added
@@ -28,4 +30,16 @@ may still change.
   already has.
 - Downloads over HTTP, HTTPS, FTP, SFTP, torrents and magnet links,
   through aria2.
+- In the terminal interface: pause or resume everything at once, speed
+  limits for all downloads or one, search across the list, open a finished
+  file or its folder, copy a link or path (over SSH too, through OSC 52),
+  give a download a new link, and a right-click menu.
+- A settings screen (`,`) that applies most changes live, and a first-run
+  screen that asks for the download folder.
+- Keys can be changed in the `[keys]` table of the config file.
+- Update checks and quiet automatic updates while nothing is downloading,
+  verified against the release checksums, with a roll back if the new
+  version fails to start. `lazyaria update` updates by hand. A What's new
+  screen shows these notes after an update.
+- A one-line installer for Linux and macOS.
 - Prebuilt release binaries for Linux, macOS and FreeBSD.
