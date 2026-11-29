@@ -109,6 +109,9 @@ func redactAttr(a slog.Attr, urls bool) slog.Attr {
 var (
 	urlRe   = regexp.MustCompile(`[a-zA-Z][a-zA-Z0-9+.-]*://[^\s"'<>]+`)
 	tokenRe = regexp.MustCompile(`(?i)\btoken:[^\s"',]+`)
+	// hdrRe masks credential headers wherever they show up in text, as the
+	// rest of the line: a cookie can hold any character.
+	hdrRe = regexp.MustCompile(`(?i)\b(cookie|authorization|proxy-authorization)\s*:\s*[^\r\n"]*`)
 )
 
 // Redact strips credentials and query strings from URLs and masks aria2
@@ -116,6 +119,7 @@ var (
 func Redact(s string) string { return redact(s, true) }
 
 func redact(s string, urls bool) string {
+	s = hdrRe.ReplaceAllString(s, "$1: ***")
 	s = tokenRe.ReplaceAllStringFunc(s, func(m string) string { return m[:len("token:")] + "***" })
 	if !urls {
 		return s

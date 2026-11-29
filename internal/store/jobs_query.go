@@ -164,3 +164,38 @@ func (s *Store) CountJobs(ctx context.Context, states ...State) (int, error) {
 	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM jobs WHERE state IN (`+strings.TrimSuffix(strings.Repeat("?,", len(states)), ",")+`)`, a...).Scan(&n)
 	return n, err
 }
+
+// ScrubSecrets drops the option keys from finished jobs and from jobs
+// removed before removedBefore, and returns how many rows changed. When it
+// changed any, it checkpoints the WAL so old copies do not linger.
+func (s *Store) ScrubSecrets(ctx context.Context, keys []string, removedBefore time.Time) (int, error) {
+	if len(keys) == 0 {
+		return 0, nil
+	}
+	ph := strings.TrimSuffix(strings.Repeat("?,", len(keys)), ",")
+	var a []any
+	for _, k := range keys {
+		a = append(a, `$."`+k+`"`)
+	}
+	a = append(a, removedBefore.UnixMilli())
+	for _, k := range keys {
+		a = append(a, k)
+	}
+	r, err := s.db.ExecContext(ctx, `UPDATE jobs SET options = json_remove(options, `+ph+`)
+		WHERE (state='done' OR (state='removed' AND removed_at < ?))
+		AND EXISTS (SELECT 1 FROM json_each(jobs.options) WHERE key IN (`+ph+`))`, a...)
+	if err != nil {
+		return 0, err
+	}
+	n, err := r.RowsAffected()
+	if err == nil && n > 0 {
+		err = s.Checkpoint(ctx)
+	}
+	return int(n), err
+}
+
+// Checkpoint folds the WAL into the database and truncates it.
+func (s *Store) Checkpoint(ctx context.Context) error {
+	_, err := s.db.ExecContext(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`)
+	return err
+}

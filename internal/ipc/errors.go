@@ -131,10 +131,6 @@ func decode[T error](e *jrpc2.Error, v T) error {
 	return v
 }
 
-// secretOptions are job options whose values must never leave the daemon;
-// headers can carry Authorization or Cookie.
-var secretOptions = []string{"http-passwd", "ftp-passwd", "header"}
-
 // redact returns j with secret option values masked. j is shared with the
 // bus and the manager, so it is copied rather than changed.
 func redact(j *store.Job) *store.Job {
@@ -143,7 +139,7 @@ func redact(j *store.Job) *store.Job {
 	}
 	c := *j
 	c.Options = maps.Clone(j.Options)
-	for _, k := range secretOptions {
+	for _, k := range daemon.SecretOptions {
 		if _, ok := c.Options[k]; ok {
 			c.Options[k] = "***"
 		}

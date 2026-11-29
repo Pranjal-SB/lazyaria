@@ -123,8 +123,7 @@ func (m *Manager) publish(ctx context.Context, j *store.Job) (*store.Job, error)
 	}
 	m.prog.forget(j.ID)
 	m.dropStaging(j)
-	m.stampOrigin(ctx, j)
-	return j, nil
+	return m.finished(ctx, j), nil
 }
 
 // publishEntry moves entry i of p into j.Dir: rename, or copy where the

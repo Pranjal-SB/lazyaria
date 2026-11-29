@@ -125,3 +125,27 @@ func TestFileMode(t *testing.T) {
 		t.Errorf("log mode = %v, want 0600", fi.Mode().Perm())
 	}
 }
+
+func TestLogMasksCookieInText(t *testing.T) {
+	var buf bytes.Buffer
+	log := newLogger(&buf, Options{})
+	log.Warn("x", "err", errors.New("bad header Cookie: sid=SECRET"))
+	log.Warn("sent Authorization: Bearer SECRET2 to host")
+	if out := buf.String(); strings.Contains(out, "SECRET") {
+		t.Fatalf("log leaks a cookie: %s", out)
+	}
+}
+
+type fakeJob struct {
+	Name    string
+	Options map[string]string
+}
+
+func TestLogMasksJobOptions(t *testing.T) {
+	var buf bytes.Buffer
+	log := newLogger(&buf, Options{})
+	log.Info("x", "job", &fakeJob{"f", map[string]string{"header": "Cookie: sid=SECRET", "split": "4"}})
+	if out := buf.String(); strings.Contains(out, "SECRET") {
+		t.Fatalf("log leaks job options: %s", out)
+	}
+}

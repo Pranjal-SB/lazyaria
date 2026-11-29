@@ -212,7 +212,7 @@ func (m *Manager) to(ctx context.Context, j *store.Job, s store.State, detail st
 		}
 	})
 	if s == store.Done {
-		m.stampOrigin(ctx, j)
+		j = m.finished(ctx, j)
 	}
 	return j
 }

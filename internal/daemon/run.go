@@ -126,6 +126,7 @@ func (m *Manager) poll(ctx context.Context) {
 // purge drops removed rows older than history.purge_removed_after_days
 // and finished ones older than history.keep_days; 0 keeps them.
 func (m *Manager) purge(ctx context.Context) {
+	m.scrubSecrets(ctx)
 	for _, p := range []struct {
 		what string
 		days int

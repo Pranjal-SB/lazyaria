@@ -56,7 +56,7 @@ func openWith(p string, migs fs.FS) (*Store, error) {
 		return nil, err
 	}
 	q := url.Values{"_pragma": {
-		"journal_mode(WAL)", "synchronous(NORMAL)", "foreign_keys(ON)", "busy_timeout(5000)",
+		"journal_mode(WAL)", "synchronous(NORMAL)", "foreign_keys(ON)", "busy_timeout(5000)", "secure_delete(ON)",
 	}}
 	u := url.URL{Scheme: "file", Path: p, RawQuery: q.Encode()}
 	db, err := sql.Open("sqlite", u.String())
