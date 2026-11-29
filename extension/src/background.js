@@ -1,6 +1,7 @@
 import { PROTOCOL } from "./names.js";
 import { skipReason, inflightKey, mayRead } from "./capture.js";
 import { handleItem } from "./follow.js";
+import { getCookies, slim, downloadOptions } from "./cookies.js";
 import { captureMessage, nameHint } from "./request.js";
 import { feedback } from "./messages.js";
 import { sendHost } from "./host.js";
@@ -56,21 +57,6 @@ function claim(item) {
   return reason;
 }
 
-async function cookiesFor(item) {
-  const url = inflightKey(item);
-  const q = { url };
-  if (item.cookieStoreId) q.storeId = item.cookieStoreId;
-  try {
-    return await api.cookies.getAll(isFirefox ? { ...q, firstPartyDomain: null } : q);
-  } catch {
-    try {
-      return await api.cookies.getAll(q); // Firefox without first-party isolation rejects the key
-    } catch {
-      return [];
-    }
-  }
-}
-
 async function remember(entry) {
   const { recent = [] } = await api.storage.local.get("recent");
   await api.storage.local.set({ recent: [entry, ...recent].slice(0, RECENT_MAX) });
@@ -101,13 +87,10 @@ async function report(item, reply, fb) {
   return notify.show(fb, extra);
 }
 
-// Only what Download again and Undo need, nothing secret.
-const slim = (i) => ({ url: i.url, finalUrl: i.finalUrl, referrer: i.referrer, filename: i.filename, totalBytes: i.totalBytes, fileSize: i.fileSize });
-
 // Sends one capture to the host and tells the user. Returns the feedback; fb.fallback means the host did not take it.
 async function capture(item, again = false) {
   const msg = captureMessage(item, {
-    cookies: await cookiesFor(item),
+    cookies: await getCookies(item, (q) => api.cookies.getAll(q), isFirefox),
     userAgent: navigator.userAgent,
     browser: isFirefox ? "firefox" : "chromium",
     version: VERSION,
@@ -165,11 +148,11 @@ if (isFirefox) {
 }
 
 // The browser downloads it itself. It carries our extension id, so claim() skips it.
-async function downloadInBrowser(url, name) {
+async function downloadInBrowser(url, name, cookieStoreId) {
   try {
-    await api.downloads.download({ url, filename: name || undefined, conflictAction: "uniquify" });
+    await api.downloads.download(downloadOptions(url, name, cookieStoreId));
   } catch {
-    await api.downloads.download({ url }).catch(() => {});
+    await api.downloads.download({ url, ...(cookieStoreId ? { cookieStoreId } : {}) }).catch(() => {});
   }
 }
 
@@ -179,11 +162,11 @@ notify.listen(async (action, x) => {
     await sendHost({ type: "start", ...base, token: x.token });
   } else if (action === "undo") {
     const r = await sendHost({ type: "undo", ...base, token: x.token });
-    if (r.ok || (r.error && r.error.code === "gone")) await downloadInBrowser(x.url, x.name);
+    if (r.ok || (r.error && r.error.code === "gone")) await downloadInBrowser(x.url, x.name, x.item && x.item.cookieStoreId);
     else await notify.show({ title: "Could not undo", text: r.error?.text || "", buttons: [] }, {});
   } else if (action === "again") {
     const fb = await capture(x.item, true);
-    if (fb.fallback) await downloadInBrowser(x.url, x.name);
+    if (fb.fallback) await downloadInBrowser(x.url, x.name, x.item && x.item.cookieStoreId);
   }
 });
 
