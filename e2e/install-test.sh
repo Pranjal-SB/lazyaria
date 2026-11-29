@@ -35,6 +35,13 @@ check() {
 	echo "$out" | grep -q "checksum mismatch" || fail "no mismatch message: $out"
 	[ ! -e /tmp/t/lazyaria ] || fail "tampered binary installed"
 
+	echo "== no release published"
+	if out=$(LAZYARIA_BASE_URL=$base/none sh /install.sh --bin-dir /tmp/r 2>&1 </dev/null); then
+		fail "install with no release succeeded: $out"
+	fi
+	echo "$out" | grep -q "no lazyaria release is published yet" || fail "no clear message: $out"
+	[ ! -e /tmp/r/lazyaria ] || fail "binary installed with no release"
+
 	echo "== --no-laria"
 	sh /install.sh --bin-dir /tmp/n --no-laria --no-aria2 </dev/null >/dev/null || fail "--no-laria install"
 	[ -x /tmp/n/lazyaria ] && [ ! -e /tmp/n/laria ] || fail "--no-laria made laria"

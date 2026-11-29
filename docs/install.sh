@@ -35,12 +35,24 @@ die() {
 has() { command -v "$1" >/dev/null 2>&1; }
 
 # fetch URL FILE downloads over HTTPS only (plain HTTP is allowed only for
-# the test override LAZYARIA_BASE_URL).
+# the test override LAZYARIA_BASE_URL). It returns 4 when the server
+# answers 404 (not found), and 1 on any other failure.
 fetch() {
 	if has curl; then
-		curl -fsSL --proto "$proto" --proto-redir "$proto" --tlsv1.2 -o "$2" "$1"
+		code=$(curl -sSL --proto "$proto" --proto-redir "$proto" --tlsv1.2 -o "$2" -w '%{http_code}' "$1") || return 1
+		case $code in
+		2??) return 0 ;;
+		404) return 4 ;;
+		esac
+		warn "the server answered HTTP $code for $1"
+		return 1
 	elif has wget; then
-		wget -q -O "$2" "$1"
+		# The response headers (-S) are how both GNU and BusyBox wget
+		# tell a 404 apart from other failures.
+		wget -S -O "$2" "$1" 2>"$2.log" && return 0
+		grep -q 'HTTP/[0-9.]* 404' "$2.log" && return 4
+		cat "$2.log" >&2
+		return 1
 	else
 		die "curl or wget is needed to download lazyaria"
 	fi
@@ -210,7 +222,11 @@ main() {
 	tmp=$(mktemp -d)
 	trap 'rm -rf "$tmp"' EXIT
 	say "Downloading $asset ${version:+(v$version) }..."
-	fetch "$url/$asset" "$tmp/$asset" || die "could not download $url/$asset"
+	fetch "$url/$asset" "$tmp/$asset" || {
+		[ $? -eq 4 ] || die "could not download $url/$asset"
+		[ -z "$version" ] || die "lazyaria v$version is not published (nothing at $url/$asset). Releases: $base"
+		die "no lazyaria release is published yet (nothing at $url/$asset). Releases: $base"
+	}
 	fetch "$url/checksums.txt" "$tmp/checksums.txt" || die "could not download $url/checksums.txt"
 	want=$(awk -v f="$asset" '$2 == f { print $1 }' "$tmp/checksums.txt")
 	[ -n "$want" ] || die "$asset is not listed in checksums.txt"
