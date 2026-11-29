@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -23,7 +24,7 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 )
 
-// capSite is a page that downloads /f.bin from script after 500 ms. The
+// capSite is a page that downloads /dl?id=1 from script after 500 ms. The
 // file needs the cookie the page sets, so only a capture that carries the
 // browser's cookies can fetch it.
 func capSite(t *testing.T, data []byte) *httptest.Server {
@@ -31,9 +32,48 @@ func capSite(t *testing.T, data []byte) *httptest.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/page", func(w http.ResponseWriter, r *http.Request) {
 		http.SetCookie(w, &http.Cookie{Name: "sid", Value: "SECRET-COOKIE-4d1f", Path: "/"})
-		io.WriteString(w, `<!doctype html><title>t</title><script>setTimeout(()=>{location.href="/f.bin"},500)</script>`)
+		io.WriteString(w, `<!doctype html><title>t</title><script>setTimeout(()=>{location.href="/dl?id=1"},500)</script>`)
 	})
-	mux.HandleFunc("/f.bin", func(w http.ResponseWriter, r *http.Request) {
+	// The name only comes from Content-Disposition (and the capture's name_hint), not from the url.
+	mux.HandleFunc("/dl", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Cookie") != secretCookie {
+			http.Error(w, "no cookie", http.StatusForbidden)
+			return
+		}
+		w.Header().Set("Content-Disposition", `attachment; filename="f.bin"`)
+		w.Header().Set("Content-Type", "application/octet-stream")
+		http.ServeContent(w, r, "f.bin", time.Time{}, bytes.NewReader(data))
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+// dupSite serves a page that waits at /barrier until two tabs have loaded it, then both
+// start the same download at once, as two clicks on one link do.
+func dupSite(t *testing.T, data []byte) *httptest.Server {
+	t.Helper()
+	mux := http.NewServeMux()
+	var mu sync.Mutex
+	arrived := 0
+	both := make(chan struct{})
+	mux.HandleFunc("/page", func(w http.ResponseWriter, r *http.Request) {
+		http.SetCookie(w, &http.Cookie{Name: "sid", Value: "SECRET-COOKIE-4d1f", Path: "/"})
+		io.WriteString(w, `<!doctype html><title>t</title><script>fetch("/barrier").then(()=>{location.href="/dl?id=1"})</script>`)
+	})
+	mux.HandleFunc("/barrier", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		arrived++
+		if arrived == 2 {
+			close(both)
+		}
+		mu.Unlock()
+		select {
+		case <-both:
+		case <-r.Context().Done():
+		}
+	})
+	mux.HandleFunc("/dl", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Cookie") != secretCookie {
 			http.Error(w, "no cookie", http.StatusForbidden)
 			return
@@ -196,6 +236,9 @@ func wantCaptured(t *testing.T, e *env, bdl string, data []byte, from string) {
 	if j.State != store.Done {
 		t.Fatalf("job ended %s (%s)", j.State, deref(j.ErrorMsg))
 	}
+	if j.Name != "f.bin" {
+		t.Errorf("job name %q, want f.bin from the filename hint", j.Name)
+	}
 	checkFile(t, j, data)
 	if j.CaptureFrom == nil || *j.CaptureFrom != from {
 		t.Errorf("capture_from %q, want %q", deref(j.CaptureFrom), from)
@@ -242,6 +285,19 @@ func TestBrowserCaptureChromium(t *testing.T) { browserCapture(t, "chromium", "c
 
 func TestBrowserCaptureHelium(t *testing.T) {
 	browserCapture(t, "helium-browser", "net.imput.helium", "chromium")
+}
+
+// The same url from two tabs at once: lazyaria gets one job, the browser keeps nothing.
+func TestBrowserCaptureDoubleClick(t *testing.T) {
+	t.Parallel()
+	data := payload(512<<10, 0x78)
+	srv := dupSite(t, data)
+	e := newEnv(t, fastPoll)
+	e.ok("status")
+	r := startChromium(t, e, "chromium", "chromium", "ok")
+	r.open(srv.URL + "/page")
+	r.open(srv.URL + "/page")
+	wantCaptured(t, e, r.bdl, data, "chromium")
 }
 
 func TestBrowserCaptureHostMissingFallsBack(t *testing.T) {
