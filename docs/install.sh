@@ -147,20 +147,23 @@ data_dir() { echo "${XDG_DATA_HOME:-$HOME/.local/share}/lazyaria"; }
 
 receipt_file() { echo "$(data_dir)/install.json"; }
 
-# offer_browsers connects the browsers lazyaria finds. It asks on the
-# terminal; piped into sh there is none, so it only says what to run.
+# offer_browsers connects the browsers lazyaria finds, when there is one to
+# connect. It asks on the terminal; piped into sh there is none, so it only
+# says what to run. On an update the answer to the question defaults to no, so
+# a browser you disconnected stays that way.
 offer_browsers() {
+	# The status exits 1 for a broken browser: keep what it printed anyway. An
+	# older release prints nothing, and a machine may have nothing to connect.
+	found=$("$bin_dir/lazyaria" browser status --json 2>/dev/null) || :
+	case $found in *'"offer": true'*) ;; *) return 0 ;; esac
 	if ! (true </dev/tty) 2>/dev/null; then
 		say 'Run "lazyaria browser install" to connect your browsers.'
 		return 0
 	fi
-	# An older release has no browser command, and a machine may have no
-	# browser: both print nothing useful, so nothing is asked.
-	found=$("$bin_dir/lazyaria" browser status --json 2>/dev/null) || found=
-	case $found in "" | "[]") return 0 ;; esac
-	printf 'Connect your browsers? [Y/n] ' >/dev/tty
-	read -r answer </dev/tty || answer=
-	case $answer in [nN]*) return 0 ;; esac
+	if [ -n "${old:-}" ]; then ask='[y/N]' dflt=n; else ask='[Y/n]' dflt=y; fi
+	printf 'Connect your browsers? %s ' "$ask" >/dev/tty
+	read -r answer </dev/tty || answer=n
+	case ${answer:-$dflt} in [yY]*) ;; *) return 0 ;; esac
 	"$bin_dir/lazyaria" browser install || warn "browser setup did not finish; run \"lazyaria doctor\""
 }
 

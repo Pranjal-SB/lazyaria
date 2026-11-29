@@ -65,10 +65,22 @@ check() {
 	grep -q '"source": "script"' "$HOME/.local/share/lazyaria/install.json" || fail "no receipt"
 	echo "$out" | grep -q "Install aria2 with: " || fail "no aria2 hint"
 	echo "$out" | grep -q "is not on your PATH" || fail "no PATH hint"
-	echo "$out" | grep -q 'Run "lazyaria browser install" to connect your browsers.' || fail "no browser hint"
+	# No browser here, so there is nothing to connect and nothing to say.
+	echo "$out" | grep -q 'lazyaria browser install' && fail "browser hint with no browser"
 	[ -f "$HOME/.local/share/lazyaria/lazyaria-$version.crx" ] || fail "extension file not kept"
 	# Piped into sh there is no terminal, so nothing may have been asked.
 	echo "$out" | grep -q "Connect your browsers?" && fail "asked about browsers with no terminal"
+
+	echo "== a browser that is broken still gets the hint"
+	# A chromium on PATH with a profile, and a host file that is not ours: status exits 1.
+	mkdir -p /tmp/fakebin "$HOME/.config/chromium/Default" "$HOME/.config/chromium/NativeMessagingHosts"
+	printf '#!/bin/sh\n' >/tmp/fakebin/chromium
+	chmod +x /tmp/fakebin/chromium
+	echo '{}' >"$HOME/.config/chromium/NativeMessagingHosts/in.psbhatnagar.lazyaria.json"
+	PATH=/tmp/fakebin:$PATH "$bin/lazyaria" browser status --json >/dev/null && fail "status of a broken browser exited 0"
+	out=$(cat /install.sh | PATH=/tmp/fakebin:$PATH sh 2>&1) || fail "install with a browser: $out"
+	echo "$out" | grep -q 'Run "lazyaria browser install" to connect your browsers.' || fail "no browser hint: $out"
+	rm -rf /tmp/fakebin "$HOME/.config/chromium"
 
 	echo "== --uninstall"
 	out=$(sh /install.sh --uninstall 2>&1) || fail "uninstall: $out"
