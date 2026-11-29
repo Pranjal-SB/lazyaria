@@ -10,6 +10,7 @@ import (
 
 	"github.com/Pranjal-SB/lazyaria/internal/engine"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
+	"github.com/Pranjal-SB/lazyaria/internal/trash"
 )
 
 func captureRig(t *testing.T) *rig {
@@ -377,5 +378,20 @@ func TestCaptureUndoJobFinishesMeanwhile(t *testing.T) {
 	}
 	if _, st := removedHeader(t, r, js[0].ID); st != store.Done {
 		t.Fatalf("state %s", st)
+	}
+}
+
+func TestCaptureOnExistsOverwriteRenames(t *testing.T) {
+	r := captureRig(t)
+	r.m.s.Load().Reliability.Duplicates = "allow"
+	r.m.s.Load().Downloads.OnExists = "overwrite"
+	var trashed []string
+	r.m.trash = func(p string) (trash.Entry, error) { trashed = append(trashed, p); return trash.Entry{}, nil }
+	os.WriteFile(filepath.Join(r.dir, "f.iso"), []byte("mine"), 0o600)
+	if _, err := r.m.Capture(bg, cap1()); err != nil {
+		t.Fatal(err)
+	}
+	if len(trashed) != 0 {
+		t.Fatalf("a capture trashed %v", trashed)
 	}
 }

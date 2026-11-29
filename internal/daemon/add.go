@@ -42,7 +42,7 @@ func (m *Manager) Add(ctx context.Context, p AddParams) (*store.Job, error) {
 // row in the same insert.
 type addExtra struct {
 	token, from, referrer string
-	existsAskIsRename     bool // downloads.on_exists = ask renames, as nobody is there to ask
+	alwaysRename          bool // a taken name is renamed, whatever downloads.on_exists says: nobody is there to ask, and a web page must not trash the user's file
 }
 
 func (m *Manager) add(ctx context.Context, p AddParams, x addExtra) (*store.Job, error) {
@@ -112,9 +112,9 @@ func (m *Manager) add(ctx context.Context, p AddParams, x addExtra) (*store.Job,
 		}
 		switch onExists {
 		case "overwrite":
-			overwrite = true
+			overwrite = !x.alwaysRename
 		case "ask":
-			if !x.existsAskIsRename {
+			if !x.alwaysRename {
 				return nil, &ExistsError{Path: target}
 			}
 		}

@@ -47,7 +47,7 @@ func (m *Manager) captureNew(ctx context.Context, p CaptureParams) (CaptureResul
 		return CaptureResult{}, err
 	}
 	token := hex.EncodeToString(b)
-	j, err := m.add(ctx, ap, addExtra{token: token, from: p.Browser, referrer: p.Referer, existsAskIsRename: true})
+	j, err := m.add(ctx, ap, addExtra{token: token, from: p.Browser, referrer: p.Referer, alwaysRename: true})
 	if err != nil {
 		return CaptureResult{}, err
 	}
