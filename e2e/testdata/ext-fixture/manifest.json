@@ -1,0 +1,7 @@
+{
+  "manifest_version": 3,
+  "name": "lazyaria e2e fixture",
+  "version": "0.0.1",
+  "permissions": ["nativeMessaging", "storage"],
+  "background": { "service_worker": "background.js" }
+}
