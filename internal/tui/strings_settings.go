@@ -10,6 +10,7 @@ const (
 	textNotUsedYet       = "(not used yet)"
 	textRestartMark      = "Applies after the daemon restarts"
 	textSettingsKeys     = "↑ ↓ choose   enter change   backspace undo a change   esc close"
+	fmtSettingsTabKeys   = "%s section   "
 	textSettingsEditKeys = "enter save   esc cancel"
 	fmtSettingsKeysNote  = "Keys and colours: edit with %s config edit"
 )

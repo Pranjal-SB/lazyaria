@@ -181,7 +181,16 @@ func TestTUIActionsSmoke(t *testing.T) {
 
 	d.press(",")
 	d.wait(10*time.Second, "Settings")
-	// Move down until the switch is selected; each press redraws.
+	// Go to the tab that has the switch, then move down until it is
+	// selected; each press redraws.
+	for range len(config.Schema()) {
+		if strings.Contains(d.shown(), " paste_detection ") {
+			break
+		}
+		before := d.shown()
+		d.press("]")
+		waitFor(t, 5*time.Second, "the next tab", func() bool { return d.shown() != before })
+	}
 	const row = "▌ paste_detection"
 	for range len(config.Schema()) {
 		if strings.Contains(d.shown(), row) {

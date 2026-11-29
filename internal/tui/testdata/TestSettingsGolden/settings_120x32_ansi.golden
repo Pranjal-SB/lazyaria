@@ -1,5 +1,6 @@
+  [1mdownloads[m   limits   network   retry   bt   daemon   engine   reliability   remove   privacy   history   ui   [90m…[m
+  [34m━━━━━━━━━[90m───────────────────────────────────────────────────────────────────────────────────────────────────────────[m
 [34m╭─[m [34;1mSettings[m [34m───────────────────────────────────────────────────────────────────────────────────────────────────────────╮[m
-[34m│[m [1mdownloads[m                                                                                                            [34m│[m
 [34m│[1m▌ dir                     [m  /home/me/Downloads                                                [90moverride[m                [34m│[m
 [34m│[m    [90mApplies after the daemon restarts. Download directory; empty uses the XDG download dir or ~/Downloads.[m            [34m│[m
 [34m│[m  remember_last_dir         true                                                              [90mdefault (not used yet)[m  [34m│[m
@@ -26,7 +27,6 @@
 [34m│[m    [90mApplies after the daemon restarts. Connection timeout.[m                                                            [34m│[m
 [34m│[m  timeout                   60s                                                               [90mdefault[m                 [34m│[m
 [34m│[m    [90mApplies after the daemon restarts. Transfer timeout.[m                                                              [34m│[m
-[34m│[m  marker                    true                                                              [90mdefault[m                 [34m│[m
 [34m╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯[m
- [90m↑ ↓ choose   enter change   backspace undo a change   esc close[m
+ [90m[ ] section   ↑ ↓ choose   enter change   backspace undo a change   esc close[m
  [90mKeys and colours: edit with lazyaria config edit[m

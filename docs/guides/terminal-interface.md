@@ -207,7 +207,13 @@ lazyaria config set ui.glyphs nerd
 ## The settings screen
 
 `,` opens the settings screen, with every setting, its value and where
-the value comes from. `↑` and `↓` choose a setting. `enter` changes it:
+the value comes from. It has a tab for each section of the config file,
+such as `downloads`, `limits` and `ui`. `[` and `]` (or `shift+tab` and
+`tab`) go to the previous and next tab, the same keys as on the main
+screen, and a click on a tab opens it too. When the tabs do not fit, the
+ones next to the open tab show, and `…` stands for the others.
+
+`↑` and `↓` choose a setting in the tab. `enter` changes it:
 it flips a switch, steps to the next choice, or opens a field to type a
 value in. `space` also flips a switch, and `←` and `→` step through
 choices. `backspace` undoes a change, so the setting goes back to the
@@ -242,7 +248,8 @@ quit = ["Q"]
 The list replaces that action's keys. A key bound to two actions shows
 as a note when the interface starts, and `lazyaria doctor` reports it.
 `ctrl+c` always quits and `esc` always closes. Keys inside forms, the
-menu and the settings screen stay as they are.
+menu and the settings screen stay as they are; only the settings
+screen's tabs follow `next_tab` and `prev_tab`.
 
 ## Settings
 

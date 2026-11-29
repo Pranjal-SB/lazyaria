@@ -88,8 +88,10 @@ func (notConnected) Error() string { return textNotConnected }
 const settingsPage = 8
 
 // Update handles a key or a paste. Its keys are fixed: they are not in
-// the key table, so no rebinding can take them.
-func (s settingsScreen) Update(msg tea.Msg, d Daemon) (settingsScreen, tea.Cmd) {
+// the key table, so no rebinding can take them. Only a key the screen
+// does not use runs act, the action the key table gives it, which can
+// move between the sections as on the main screen.
+func (s settingsScreen) Update(msg tea.Msg, d Daemon, act string) (settingsScreen, tea.Cmd) {
 	if s.editing {
 		return s.editUpdate(msg, d)
 	}
@@ -131,12 +133,69 @@ func (s settingsScreen) Update(msg tea.Msg, d Daemon) (settingsScreen, tea.Cmd) 
 		if e.Source == "override" {
 			return s, s.call(d, e.Key, nil, func(ctx context.Context) error { return d.ConfigReset(ctx, e.Key) })
 		}
+	default:
+		switch act {
+		case actNextTab:
+			s.switchTab(1)
+		case actPrevTab:
+			s.switchTab(-1)
+		}
 	}
 	return s, nil
 }
 
+// move selects the setting delta rows away, within its section.
 func (s *settingsScreen) move(delta int) {
-	s.sel = min(max(s.sel+delta, 0), max(len(s.entries)-1, 0))
+	lo, hi := s.section()
+	s.sel = min(max(s.sel+delta, lo), max(hi-1, lo))
+}
+
+// sections are the sections shown, one tab each, in the daemon's order.
+func (s settingsScreen) sections() []string {
+	var out []string
+	for _, e := range s.entries {
+		if sec := settingSection(e.Key); !slices.Contains(out, sec) {
+			out = append(out, sec)
+		}
+	}
+	return out
+}
+
+// tab is the tab of the selected setting's section.
+func (s settingsScreen) tab() int {
+	return max(slices.Index(s.sections(), settingSection(s.cur().Key)), 0)
+}
+
+// section is where the selected setting's section starts and ends in
+// the list; the daemon lists a section's settings together.
+func (s settingsScreen) section() (lo, hi int) {
+	sec := settingSection(s.cur().Key)
+	lo = slices.IndexFunc(s.entries, func(e ipc.ConfigEntry) bool { return settingSection(e.Key) == sec })
+	if lo < 0 {
+		return 0, 0
+	}
+	hi = lo
+	for hi < len(s.entries) && settingSection(s.entries[hi].Key) == sec {
+		hi++
+	}
+	return lo, hi
+}
+
+// showTab selects the first setting of tab i.
+func (s *settingsScreen) showTab(i int) {
+	secs := s.sections()
+	if i < 0 || i >= len(secs) {
+		return
+	}
+	s.sel = slices.IndexFunc(s.entries, func(e ipc.ConfigEntry) bool { return settingSection(e.Key) == secs[i] })
+	s.top = 0
+}
+
+// switchTab goes delta tabs on, round from the last to the first.
+func (s *settingsScreen) switchTab(delta int) {
+	if n := len(s.sections()); n > 0 {
+		s.showTab(((s.tab()+delta)%n + n) % n)
+	}
 }
 
 // change flips a switch, steps through a choice, or starts typing.
@@ -266,7 +325,11 @@ func (m Model) gotSettings(msg configListMsg) (Model, tea.Cmd) {
 // settingsInput sends a key or a paste to the screen.
 func (m Model) settingsInput(msg tea.Msg) (Model, tea.Cmd) {
 	var cmd tea.Cmd
-	m.set, cmd = m.set.Update(msg, m.d)
+	act := ""
+	if k, ok := msg.(tea.KeyPressMsg); ok {
+		act = m.actionFor(k.String())
+	}
+	m.set, cmd = m.set.Update(msg, m.d, act)
 	m.fitSettings()
 	return m, m.cmd(cmd)
 }

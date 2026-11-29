@@ -10,6 +10,9 @@ All notable changes to this project are listed here. The format follows
 - The keys at the bottom of the terminal interface now include `,` for
   settings. When they do not fit on one line they wrap onto a second one,
   and the list gets one line shorter, instead of some keys being left out.
+- The settings screen has a tab for each section of the config file,
+  instead of one long list. `[` and `]` (or `shift+tab` and `tab`) move
+  between the tabs, as on the main screen, and a click on a tab opens it.
 
 ## [0.1.0] - 2026-11-29
 

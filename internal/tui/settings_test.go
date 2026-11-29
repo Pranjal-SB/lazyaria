@@ -71,23 +71,31 @@ func openSettings(t *testing.T, d *fakeDaemon, w, h int, to string) tui {
 	u.waitFor(t, textEngine)
 	u.Send(key(","))
 	u.waitFor(t, settingsLine(shownSettings(d.config)[0].Key))
-	for range rowOf(t, d, to) {
+	tab, row := rowOf(t, d, to)
+	for range tab {
+		u.Send(key("]"))
+	}
+	for range row {
 		u.Send(key("j"))
 	}
 	u.waitFor(t, settingsLine(to))
 	return u
 }
 
-// rowOf is the row of key on the screen, counted from the first.
-func rowOf(t *testing.T, d *fakeDaemon, key string) int {
+// rowOf is the tab of key's section, and its row in that tab, counted
+// from the first.
+func rowOf(t *testing.T, d *fakeDaemon, key string) (tab, row int) {
 	t.Helper()
-	for i, e := range shownSettings(d.config) {
+	s := settingsScreen{entries: shownSettings(d.config)}
+	for i, e := range s.entries {
 		if e.Key == key {
-			return i
+			s.sel = i
+			lo, _ := s.section()
+			return s.tab(), i - lo
 		}
 	}
 	t.Fatalf("%s is not shown", key)
-	return 0
+	return 0, 0
 }
 
 // settingsLine is how the selected row starts.

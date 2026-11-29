@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -22,41 +23,33 @@ const (
 const (
 	settingsNameMax = 28 // the name column's widest
 	settingsSrcW    = 23 // "override (not used yet)"
+	settingsTop     = 2  // the lines above the box: the tabs and their rule
 )
 
 // What a body line of the settings screen holds.
 const (
-	lineBlank = iota
-	lineHead  // a section's name
-	lineValue // a setting's name, value and source
+	lineValue = iota // a setting's name, value and source
 	lineHelp
 	lineErr
 )
 
 type setLine struct{ entry, kind int }
 
-// settingsLines lays out the body: a heading per section, then two lines
-// per setting, three with an error under it. spans[i] is where setting
-// i's lines start (its heading, if first in a section) and end; rows[i]
-// is its value line. Only the lines shown get drawn.
+// settingsLines lays out the body for the selected setting's section:
+// two lines per setting, three with an error under it. spans[i] is where
+// setting i's lines start and end; rows[i] is its value line. Settings of
+// other sections have no lines. Only the lines shown get drawn.
 func (s settingsScreen) settingsLines() (lines []setLine, spans [][2]int, rows []int) {
-	section := ""
-	for i, e := range s.entries {
+	spans, rows = make([][2]int, len(s.entries)), make([]int, len(s.entries))
+	lo, hi := s.section()
+	for i := lo; i < hi; i++ {
 		start := len(lines)
-		if sec := settingSection(e.Key); sec != section {
-			if section != "" {
-				lines = append(lines, setLine{i, lineBlank})
-				start++
-			}
-			section = sec
-			lines = append(lines, setLine{i, lineHead})
-		}
-		rows = append(rows, len(lines))
+		rows[i] = len(lines)
 		lines = append(lines, setLine{i, lineValue}, setLine{i, lineHelp})
-		if s.err != "" && s.errKey == e.Key {
+		if s.err != "" && s.errKey == s.entries[i].Key {
 			lines = append(lines, setLine{i, lineErr})
 		}
-		spans = append(spans, [2]int{start, len(lines)})
+		spans[i] = [2]int{start, len(lines)}
 	}
 	return lines, spans, rows
 }
@@ -64,6 +57,67 @@ func (s settingsScreen) settingsLines() (lines []setLine, spans [][2]int, rows [
 func settingSection(key string) string { s, _, _ := strings.Cut(key, "."); return s }
 
 func settingName(key string) string { _, n, _ := strings.Cut(key, "."); return n }
+
+// settingsTabs draws a tab per section, and the rule under them with a
+// heavy part under the selected one. When they do not all fit, the tabs
+// around the selected one show, with an ellipsis for the others.
+// spans[i] is tab i's x and width; a tab not drawn has width 0.
+func (m Model) settingsTabs(w int) (line, rule string, spans [][2]int) {
+	t, secs, cur := m.theme, m.set.sections(), m.set.tab()
+	const gap = "   "
+	ell := lipgloss.Width(t.G.ellipsis)
+	spans = make([][2]int, len(secs))
+	width := func(lo, hi int) int { // tabs lo to hi-1, and an ellipsis for each side left out
+		n := 2
+		for i := lo; i < hi; i++ {
+			n += lipgloss.Width(secs[i]) + len(gap)
+		}
+		if lo > 0 {
+			n += ell + len(gap)
+		}
+		if hi < len(secs) {
+			n += ell
+		}
+		return n
+	}
+	lo, hi := cur, min(cur+1, len(secs))
+	for lo > 0 && width(lo-1, hi) <= w {
+		lo--
+	}
+	for hi < len(secs) && width(lo, hi+1) <= w {
+		hi++
+	}
+	var b, r strings.Builder
+	b.WriteString("  ")
+	r.WriteString("  ")
+	x := 2
+	if lo > 0 {
+		b.WriteString(t.muted.Render(t.G.ellipsis) + gap)
+		r.WriteString(t.muted.Render(strings.Repeat(t.G.tabOff, ell+len(gap))))
+		x += ell + len(gap)
+	}
+	for i := lo; i < hi; i++ {
+		lw := lipgloss.Width(secs[i])
+		if i == cur {
+			b.WriteString(t.bold.Render(secs[i]))
+			r.WriteString(t.accent.Render(strings.Repeat(t.G.tabOn, lw)))
+		} else {
+			b.WriteString(secs[i])
+			r.WriteString(t.muted.Render(strings.Repeat(t.G.tabOff, lw)))
+		}
+		spans[i] = [2]int{x, lw}
+		b.WriteString(gap)
+		r.WriteString(t.muted.Render(strings.Repeat(t.G.tabOff, len(gap))))
+		x += lw + len(gap)
+	}
+	if hi < len(secs) {
+		b.WriteString(t.muted.Render(t.G.ellipsis))
+	}
+	if rest := w - 2 - x; rest > 0 {
+		r.WriteString(t.muted.Render(strings.Repeat(t.G.tabOff, rest)))
+	}
+	return fit(b.String(), w), fit(r.String(), w), spans
+}
 
 // settingsCols is where the value column goes in a body w cells wide.
 func (s settingsScreen) settingsCols(w int) (nameW, valX, valW int) {
@@ -81,8 +135,6 @@ func (m Model) drawLine(l setLine, w int) string {
 	e := s.entries[l.entry]
 	nameW, _, valW := s.settingsCols(w)
 	switch l.kind {
-	case lineHead:
-		return " " + t.bold.Render(settingSection(e.Key))
 	case lineHelp:
 		help := e.Help
 		if !e.Live {
@@ -115,9 +167,9 @@ func (m Model) drawLine(l setLine, w int) string {
 	return ""
 }
 
-// settingsBodyH is how many body lines show: the screen less the box and
-// the two footer lines.
-func settingsBodyH(h int) int { return max(h-4, 1) }
+// settingsBodyH is how many body lines show: the screen less the tabs,
+// the box and the two footer lines.
+func settingsBodyH(h int) int { return max(h-settingsTop-4, 1) }
 
 // fitSettings scrolls the selected setting into view and sizes the field.
 func (m *Model) fitSettings() {
@@ -153,19 +205,28 @@ func (m Model) settingsLayers() []*lipgloss.Layer {
 	hitBox := func(id string, x, y, w, z int) {
 		layers = append(layers, lipgloss.NewLayer(blank(w, 1)).ID(id).X(x).Y(y).Z(z))
 	}
+	tabs, rule, tabSpans := m.settingsTabs(w)
+	for i, sp := range tabSpans {
+		if sp[1] > 0 {
+			hitBox(layerTab+strconv.Itoa(i), sp[0], 0, sp[1], zRow)
+		}
+	}
 	body := make([]string, 0, end-top)
 	for i, l := range lines[top:end] {
 		body = append(body, m.drawLine(l, w-2))
-		key := s.entries[l.entry].Key
+		key, y := s.entries[l.entry].Key, settingsTop+1+i
 		switch {
 		case top+i == rows[l.entry]:
-			hitBox(layerSetVal+key, 1+valX, 1+i, valW, zModal)
+			hitBox(layerSetVal+key, 1+valX, y, valW, zModal)
 			fallthrough
 		case top+i < spans[l.entry][1] && top+i > rows[l.entry]:
-			hitBox(layerSet+key, 1, 1+i, w-2, zRow)
+			hitBox(layerSet+key, 1, y, w-2, zRow)
 		}
 	}
 	keys := textSettingsKeys
+	if tk := strings.TrimSpace(m.keyFor(actPrevTab) + " " + m.keyFor(actNextTab)); tk != "" {
+		keys = fmt.Sprintf(fmtSettingsTabKeys, tk) + keys
+	}
 	if s.editing {
 		keys = textSettingsEditKeys
 	}
@@ -174,7 +235,8 @@ func (m Model) settingsLayers() []*lipgloss.Layer {
 		note, _, _ = m.toastView()
 	}
 	screen := strings.Join([]string{
-		pane(t, titleSettings, strings.Join(body, "\n"), w, h-2, true),
+		tabs, rule,
+		pane(t, titleSettings, strings.Join(body, "\n"), w, h-settingsTop-2, true),
 		fit(" "+t.muted.Render(keys), w),
 		fit(" "+note, w),
 	}, "\n")
@@ -182,8 +244,14 @@ func (m Model) settingsLayers() []*lipgloss.Layer {
 }
 
 // settingsClick selects the row under the pointer; on its value it also
-// changes it, as enter does.
+// changes it, as enter does. A click on a tab shows its section.
 func (m Model) settingsClick(kind, id string) (Model, tea.Cmd) {
+	if i, err := strconv.Atoi(id); kind == "tab" && err == nil {
+		m.set.editing, m.set.editW = false, 0
+		m.set.showTab(i)
+		m.fitSettings()
+		return m, nil
+	}
 	i := slices.IndexFunc(m.set.entries, func(e ipc.ConfigEntry) bool { return e.Key == id })
 	if i < 0 || (kind != "set" && kind != "setv") {
 		return m, nil
