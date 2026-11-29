@@ -4,6 +4,8 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
+
+	"github.com/Pranjal-SB/lazyaria/internal/daemon"
 )
 
 const (
@@ -43,8 +45,16 @@ func (m Model) layout() layout {
 	if w < minWidth || h < minHeight {
 		l.compact, l.wide = true, false
 	}
+	// the rows come from the widest keys, not the selected job's
+	rows := 1
+	for _, t := range []string{daemon.ActPause, daemon.ActResume} {
+		rows = max(rows, len(hintRows(m.widestHints(l.narrow(), t), w)))
+	}
 	l.hints = hintRows(m.allHints(l.narrow()), w)
-	body := rect{0, topRows, w, max(h-topRows-max(len(l.hints), 1), 3)}
+	for len(l.hints) < rows {
+		l.hints = append(l.hints, nil)
+	}
+	body := rect{0, topRows, w, max(h-topRows-rows, 3)}
 	l.list = body
 	l.footY = body.y + body.h
 	bottom := func() {

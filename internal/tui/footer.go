@@ -31,9 +31,12 @@ func (m Model) hints() []hint { return slices.Concat(m.layout().hints...) }
 // allHints are the keys for the selected job, built from what the daemon
 // says it allows, plus the ones that always work. narrow says enter
 // opens the details pane.
-func (m Model) allHints(narrow bool) []hint {
+func (m Model) allHints(narrow bool) []hint { return m.jobHints(m.selected(), narrow) }
+
+// jobHints are allHints for job j, nil for none.
+func (m Model) jobHints(j *store.Job, narrow bool) []hint {
 	hs := []hint{{m.keyFor(actAdd), hintAdd, actAdd}}
-	if j := m.selected(); j != nil {
+	if j != nil {
 		switch {
 		case slices.Contains(j.Actions, daemon.ActPause):
 			hs = append(hs, hint{m.keyFor(actToggle), hintPause, actToggle})
@@ -67,6 +70,13 @@ func hintsWidth(hs []hint) int {
 		n += lipgloss.Width(h.key) + 1 + lipgloss.Width(h.label)
 	}
 	return n
+}
+
+// widestHints are the most keys any job can bring, for the footer's height
+// to hold still as the selection and its actions change.
+func (m Model) widestHints(narrow bool, toggle string) []hint {
+	j := &store.Job{Path: "-", Actions: []string{toggle, daemon.ActRefresh, daemon.ActOpen, daemon.ActRemove}}
+	return m.jobHints(j, narrow)
 }
 
 // hintRows puts the keys on one row w cells wide, else on two with the
