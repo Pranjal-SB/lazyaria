@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/Pranjal-SB/lazyaria/internal/browser/crx"
@@ -149,6 +151,20 @@ func Install(ctx context.Context, e Env, o InstallOptions, ids ...string) ([]Sta
 	return out, nil
 }
 
+// sharesGecko finds a detected Firefox-family browser, other than b and not
+// in removing, that reads the same host file as b.
+func (e Env) sharesGecko(b Browser, removing []Browser) (Browser, bool) {
+	for _, o := range Known {
+		if o.Kind != Firefox || o.ID == b.ID || e.HostManifestPath(o) != e.HostManifestPath(b) || !(e.native(o) || e.sandboxed(o)) {
+			continue
+		}
+		if !slices.ContainsFunc(removing, func(r Browser) bool { return r.ID == o.ID }) {
+			return o, true
+		}
+	}
+	return Browser{}, false
+}
+
 // ours reports whether a JSON file in a browser dir is one lazyaria wrote.
 func (e Env) ours(path string) bool {
 	var m struct {
@@ -163,22 +179,36 @@ func (e Env) ours(path string) bool {
 }
 
 // Uninstall removes the files Install wrote for the named browsers (none
-// named: all of them), and only those that are ours. Once no browser is
-// connected, the wrapper and the extension files go too.
-func Uninstall(e Env, ids ...string) ([]Status, error) {
-	var bs []Browser
-	if len(ids) == 0 {
-		bs = Known
-	} else {
-		var err error
-		if bs, err = pick(e, ids); err != nil {
-			return nil, err
+// named: all of them), and only those that are ours. A named browser need
+// not be installed any more. Firefox and Zen share one host file, so it
+// stays, with a line on w, while the other is detected and not being
+// removed. Once no browser is connected, the wrapper and the extension
+// files go too.
+func Uninstall(e Env, w io.Writer, ids ...string) ([]Status, error) {
+	if w == nil {
+		w = io.Discard
+	}
+	bs := Known
+	if len(ids) > 0 {
+		bs = nil
+		for _, id := range ids {
+			b, ok := ByID(id)
+			if !ok {
+				return nil, fmt.Errorf("unknown browser %q (known: %s)", id, strings.Join(IDs(), ", "))
+			}
+			bs = append(bs, b)
 		}
 	}
 	var out []Status
 	for _, b := range bs {
 		for _, p := range []string{e.HostManifestPath(b), e.externalPath(b)} {
 			if p != "" && e.ours(p) {
+				if b.Kind == Firefox && p == e.HostManifestPath(b) {
+					if other, ok := e.sharesGecko(b, bs); ok {
+						fmt.Fprintf(w, "kept %s: %s still uses it (run `lazyaria browser uninstall %s %s` to remove it)\n", p, other.Name, b.ID, other.ID)
+						continue
+					}
+				}
 				if err := os.Remove(p); err != nil {
 					return out, err
 				}

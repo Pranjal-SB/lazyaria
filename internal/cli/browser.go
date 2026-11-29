@@ -61,7 +61,7 @@ func Browser(ctx context.Context, args []string, out, errOut io.Writer) int {
 		}
 		st, err = browser.Install(ctx, e, o, ids...)
 	case "uninstall":
-		st, err = browser.Uninstall(e, ids...)
+		st, err = browser.Uninstall(e, out, ids...)
 	default:
 		st = browser.StatusAll(e)
 		if len(st) == 0 && !*asJSON {

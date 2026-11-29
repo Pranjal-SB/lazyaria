@@ -287,13 +287,13 @@ func TestUninstallOnlyOurs(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Removing one browser keeps the shared files for the other.
-	if _, err := Uninstall(e, "chromium"); err != nil {
+	if _, err := Uninstall(e, nil, "chromium"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(WrapperPath(e)); err != nil {
 		t.Error("the wrapper went while Firefox is still connected")
 	}
-	if _, err := Uninstall(e); err != nil {
+	if _, err := Uninstall(e, nil); err != nil {
 		t.Fatal(err)
 	}
 	if after := listFiles(t, e.home()); !slices.Equal(before, after) {
