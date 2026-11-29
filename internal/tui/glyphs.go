@@ -9,7 +9,8 @@ import (
 	"time"
 )
 
-// fcListTimeout bounds the font lookup, which runs before the first frame.
+// fcListTimeout bounds the font lookup, which the command line starts in
+// the background so the interface rarely waits for it.
 const fcListTimeout = 500 * time.Millisecond
 
 // sshVars are set in a session over SSH, where the fonts installed here

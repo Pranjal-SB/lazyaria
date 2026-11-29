@@ -68,6 +68,7 @@ func runTUI(ctx context.Context, out, errOut io.Writer, setup bool) int {
 		applyOverrides(ctx, c, s) // a daemon that cannot list them leaves the local ones
 		c.Close()
 	}
+	go tui.NerdFontInstalled() // warm the cached font lookup off the UI goroutine
 	note, err := tui.Run(ctx, tui.Options{
 		Dial: func(ctx context.Context) (tui.Daemon, error) {
 			c, err := dial(ctx)
