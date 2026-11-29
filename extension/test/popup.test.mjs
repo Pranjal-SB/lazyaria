@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recentRow } from "../src/rows.js";
+import { recentRow, neverFlags } from "../src/rows.js";
 
 const entry = (over = {}) => ({ token: "t".repeat(32), name: "f.iso", outcome: "started", ...over });
 
@@ -38,4 +38,13 @@ test("an undone capture says it was downloaded in the browser, whatever the host
 });
 test("a token gone for another reason still says gone", () => {
   assert.equal(recentRow(entry({ outcome: "started" }), undefined), "f.iso · gone");
+});
+
+test("the never-capture button is offered once per host, on its newest row", () => {
+  const rows = [{ host: "a.com" }, { host: "a.com" }, { host: "b.com" }, { host: "a.com" }, { host: "" }];
+  assert.deepEqual(neverFlags(rows, []), [true, false, true, false, false]);
+});
+test("a host already on the never list gets no button", () => {
+  const rows = [{ host: "a.com" }, { host: "b.com" }, { host: "a.com" }];
+  assert.deepEqual(neverFlags(rows, ["a.com"]), [false, true, false]);
 });

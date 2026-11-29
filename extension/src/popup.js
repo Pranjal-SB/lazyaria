@@ -1,7 +1,7 @@
 import { DOCS_URL, PROTOCOL } from "./names.js";
 import { sendHost, makePortClient } from "./host.js";
 import { createPoller, isLive, diffRows } from "./poll.js";
-import { recentRow } from "./rows.js";
+import { recentRow, neverFlags } from "./rows.js";
 import { versionNote } from "./version.js";
 import { firstPending, removePending, startPending } from "./pending.js";
 
@@ -45,6 +45,7 @@ function makeRow(entry, text) {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = "Never capture from " + entry.host;
+    b.setAttribute("aria-label", b.textContent);
     b.addEventListener("click", () => addNeverSite(entry.host));
     li.append(b);
   }
@@ -66,11 +67,8 @@ async function render({ poll = true } = {}) {
   if (!pending) $("pending-error").hidden = true;
   if (pending) $("pending-name").textContent = pending.name;
 
-  const entries = local.recent.map((e) => ({
-    ...e,
-    key: e.token || String(e.at),
-    never: Boolean(e.host) && !local.neverSites.includes(e.host),
-  }));
+  const flags = neverFlags(local.recent, local.neverSites);
+  const entries = local.recent.map((e, i) => ({ ...e, key: e.token || String(e.at), never: flags[i] }));
   const next = entries.map((e) => ({ key: e.key, never: e.never, text: recentRow(e, statusItems.get(e.token)) }));
   const d = diffRows(shown, next);
   const list = $("recent");

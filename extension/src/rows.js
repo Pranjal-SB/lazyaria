@@ -28,3 +28,14 @@ function word(entry, item) {
       return item.state || "queued";
   }
 }
+
+// Which rows offer "Never capture from <host>": the newest row of each host, unless the host is
+// already on the list. One button per host, not one per row.
+export function neverFlags(entries, neverSites) {
+  const seen = new Set();
+  return entries.map((e) => {
+    if (!e.host || seen.has(e.host)) return false;
+    seen.add(e.host);
+    return !neverSites.includes(e.host);
+  });
+}
