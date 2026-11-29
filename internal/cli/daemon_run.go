@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Pranjal-SB/lazyaria/internal/aria2"
+	"github.com/Pranjal-SB/lazyaria/internal/browser"
 	"github.com/Pranjal-SB/lazyaria/internal/buildinfo"
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/daemon"
@@ -137,6 +138,7 @@ func (d *daemonProc) run(ctx context.Context, ready func()) (int, error) {
 	serveDone := make(chan struct{})
 	go func() { ipc.Serve(serveCtx, d.l, handler{Manager: d.m, d: d}); close(serveDone) }()
 	ready()
+	go d.refreshBrowserFiles()
 	d.log.Info("daemon started", "pid", os.Getpid(), "mode", s.Daemon.Mode, "socket", d.paths.Socket, "upgraded", d.handoff != nil)
 
 	upgrade := d.loop(ctx)
@@ -217,5 +219,21 @@ func (d *daemonProc) kick() {
 	select {
 	case d.wake <- struct{}{}:
 	default:
+	}
+}
+
+// refreshBrowserFiles keeps the browser extension files current after
+// lazyaria updated itself. It never touches the network.
+func (d *daemonProc) refreshBrowserFiles() {
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	changed, err := browser.Refresh(browser.EnvFromOS(), exe, buildinfo.Version)
+	switch {
+	case err != nil:
+		d.log.Warn("could not update the browser extension files", "err", err)
+	case changed:
+		d.log.Info("updated the browser extension files; restart your browsers to load the new version")
 	}
 }
