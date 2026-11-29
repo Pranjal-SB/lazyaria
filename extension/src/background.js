@@ -1,6 +1,7 @@
 import { PROTOCOL } from "./names.js";
 import { skipReason, inflightKey, mayRead } from "./capture.js";
 import { handleItem } from "./follow.js";
+import { resumeStranded } from "./recover.js";
 import { getCookies, slim, downloadOptions } from "./cookies.js";
 import { captureMessage, nameHint } from "./request.js";
 import { feedback } from "./messages.js";
@@ -17,7 +18,9 @@ const RECENT_MAX = 20;
 // without awaiting; two events can then never both pass the same check.
 let enabled = true;
 let neverSites = new Set();
-const inflight = new Map(); // url -> expiry (ms); mirrored to storage.session so a worker restart keeps it
+const inflight = new Map(); // url -> expiry (ms)
+// Firefox only: mirrored to storage.session, so a download left paused by a killed event page is
+// found again at startup. Chromium holds suggest() in the worker; nothing there survives a kill.
 
 const ready = (async () => {
   const [local, session] = await Promise.all([
@@ -26,7 +29,10 @@ const ready = (async () => {
   ]);
   enabled = local.enabled !== false;
   neverSites = new Set(local.neverSites);
-  for (const [u, t] of Object.entries(session.inflight)) inflight.set(u, t);
+  if (isFirefox) {
+    await resumeStranded({ saved: session.inflight, search: (q) => api.downloads.search(q), resume: (id) => api.downloads.resume(id) }).catch(() => {});
+  }
+  await api.storage.session.remove("inflight").catch(() => {});
 })();
 
 api.storage.onChanged.addListener((ch, area) => {
@@ -36,6 +42,7 @@ api.storage.onChanged.addListener((ch, area) => {
 });
 
 function saveInflight() {
+  if (!isFirefox) return Promise.resolve();
   return api.storage.session.set({ inflight: Object.fromEntries(inflight) }).catch(() => {});
 }
 function release(item) {
