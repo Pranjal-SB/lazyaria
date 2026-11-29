@@ -1,7 +1,24 @@
 // One line of the popup's recent list. item is the host's status for the
 // entry's token, or undefined when the host no longer knows it.
 export function recentRow(entry, item) {
-  return `${entry.name} · ${word(entry, item)}`;
+  const { name, state } = recentParts(entry, item);
+  return `${name} · ${state}`;
+}
+
+// The same line in two parts, so the popup can give the name the room and keep the state in view.
+export function recentParts(entry, item) {
+  return { name: entry.name, state: word(entry, item) };
+}
+
+// Which rows offer "Never capture from <host>": the newest row of each host, unless the host is
+// already on the list. One button per host, not one per row.
+export function neverFlags(entries, neverSites) {
+  const seen = new Set();
+  return entries.map((e) => {
+    if (!e.host || seen.has(e.host)) return false;
+    seen.add(e.host);
+    return !neverSites.includes(e.host);
+  });
 }
 
 function word(entry, item) {
@@ -27,15 +44,4 @@ function word(entry, item) {
     default:
       return item.state || "queued";
   }
-}
-
-// Which rows offer "Never capture from <host>": the newest row of each host, unless the host is
-// already on the list. One button per host, not one per row.
-export function neverFlags(entries, neverSites) {
-  const seen = new Set();
-  return entries.map((e) => {
-    if (!e.host || seen.has(e.host)) return false;
-    seen.add(e.host);
-    return !neverSites.includes(e.host);
-  });
 }

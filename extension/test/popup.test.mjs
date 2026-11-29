@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recentRow, neverFlags } from "../src/rows.js";
+import { recentRow, recentParts, neverFlags } from "../src/rows.js";
 
 const entry = (over = {}) => ({ token: "t".repeat(32), name: "f.iso", outcome: "started", ...over });
 
@@ -38,6 +38,12 @@ test("an undone capture says it was downloaded in the browser, whatever the host
 });
 test("a token gone for another reason still says gone", () => {
   assert.equal(recentRow(entry({ outcome: "started" }), undefined), "f.iso · gone");
+});
+
+test("recentParts splits the name from the state, and recentRow joins them", () => {
+  const e = entry();
+  assert.deepEqual(recentParts(e, { state: "done" }), { name: "f.iso", state: "done" });
+  assert.equal(recentRow(e, { state: "done" }), "f.iso · done");
 });
 
 test("the never-capture button is offered once per host, on its newest row", () => {

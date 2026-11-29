@@ -1,7 +1,7 @@
 import { DOCS_URL, PROTOCOL } from "./names.js";
 import { sendHost, makePortClient } from "./host.js";
 import { createPoller, isLive, diffRows } from "./poll.js";
-import { recentRow, neverFlags } from "./rows.js";
+import { recentParts, neverFlags } from "./rows.js";
 import { versionNote } from "./version.js";
 import { firstPending, removePending, startPending } from "./pending.js";
 
@@ -36,15 +36,25 @@ const poller = createPoller({
   live: isLive,
 });
 
-function makeRow(entry, text) {
+function makeRow(entry, state) {
   const li = document.createElement("li");
-  const span = document.createElement("span");
-  span.textContent = text;
-  li.append(span);
+  const line = document.createElement("div");
+  line.className = "line";
+  const name = document.createElement("span");
+  name.className = "name";
+  name.textContent = entry.name;
+  name.title = entry.name; // the full name when the line is cut
+  const st = document.createElement("span");
+  st.className = "state";
+  st.textContent = state;
+  line.append(name, st);
+  li.append(line);
   if (entry.never) {
     const b = document.createElement("button");
     b.type = "button";
+    b.className = "never";
     b.textContent = "Never capture from " + entry.host;
+    b.title = b.textContent;
     b.setAttribute("aria-label", b.textContent);
     b.addEventListener("click", () => addNeverSite(entry.host));
     li.append(b);
@@ -69,14 +79,14 @@ async function render({ poll = true } = {}) {
 
   const flags = neverFlags(local.recent, local.neverSites);
   const entries = local.recent.map((e, i) => ({ ...e, key: e.token || String(e.at), never: flags[i] }));
-  const next = entries.map((e) => ({ key: e.key, never: e.never, text: recentRow(e, statusItems.get(e.token)) }));
+  const next = entries.map((e) => ({ key: e.key, never: e.never, text: recentParts(e, statusItems.get(e.token)).state }));
   const d = diffRows(shown, next);
   const list = $("recent");
   if (d.rebuild) {
     lis = entries.map((e, i) => makeRow(e, next[i].text));
     list.replaceChildren(...lis);
   } else {
-    for (const u of d.updates) lis[u.index].firstChild.textContent = u.text; // in place: focus stays
+    for (const u of d.updates) lis[u.index].querySelector(".state").textContent = u.text; // in place: focus stays
   }
   shown = next;
   $("empty").hidden = local.recent.length > 0;
