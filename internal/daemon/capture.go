@@ -18,6 +18,9 @@ func (m *Manager) Capture(ctx context.Context, p CaptureParams) (CaptureResult, 
 	}
 	m.captureMu.Lock()
 	defer m.captureMu.Unlock()
+	if res, done, err := m.captureKnown(ctx, p); done {
+		return res, err
+	}
 	return m.captureNew(ctx, p)
 }
 

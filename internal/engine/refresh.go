@@ -22,12 +22,24 @@ var errStopped = errors.New("download stopped during refresh")
 // same gid (a paused one stays paused), and its .aria2 control file makes
 // it resume. Only if aria2 refuses the old gid does the download come back
 // under a new ref.
-func (e *aria2Engine) ChangeURI(ctx context.Context, ref EngineRef, uri string) (EngineRef, string, error) {
+func (e *aria2Engine) ChangeURI(ctx context.Context, ref EngineRef, uri string, set map[string]string) (EngineRef, string, error) {
 	if err := checkRefreshURI(uri); err != nil {
+		return "", "", err
+	}
+	if err := checkOptions(set); err != nil {
 		return "", "", err
 	}
 	auth := map[string]string{}
 	clean := SplitAuth([]string{uri}, "", "", auth)[0]
+	drops := false // a deletion cannot be done on a running download
+	for k, v := range set {
+		if v == "" {
+			drops = true
+		} else {
+			auth[k] = v // changeOption on a running download, an add option otherwise
+		}
+	}
+	unpause := false // the download was running: the paused path adds it again running
 	for {
 		var s aria2.Status
 		if err := e.call(ctx, "aria2.tellStatus", &s, string(ref), []string{"status", "dir", "files", "bittorrent", "completedLength"}); err != nil {
@@ -44,7 +56,14 @@ func (e *aria2Engine) ChangeURI(ctx context.Context, ref EngineRef, uri string) 
 			// (aria2 1.37). Removing and re-adding it paused avoids that.
 			// Its options are read first: aria2 may forget it on remove.
 			opts := e.keptOptions(ctx, ref)
-			opts["pause"] = "true"
+			for k, v := range set {
+				if v == "" {
+					delete(opts, k)
+				}
+			}
+			if !unpause {
+				opts["pause"] = "true"
+			}
 			if err := e.call(ctx, "aria2.remove", nil, string(ref)); err != nil {
 				return "", "", fmt.Errorf("refresh %s: %w", ref, err)
 			}
@@ -53,6 +72,16 @@ func (e *aria2Engine) ChangeURI(ctx context.Context, ref EngineRef, uri string) 
 			}
 			return e.readd(ctx, ref, &s, clean, auth, opts)
 		case "active", "waiting":
+			if drops {
+				if err := e.call(ctx, "aria2.pause", nil, string(ref)); err != nil {
+					return "", "", fmt.Errorf("refresh %s: %w", ref, err)
+				}
+				if _, err := e.waitState(ctx, ref, "paused", "complete", "error", "removed"); err != nil {
+					return "", "", fmt.Errorf("refresh %s: %w", ref, err)
+				}
+				unpause, drops = true, false
+				continue // reread, then take the paused path
+			}
 			err := e.swapURI(ctx, ref, clean, auth)
 			if errors.Is(err, errStopped) {
 				continue // reread dir and files, then take the re-add path
@@ -65,7 +94,13 @@ func (e *aria2Engine) ChangeURI(ctx context.Context, ref EngineRef, uri string) 
 			}
 			return ref, "", nil
 		case "error":
-			return e.readd(ctx, ref, &s, clean, auth, e.keptOptions(ctx, ref))
+			opts := e.keptOptions(ctx, ref)
+			for k, v := range set {
+				if v == "" {
+					delete(opts, k)
+				}
+			}
+			return e.readd(ctx, ref, &s, clean, auth, opts)
 		case "removed":
 			return "", "", fmt.Errorf("refresh %s: the download was removed; add the link again", ref)
 		}

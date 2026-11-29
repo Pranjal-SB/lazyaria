@@ -30,7 +30,8 @@ type fakeEngine struct {
 	addEntered   chan struct{} // receives once per Add when set
 	addBlock     chan struct{} // Add waits on it when set
 	onAdd        func(ref engine.EngineRef)
-	changeRef    engine.EngineRef // ChangeURI result when set
+	changeSet    []map[string]string // the set of each ChangeURI
+	changeRef    engine.EngineRef    // ChangeURI result when set
 	changeErr    error
 	restarted    string // Resume and ChangeURI report it as the old file
 	pauseErr     error
@@ -125,9 +126,10 @@ func (f *fakeEngine) Remove(_ context.Context, ref engine.EngineRef) error {
 	return nil
 }
 
-func (f *fakeEngine) ChangeURI(_ context.Context, ref engine.EngineRef, _ string) (engine.EngineRef, string, error) {
+func (f *fakeEngine) ChangeURI(_ context.Context, ref engine.EngineRef, _ string, set map[string]string) (engine.EngineRef, string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.changeSet = append(f.changeSet, set)
 	if f.changeErr != nil {
 		return "", "", f.changeErr
 	}

@@ -18,7 +18,10 @@ type Engine interface {
 	// and the old file, unfinished, is left behind.
 	Resume(ctx context.Context, ref EngineRef) (restarted string, err error)
 	Remove(ctx context.Context, ref EngineRef) error
-	ChangeURI(ctx context.Context, ref EngineRef, uri string) (newRef EngineRef, restarted string, err error) // may return a new ref
+	// ChangeURI may return a new ref. set replaces options the download kept
+	// (header, referer, user-agent ...); "" deletes one. Deleting one from a
+	// running download goes the paused path: pause, remove, add again.
+	ChangeURI(ctx context.Context, ref EngineRef, uri string, set map[string]string) (newRef EngineRef, restarted string, err error)
 	Status(ctx context.Context, refs []EngineRef) ([]EngineStatus, error)
 	List(ctx context.Context) ([]EngineStatus, error)                  // everything the engine knows, for reconcile
 	Details(ctx context.Context, ref EngineRef) (EngineDetails, error) // files, servers/peers

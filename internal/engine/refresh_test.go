@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -21,7 +22,7 @@ func TestChangeURIOnPaused(t *testing.T) {
 	}
 	waitStatus(t, e, ref, 5*time.Second, func(s EngineStatus) bool { return s.State == "paused" })
 
-	got, _, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("new.bin", testutil.ModeOK))
+	got, _, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("new.bin", testutil.ModeOK), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +57,7 @@ func TestChangeURIOnStartedPausedStaysPaused(t *testing.T) {
 		t.Fatal(err)
 	}
 	paused := waitStatus(t, e, ref, 5*time.Second, func(s EngineStatus) bool { return s.State == "paused" })
-	got, _, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("new.bin", testutil.ModeOK))
+	got, _, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("new.bin", testutil.ModeOK), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +100,7 @@ func TestChangeURIOnActive(t *testing.T) {
 	fs := testutil.NewFaultServer(t, map[string][]byte{"old.bin": data, "new.bin": data})
 	ref := add(t, e, AddRequest{URIs: []string{fs.URL("old.bin", testutil.ModeSlow)}})
 	waitStatus(t, e, ref, 5*time.Second, func(s EngineStatus) bool { return s.Done > 0 })
-	got, _, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("new.bin", testutil.ModeOK))
+	got, _, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("new.bin", testutil.ModeOK), nil)
 	if err != nil || got != ref {
 		t.Fatalf("ref %s err %v", got, err)
 	}
@@ -116,7 +117,7 @@ func TestReaddKeepsGID(t *testing.T) {
 	fs := testutil.NewFaultServer(t, map[string][]byte{"g.bin": data})
 	ref := add(t, e, AddRequest{URIs: []string{fs.URL("g.bin", testutil.Mode403)}})
 	waitEvent(t, e, ref, KindError, 10*time.Second)
-	got, _, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("g.bin", testutil.ModeOK))
+	got, _, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("g.bin", testutil.ModeOK), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +151,7 @@ func TestChangeURIOnError(t *testing.T) {
 		t.Fatalf("want a partial code-22 error, got %+v", st)
 	}
 
-	got, _, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("fresh.bin", testutil.ModeOK))
+	got, _, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("fresh.bin", testutil.ModeOK), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +184,7 @@ func TestChangeURIAfterQuickError(t *testing.T) {
 		t.Fatalf("want a partial error, got %+v", st)
 	}
 
-	got, _, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("fresh.bin", testutil.ModeOK))
+	got, _, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("fresh.bin", testutil.ModeOK), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -237,7 +238,7 @@ func TestChangeURIOnPausedWithoutControlFile(t *testing.T) {
 	if err := os.Remove(paused.Path + ".aria2"); err != nil {
 		t.Fatal(err)
 	}
-	_, old, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("new.bin", testutil.ModeOK))
+	_, old, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("new.bin", testutil.ModeOK), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,4 +262,44 @@ func checkPayload(t *testing.T, e Engine, ref EngineRef, want []byte) {
 	if b, err := os.ReadFile(st.Path); err != nil || !bytes.Equal(b, want) {
 		t.Fatalf("%s ended complete with the wrong bytes (%v)", st.Path, err)
 	}
+}
+
+func headerOf(t *testing.T, e *aria2Engine, ref EngineRef) string {
+	t.Helper()
+	var o map[string]any
+	rawCall(t, e, "aria2.getOption", &o, string(ref))
+	return fmt.Sprint(o["header"])
+}
+
+// A refresh with new header, referer and user-agent replaces the kept ones
+// instead of adding beside them, and "" deletes one.
+func TestChangeURIReplacesHeader(t *testing.T) {
+	t.Parallel()
+	e, _ := startEngine(t)
+	fs := testutil.NewFaultServer(t, map[string][]byte{"old.bin": data, "new.bin": data})
+	ref := add(t, e, AddRequest{URIs: []string{fs.URL("old.bin", testutil.ModeSlow)}, Paused: true,
+		Options: map[string]string{"header": "Cookie: a=1", "referer": "http://old.example/"}})
+	got, _, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("new.bin", testutil.ModeOK),
+		map[string]string{"header": "Cookie: b=2", "user-agent": "UA/2"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var o map[string]any
+	rawCall(t, e, "aria2.getOption", &o, string(got))
+	if h := fmt.Sprint(o["header"]); strings.Contains(h, "a=1") || !strings.Contains(h, "b=2") || o["user-agent"] != "UA/2" || o["referer"] != "http://old.example/" {
+		t.Fatalf("options after refresh: header %v ua %v referer %v", o["header"], o["user-agent"], o["referer"])
+	}
+	// Deleting the header on a running download goes the paused path and
+	// leaves it running.
+	if _, err := e.Resume(ctxT(t, 5*time.Second), got); err != nil {
+		t.Fatal(err)
+	}
+	got, _, err = e.ChangeURI(ctxT(t, 10*time.Second), got, fs.URL("new.bin", testutil.ModeOK), map[string]string{"header": ""})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h := headerOf(t, e, got); strings.Contains(h, "b=2") {
+		t.Fatalf("the deleted header is still set: %s", h)
+	}
+	waitEvent(t, e, got, KindComplete, 20*time.Second)
 }

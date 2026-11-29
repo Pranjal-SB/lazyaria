@@ -140,6 +140,12 @@ func (m *Manager) warnRestarted(id, path string) {
 // RefreshURI points a job at a new link, keeping what it has downloaded,
 // and clears its error.
 func (m *Manager) RefreshURI(ctx context.Context, id, uri string) (*store.Job, error) {
+	return m.refresh(ctx, id, uri, nil, "")
+}
+
+// refresh is RefreshURI that also replaces the options in set ("" deletes
+// one) and puts detail on the job's refreshed event.
+func (m *Manager) refresh(ctx context.Context, id, uri string, set map[string]string, detail string) (*store.Job, error) {
 	if err := CheckLink(uri); err != nil {
 		return nil, &BadRequestError{err}
 	}
@@ -162,9 +168,16 @@ func (m *Manager) RefreshURI(ctx context.Context, id, uri string) (*store.Job, e
 	}
 	opts := maps.Clone(j.Options)
 	clean := engine.SplitAuth([]string{uri}, "", "", opts)[0]
+	for k, v := range set {
+		if v == "" {
+			delete(opts, k)
+		} else {
+			opts[k] = v
+		}
+	}
 	newRef := ""
 	if j.EngineRef != nil {
-		r, restarted, err := m.e.ChangeURI(ctx, refOf(j), uri)
+		r, restarted, err := m.e.ChangeURI(ctx, refOf(j), uri, set)
 		if err != nil && !m.lost(ctx, refOf(j)) {
 			return nil, err
 		}
@@ -179,8 +192,14 @@ func (m *Manager) RefreshURI(ctx context.Context, id, uri string) (*store.Job, e
 	}
 	m.cancelRetry(id)
 	stopped := j.State == store.Error || j.State == store.RetryWait
-	j, err = m.change(ctx, id, "refreshed", "", func(x *store.Job) {
+	j, err = m.change(ctx, id, "refreshed", detail, func(x *store.Job) {
 		x.URIs, x.Options = []string{clean}, opts
+		if v, ok := set["referer"]; ok {
+			x.Referrer = nil
+			if v != "" {
+				x.Referrer = &v
+			}
+		}
 		if x.Out == nil && x.Name != "" && x.Name != "download" {
 			// The job keeps the name it shows, not one from the new link.
 			// "download" is the placeholder before a metalink or torrent
