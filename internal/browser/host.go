@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/creachadair/jrpc2"
 
@@ -20,6 +21,10 @@ import (
 // ErrAutoStartOff is what a failed dial wraps when daemon.auto_start is off,
 // so the host can say how to start the daemon.
 var ErrAutoStartOff = errors.New("lazyaria is not running and daemon.auto_start is off; start it with `lazyaria daemon`")
+
+// callTimeout bounds one request's dial and daemon call, so a stuck daemon
+// cannot hang the host and the extension; tests shorten it.
+var callTimeout = 30 * time.Second
 
 // Capturer is the daemon side of the host: the four capture calls.
 type Capturer interface {
@@ -95,6 +100,8 @@ func (h *host) scrub(s string) string {
 }
 
 func (h *host) handle(ctx context.Context, raw []byte) Reply {
+	ctx, cancel := context.WithTimeout(ctx, callTimeout)
+	defer cancel()
 	h.cookie = ""
 	var req Request
 	dec := json.NewDecoder(bytes.NewReader(raw))
@@ -174,6 +181,15 @@ func (h *host) fromErr(typ string, err error) Reply {
 		pm  *ipc.ErrProtocolMismatch
 	)
 	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		// The connection may still owe an answer; drop it so the next request starts clean.
+		sent := h.cap != nil // false: the dial itself timed out
+		h.close()
+		h.cap = nil
+		if typ == "capture" && sent {
+			return h.fail(ErrInternal, "lazyaria did not answer in time, so the download may have been added. Check `laria list` before clicking again.")
+		}
+		return h.fail(ErrUnreachable, "lazyaria did not answer in time. Run `laria doctor`, then try again.")
 	case errors.Is(err, daemon.ErrCaptureGone):
 		return h.fail(ErrGone, "lazyaria no longer has this download. Start it again from the page.")
 	case errors.Is(err, daemon.ErrCaptureFinished):
