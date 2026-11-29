@@ -10,7 +10,7 @@ lazyaria is a download manager for the terminal. It keeps a list of
 downloads and runs them with aria2, in a background process that only runs
 while there is work to do.
 
-lazyaria is pre-release. These pages describe what works today: the
+lazyaria is at 0.1, its first release. These pages describe what works today: the
 terminal interface, which `lazyaria` opens with no command, and the
 command line, which works next to it.
 

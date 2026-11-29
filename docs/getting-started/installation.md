@@ -6,7 +6,7 @@ nav_order: 1
 
 # Installation
 
-lazyaria is pre-release. Install it with one command:
+Install lazyaria with one command:
 
 ```sh
 curl -fsSL https://pranjal-sb.github.io/lazyaria/install.sh | sh

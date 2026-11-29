@@ -2,9 +2,9 @@
 
 A download manager for the terminal, built on aria2.
 
-> **Status: pre-release.** lazyaria is not ready for use yet. The terminal
-> interface and the command line described here work, but commands, keys
-> and settings may still change.
+> **Status: 0.1, the first release.** The terminal interface and the
+> command line described here work. Commands, keys and settings may still
+> change before 1.0.
 
 ![The terminal interface: adding a download, a speed limit, search and the settings screen](docs/demo.gif)
 
@@ -119,7 +119,7 @@ The [documentation](docs/README.md) has four parts:
 
 ## Contributing
 
-lazyaria is pre-release, so expect things to move. Bug reports and ideas
+lazyaria is young, so expect things to move before 1.0. Bug reports and ideas
 are welcome as issues. Please open an issue before a large change. See
 [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, see
 [SECURITY.md](SECURITY.md).
