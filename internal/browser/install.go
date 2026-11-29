@@ -1,0 +1,206 @@
+package browser
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+
+	"github.com/Pranjal-SB/lazyaria/internal/browser/crx"
+)
+
+// startBrowser opens a page in a browser; tests replace it.
+var startBrowser = func(bin string, args ...string) error {
+	cmd := exec.Command(bin, args...)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	return cmd.Process.Release()
+}
+
+// writeAtomic writes through a temp file and a rename, creating the dirs.
+func writeAtomic(path string, data []byte, mode os.FileMode) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".lazyaria-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	_, err = tmp.Write(data)
+	if err == nil {
+		err = tmp.Chmod(mode)
+	}
+	if cerr := tmp.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
+}
+
+func writeJSON(path string, v any) error {
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return err
+	}
+	return writeAtomic(path, append(b, '\n'), 0o644)
+}
+
+// pick resolves ids to browsers: none means every detected one.
+func pick(e Env, ids []string) ([]Browser, error) {
+	if len(ids) == 0 {
+		return Detect(e), nil
+	}
+	var out []Browser
+	for _, id := range ids {
+		b, ok := ByID(id)
+		if !ok {
+			return nil, fmt.Errorf("unknown browser %q (known: %s)", id, strings.Join(IDs(), ", "))
+		}
+		out = append(out, b)
+	}
+	return out, nil
+}
+
+// Install connects the named browsers (none named: every detected one) by
+// writing per-user files only. A Chromium browser takes effect at its next
+// start; a Firefox one also needs the add-on.
+func Install(ctx context.Context, e Env, o InstallOptions, ids ...string) ([]Status, error) {
+	bs, err := pick(e, ids)
+	if err != nil {
+		return nil, err
+	}
+	exe, err := filepath.Abs(o.Exe)
+	if err != nil {
+		return nil, err
+	}
+	var (
+		crxFile, crxVersion string
+		crxErr              error
+		crxDone             bool
+		out                 []Status
+	)
+	for _, b := range bs {
+		if !e.native(b) { // Flatpak/Snap only, or not installed at all
+			out = append(out, StatusOf(e, b))
+			continue
+		}
+		if err := writeAtomic(WrapperPath(e), []byte(wrapperScript(exe)), 0o755); err != nil {
+			return out, err
+		}
+		if b.Kind == Chromium {
+			if !crxDone {
+				crxDone = true
+				if crxFile, crxErr = FindCRX(ctx, e, o); crxErr == nil {
+					data, err := os.ReadFile(crxFile)
+					if err == nil {
+						crxVersion, err = crx.Manifest(data)
+					}
+					if err == nil {
+						err = writeAtomic(CRXPath(e), data, 0o644)
+					}
+					if err != nil {
+						return out, err
+					}
+				}
+			}
+			if crxErr != nil {
+				s := StatusOf(e, b)
+				s.State, s.Detail, s.Fix = Broken, crxErr.Error(), "pass the extension with --crx FILE"
+				out = append(out, s)
+				continue
+			}
+			if err := writeJSON(e.HostManifestPath(b), map[string]any{
+				"name": HostName, "description": "lazyaria browser capture", "path": WrapperPath(e),
+				"type": "stdio", "allowed_origins": []string{"chrome-extension://" + ChromiumID() + "/"},
+			}); err != nil {
+				return out, err
+			}
+			if err := writeJSON(e.externalPath(b), map[string]string{
+				"external_crx": CRXPath(e), "external_version": crxVersion,
+			}); err != nil {
+				return out, err
+			}
+		} else {
+			if err := writeJSON(e.HostManifestPath(b), map[string]any{
+				"name": HostName, "description": "lazyaria browser capture", "path": WrapperPath(e),
+				"type": "stdio", "allowed_extensions": []string{GeckoID},
+			}); err != nil {
+				return out, err
+			}
+			if AMOURL != "" {
+				if bin := e.binary(b); bin != "" {
+					_ = startBrowser(bin, AMOURL) // best effort: status still says what is missing
+				}
+			}
+		}
+		out = append(out, StatusOf(e, b))
+	}
+	return out, nil
+}
+
+// ours reports whether a JSON file in a browser dir is one lazyaria wrote.
+func (e Env) ours(path string) bool {
+	var m struct {
+		Name string `json:"name"`
+		CRX  string `json:"external_crx"`
+	}
+	b, err := os.ReadFile(path)
+	if err != nil || json.Unmarshal(b, &m) != nil {
+		return false
+	}
+	return m.Name == HostName || (m.CRX != "" && filepath.Dir(m.CRX) == DataDir(e))
+}
+
+// Uninstall removes the files Install wrote for the named browsers (none
+// named: all of them), and only those that are ours. Once no browser is
+// connected, the wrapper and the extension files go too.
+func Uninstall(e Env, ids ...string) ([]Status, error) {
+	var bs []Browser
+	if len(ids) == 0 {
+		bs = Known
+	} else {
+		var err error
+		if bs, err = pick(e, ids); err != nil {
+			return nil, err
+		}
+	}
+	var out []Status
+	for _, b := range bs {
+		for _, p := range []string{e.HostManifestPath(b), e.externalPath(b)} {
+			if p != "" && e.ours(p) {
+				if err := os.Remove(p); err != nil {
+					return out, err
+				}
+			}
+		}
+	}
+	left := false
+	for _, b := range Known {
+		for _, p := range []string{e.HostManifestPath(b), e.externalPath(b)} {
+			if p != "" && e.ours(p) {
+				left = true
+			}
+		}
+	}
+	if !left {
+		files, _ := filepath.Glob(filepath.Join(DataDir(e), "lazyaria*.crx"))
+		for _, p := range append(files, WrapperPath(e)) {
+			if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+				return out, err
+			}
+		}
+	}
+	for _, b := range bs {
+		if e.native(b) || e.sandboxed(b) {
+			out = append(out, StatusOf(e, b))
+		}
+	}
+	return out, nil
+}
