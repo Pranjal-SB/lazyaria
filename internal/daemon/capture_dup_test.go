@@ -229,3 +229,15 @@ func TestCaptureRefreshNeedsSameSite(t *testing.T) {
 		t.Fatalf("engine set %v", set)
 	}
 }
+
+func TestCaptureMagnetSkipsRefresh(t *testing.T) {
+	r := captureRig(t)
+	pausedISO(t, r)
+	p := newCap("")
+	p.Referer = "https://dl.example.com/page"
+	p.URL = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=f.iso"
+	res, err := r.m.Capture(bg, p)
+	if err != nil || res.Outcome == OutcomeRefreshed {
+		t.Fatalf("%+v %v", res, err)
+	}
+}

@@ -26,7 +26,7 @@ func (m *Manager) captureKnown(ctx context.Context, p CaptureParams) (res Captur
 	// A refresh needs a known size (same name and an unknown size could be a
 	// different file), a job a capture made, and the same site: a page must
 	// not steer another download, or its credentials, to a host of its own.
-	if j, err := m.st.FindByNameSize(ctx, name, p.Size, store.Paused, store.Error, store.RetryWait); err == nil && j.CaptureFrom != nil && sameSite(j, p) && !isBT(j.Kind) {
+	if j, err := m.st.FindByNameSize(ctx, name, p.Size, store.Paused, store.Error, store.RetryWait); err == nil && j.CaptureFrom != nil && sameSite(j, p) && !isBT(j.Kind) && !strings.HasPrefix(strings.ToLower(p.URL), "magnet:") {
 		cookie := ""
 		if p.Cookie != "" {
 			cookie = "Cookie: " + p.Cookie
