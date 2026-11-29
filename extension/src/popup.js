@@ -1,5 +1,6 @@
 import { DOCS_URL, PROTOCOL } from "./names.js";
-import { sendHost } from "./host.js";
+import { sendHost, makePortClient } from "./host.js";
+import { createPoller, isLive, diffRows } from "./poll.js";
 import { recentRow } from "./rows.js";
 import { versionNote } from "./version.js";
 import { firstPending, removePending, startPending } from "./pending.js";
@@ -15,7 +16,42 @@ async function addNeverSite(host) {
   await render();
 }
 
-async function render() {
+// One host port for the whole time the popup is open; the poller asks on it one call at a time.
+const hostPort = makePortClient((name) => api.runtime.connectNative(name));
+let statusItems = new Map(); // token -> the host's status
+let shown = []; // the rows on screen: {key, text, never}
+let lis = []; // their <li>, same order
+
+const poller = createPoller({
+  request: async () => {
+    const { recent = [] } = await api.storage.local.get("recent");
+    const tokens = recent.map((r) => r.token).filter(Boolean);
+    if (!tokens.length) return { ok: true, items: [] };
+    return hostPort.send({ type: "status", protocol: PROTOCOL, version: VERSION, tokens });
+  },
+  apply: (r) => {
+    if (r.ok) statusItems = new Map((r.items || []).map((i) => [i.token, i]));
+    render({ poll: false });
+  },
+  live: isLive,
+});
+
+function makeRow(entry, text) {
+  const li = document.createElement("li");
+  const span = document.createElement("span");
+  span.textContent = text;
+  li.append(span);
+  if (entry.never) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "Never capture from " + entry.host;
+    b.addEventListener("click", () => addNeverSite(entry.host));
+    li.append(b);
+  }
+  return li;
+}
+
+async function render({ poll = true } = {}) {
   const local = await api.storage.local.get({ enabled: true, recent: [], neverSites: [], hostState: null });
   const pending = firstPending((await api.storage.session.get("pending")).pending);
 
@@ -30,30 +66,23 @@ async function render() {
   if (!pending) $("pending-error").hidden = true;
   if (pending) $("pending-name").textContent = pending.name;
 
-  const tokens = local.recent.map((r) => r.token).filter(Boolean);
-  let items = [];
-  if (tokens.length) {
-    const r = await sendHost({ type: "status", protocol: PROTOCOL, version: VERSION, tokens });
-    if (r.ok) items = r.items || [];
-  }
-  const byToken = new Map(items.map((i) => [i.token, i]));
+  const entries = local.recent.map((e) => ({
+    ...e,
+    key: e.token || String(e.at),
+    never: Boolean(e.host) && !local.neverSites.includes(e.host),
+  }));
+  const next = entries.map((e) => ({ key: e.key, never: e.never, text: recentRow(e, statusItems.get(e.token)) }));
+  const d = diffRows(shown, next);
   const list = $("recent");
-  list.replaceChildren();
-  for (const entry of local.recent) {
-    const li = document.createElement("li");
-    const text = document.createElement("span");
-    text.textContent = recentRow(entry, byToken.get(entry.token));
-    li.append(text);
-    if (entry.host && !local.neverSites.includes(entry.host)) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = "Never capture from " + entry.host;
-      b.addEventListener("click", () => addNeverSite(entry.host));
-      li.append(b);
-    }
-    list.append(li);
+  if (d.rebuild) {
+    lis = entries.map((e, i) => makeRow(e, next[i].text));
+    list.replaceChildren(...lis);
+  } else {
+    for (const u of d.updates) lis[u.index].firstChild.textContent = u.text; // in place: focus stays
   }
+  shown = next;
   $("empty").hidden = local.recent.length > 0;
+  if (poll) poller.kick();
 }
 
 $("enabled").addEventListener("change", async (e) => {
@@ -83,5 +112,7 @@ $("grant").addEventListener("click", async () => {
   if (await api.permissions.request({ origins: ["<all_urls>"] })) $("perm").hidden = true;
 });
 
+// A capture that lands while the popup is open starts the poll again.
+api.storage.onChanged.addListener(() => render());
+addEventListener("pagehide", () => { poller.stop(); hostPort.close(); });
 render();
-setInterval(render, 2000);
