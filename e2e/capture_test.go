@@ -112,17 +112,7 @@ func TestCaptureLeavesNoCookie(t *testing.T) {
 	waitFor(t, 30*time.Second, "the daemon to exit", func() bool { return !alive(pid) })
 	waitFor(t, 10*time.Second, "its processes to exit", func() bool { return len(e.procs()) == 0 })
 
-	for _, root := range []string{e.root, e.rt} {
-		filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-			if err != nil || !d.Type().IsRegular() {
-				return nil
-			}
-			if b, err := os.ReadFile(p); err == nil && bytes.Contains(b, []byte("SECRET-COOKIE-4d1f")) {
-				t.Errorf("%s holds the cookie", p)
-			}
-			return nil
-		})
-	}
+	noCookieAnywhere(t, e)
 }
 
 func TestCaptureRoleOverRealSocket(t *testing.T) {
@@ -140,4 +130,86 @@ func TestCaptureRoleOverRealSocket(t *testing.T) {
 	if _, err := plain.CaptureStatus(context.Background(), nil); !errors.Is(err, ipc.ErrForbidden) {
 		t.Fatalf("capture.status on a plain connection: %v", err)
 	}
+}
+
+// noCookieAnywhere fails if the cookie is in any file under the state, data
+// and runtime dirs.
+func noCookieAnywhere(t *testing.T, e *env) {
+	t.Helper()
+	for _, root := range []string{e.root, e.rt} {
+		filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+			if err != nil || !d.Type().IsRegular() {
+				return nil
+			}
+			if b, err := os.ReadFile(p); err == nil && bytes.Contains(b, []byte("SECRET-COOKIE-4d1f")) {
+				t.Errorf("%s holds the cookie", p)
+			}
+			return nil
+		})
+	}
+}
+
+// stallServer accepts a download of f.bin and never sends a byte of it, so
+// the job stays unfinished.
+func stallServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	done := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "1048576")
+		w.WriteHeader(http.StatusOK)
+		w.(http.Flusher).Flush()
+		select {
+		case <-done:
+		case <-r.Context().Done():
+		}
+	}))
+	t.Cleanup(func() { close(done); srv.Close() })
+	return srv
+}
+
+func stopDaemon(t *testing.T, e *env) {
+	t.Helper()
+	pid := e.status().PID
+	syscall.Kill(pid, syscall.SIGTERM)
+	waitFor(t, 30*time.Second, "the daemon to exit", func() bool { return !alive(pid) })
+	waitFor(t, 10*time.Second, "its processes to exit", func() bool { return len(e.procs()) == 0 })
+}
+
+// A capture the browser undoes leaves no cookie behind.
+func TestCaptureUndoLeavesNoCookie(t *testing.T) {
+	t.Parallel()
+	srv := stallServer(t)
+	e := newEnv(t, fastPoll)
+	c := e.captureClient()
+	res := e.capture(c, srv, 1<<20)
+	if err := c.CaptureUndo(context.Background(), res.Item.Token); err != nil {
+		t.Fatal(err)
+	}
+	stopDaemon(t, e)
+	noCookieAnywhere(t, e)
+}
+
+// A plain remove with no undo window leaves no cookie behind either.
+func TestRemoveWithoutUndoLeavesNoCookie(t *testing.T) {
+	t.Parallel()
+	srv := stallServer(t)
+	e := newEnv(t, fastPoll)
+	c := e.captureClient()
+	res := e.capture(c, srv, 1<<20)
+	plain := e.dial()
+	ctx := context.Background()
+	if err := plain.ConfigSet(ctx, "remove.undo_seconds", "0"); err != nil {
+		t.Fatal(err)
+	}
+	var id string
+	for _, x := range e.jobs() {
+		if x.Num == res.Item.Num {
+			id = x.ID
+		}
+	}
+	if _, _, err := plain.Remove(ctx, []string{id}, false); err != nil {
+		t.Fatal(err)
+	}
+	stopDaemon(t, e)
+	noCookieAnywhere(t, e)
 }
