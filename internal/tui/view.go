@@ -90,8 +90,8 @@ func (m Model) layers() []*lipgloss.Layer {
 	foot, areas := m.footer(l)
 	for _, a := range areas {
 		// a key cut off below or right of the screen cannot be clicked
-		if l.footY < l.h && a.x+a.w <= l.w {
-			hitBox(a.id, a.x, l.footY, a.w, 1, zRow)
+		if l.footY+a.y < l.h && a.x+a.w <= l.w {
+			hitBox(a.id, a.x, l.footY+a.y, a.w, 1, zRow)
 		}
 	}
 

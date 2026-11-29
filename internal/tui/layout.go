@@ -7,8 +7,7 @@ import (
 )
 
 const (
-	topRows    = 4 // top bar, a blank line, the tabs and their rule
-	footerRows = 1
+	topRows    = 4  // top bar, a blank line, the tabs and their rule
 	minWidth   = 80 // below 80x24 rows are compact and details hidden
 	minHeight  = 24
 	bottomRows = 8 // the details pane under the list on narrow layouts
@@ -26,8 +25,9 @@ type layout struct {
 	compact bool // one-line rows, no details
 	wide    bool // job numbers shown, details beside the list
 	list    rect
-	details rect // w == 0: hidden
-	footY   int  // the footer's row; at or past h when the terminal is too short to show it
+	details rect     // w == 0: hidden
+	footY   int      // the footer's first row; at or past h when the terminal is too short to show it
+	hints   [][]hint // the footer's keys, one or two rows of them
 }
 
 func (m Model) size() (int, int) {
@@ -40,7 +40,11 @@ func (m Model) size() (int, int) {
 func (m Model) layout() layout {
 	w, h := m.size()
 	l := layout{w: w, h: h, wide: w >= m.o.Settings.UI.WideBreakpoint}
-	body := rect{0, topRows, w, max(h-topRows-footerRows, 3)}
+	if w < minWidth || h < minHeight {
+		l.compact, l.wide = true, false
+	}
+	l.hints = hintRows(m.allHints(l.narrow()), w)
+	body := rect{0, topRows, w, max(h-topRows-max(len(l.hints), 1), 3)}
 	l.list = body
 	l.footY = body.y + body.h
 	bottom := func() {
@@ -49,8 +53,7 @@ func (m Model) layout() layout {
 		l.details = rect{0, body.y + l.list.h, w, dh}
 	}
 	switch pos := m.o.Settings.UI.DetailsPosition; {
-	case w < minWidth || h < minHeight:
-		l.compact, l.wide = true, false
+	case l.compact:
 	case pos == "hidden":
 	case l.wide && pos == "bottom":
 		bottom()

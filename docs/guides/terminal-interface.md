@@ -56,6 +56,13 @@ that says what is going on, such as `paused`, `retrying` or
 `link expired`. Every state has an icon and a word, so nothing depends on
 colour alone.
 
+The bottom of the screen shows keys: what the selected download allows,
+then `,` for settings, `?` for every key and `q` to quit. A key you moved
+in `[keys]` shows there as you bound it. When the keys do not fit on one
+line they take two, and the list gets one line shorter. On a terminal
+too narrow for two lines, the least used keys are left out; `?` still
+lists them all.
+
 ### Details
 
 On a terminal at least 100 columns wide, the details of the selected

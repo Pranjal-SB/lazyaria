@@ -160,6 +160,17 @@ func TestHelpShowsRebound(t *testing.T) {
 	}
 }
 
+func TestFooterShowsReboundSettings(t *testing.T) {
+	o := options(t)
+	if m := update(New(o), tea.WindowSizeMsg{Width: 120, Height: 40}); hintKey(m, actSettings) != "," {
+		t.Fatalf("footer shows %q for settings, want ,", hintKey(m, actSettings))
+	}
+	o.Settings = bound(o.Settings, "settings", "f2")
+	if m := update(New(o), tea.WindowSizeMsg{Width: 120, Height: 40}); hintKey(m, actSettings) != "f2" {
+		t.Fatalf("footer shows %q for settings, want f2", hintKey(m, actSettings))
+	}
+}
+
 func hintKey(m Model, action string) string {
 	for _, h := range m.hints() {
 		if h.action == action {

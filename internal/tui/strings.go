@@ -54,13 +54,14 @@ const (
 	fmtEmptyBack     = "Press %s to see what is downloading."
 	emptyKeepGoing   = "Downloads keep going after you quit."
 
-	hintAdd     = "add"
-	hintPause   = "pause"
-	hintResume  = "resume"
-	hintRemove  = "remove"
-	hintDetails = "details"
-	hintHelp    = "keys"
-	hintQuit    = "quit"
+	hintAdd      = "add"
+	hintPause    = "pause"
+	hintResume   = "resume"
+	hintRemove   = "remove"
+	hintDetails  = "details"
+	hintSettings = "settings"
+	hintHelp     = "keys"
+	hintQuit     = "quit"
 )
 
 // Help, dialogs and toasts.

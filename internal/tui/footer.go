@@ -14,21 +14,24 @@ import (
 // hint is one footer key: the key, what it does, and the action it runs.
 type hint struct{ key, label, action string }
 
-// area is a clickable span of one line: a layer id, its x and width.
+// area is a clickable span of the footer: a layer id, the footer row it
+// is on, its x and width.
 type area struct {
-	id   string
-	x, w int
+	id      string
+	y, x, w int
 }
 
-// maxHints is how many keys the footer shows; ? lists the rest.
-const maxHints = 6
+// hintPriority is which keys stay when they do not fit in two rows; ?
+// lists them all.
+var hintPriority = []string{actAdd, actToggle, actRefresh, actOpen, actRemove, actHelp, actSettings, actDetails, actQuit}
 
-// hintPriority is which keys stay when there are more than maxHints.
-var hintPriority = []string{actAdd, actToggle, actRefresh, actOpen, actRemove, actHelp, actDetails, actQuit}
+// hints are the keys the footer shows, first row first.
+func (m Model) hints() []hint { return slices.Concat(m.layout().hints...) }
 
-// hints are the keys for the selected job, built from what the daemon
-// says it allows, plus the ones that always work.
-func (m Model) hints() []hint {
+// allHints are the keys for the selected job, built from what the daemon
+// says it allows, plus the ones that always work. narrow says enter
+// opens the details pane.
+func (m Model) allHints(narrow bool) []hint {
 	hs := []hint{{m.keyFor(actAdd), hintAdd, actAdd}}
 	if j := m.selected(); j != nil {
 		switch {
@@ -46,24 +49,56 @@ func (m Model) hints() []hint {
 		if slices.Contains(j.Actions, daemon.ActRemove) {
 			hs = append(hs, hint{m.keyFor(actRemove), hintRemove, actRemove})
 		}
-		if m.layout().narrow() && m.o.Settings.UI.DetailsPosition != "hidden" {
+		if narrow && m.o.Settings.UI.DetailsPosition != "hidden" {
 			hs = append(hs, hint{m.keyFor(actDetails), hintDetails, actDetails})
 		}
 	}
-	hs = append(hs, hint{m.keyFor(actHelp), hintHelp, actHelp}, hint{m.keyFor(actQuit), hintQuit, actQuit})
+	hs = append(hs, hint{m.keyFor(actSettings), hintSettings, actSettings},
+		hint{m.keyFor(actHelp), hintHelp, actHelp}, hint{m.keyFor(actQuit), hintQuit, actQuit})
 	// an action a binding left with no key has nothing to show
-	hs = slices.DeleteFunc(hs, func(h hint) bool { return h.key == "" })
-	rank := func(i int) int { return slices.Index(hintPriority, hs[i].action) }
-	for len(hs) > maxHints { // drop the least important, keeping the order
+	return slices.DeleteFunc(hs, func(h hint) bool { return h.key == "" })
+}
+
+// hintsWidth is the cells hs take in the footer: a space before them,
+// three between them and one after.
+func hintsWidth(hs []hint) int {
+	n := 2 + 3*max(len(hs)-1, 0)
+	for _, h := range hs {
+		n += lipgloss.Width(h.key) + 1 + lipgloss.Width(h.label)
+	}
+	return n
+}
+
+// hintRows puts the keys on one row w cells wide, else on two with the
+// second as full as it gets, so the first leaves the most room for the
+// footer's text. When two rows are not enough it drops the least
+// important key, keeping the order, until they fit. A single key wider
+// than the screen stays, cut off.
+func hintRows(hs []hint, w int) [][]hint {
+	fits := func(hs []hint) bool { return hintsWidth(hs) <= w }
+	for {
+		if fits(hs) {
+			return [][]hint{hs}
+		}
+		i := len(hs)
+		for i > 1 && fits(hs[i-1:]) {
+			i--
+		}
+		if i < len(hs) && fits(hs[:i]) {
+			return [][]hint{hs[:i], hs[i:]}
+		}
+		if len(hs) == 1 {
+			return [][]hint{hs}
+		}
+		rank := func(i int) int { return slices.Index(hintPriority, hs[i].action) }
 		worst := 0
 		for i := range hs {
 			if rank(i) > rank(worst) {
 				worst = i
 			}
 		}
-		hs = slices.Delete(hs, worst, worst+1)
+		hs = slices.Delete(slices.Clone(hs), worst, worst+1)
 	}
-	return hs
 }
 
 // hintView is a key in bold and its label muted, or bold under the pointer.
@@ -97,32 +132,44 @@ func (m Model) footerLeft(l layout) (s string, undoX, undoW int) {
 	return "", -1, 0
 }
 
-// footer lays out the left text and the hints at the right edge, and
-// says where each clickable key is.
+// footer lays out the keys at the right edge, on the rows the layout gave
+// them, with the left text on the first row, and says where each
+// clickable key is.
 func (m Model) footer(l layout) (string, []area) {
-	hs := m.hints()
-	parts := make([]string, len(hs))
-	for i, h := range hs {
-		parts[i] = m.hintView(h)
-	}
-	right := strings.Join(parts, "   ") + " "
-	left, undoX, undoW := m.footerLeft(l)
-	left = " " + left
-	room := l.w - lipgloss.Width(right) - 2
-	if left == " " {
-		left = m.noticeLeft(room)
-	}
-	if lipgloss.Width(left) > room {
-		left = truncate(left, max(room, 0), m.theme.G.ellipsis)
+	rows := l.hints
+	if len(rows) == 0 { // every key unbound: the row still holds the text
+		rows = [][]hint{nil}
 	}
 	var areas []area
-	if undoX >= 0 && 1+undoX+undoW <= room {
-		areas = append(areas, area{layerBtn + actUndo, 1 + undoX, undoW})
+	lines := make([]string, len(rows))
+	for y, hs := range rows {
+		parts := make([]string, len(hs))
+		for i, h := range hs {
+			parts[i] = m.hintView(h)
+		}
+		right := strings.Join(parts, "   ") + " "
+		x := max(l.w-lipgloss.Width(right), 0) // keys wider than the screen start at its left edge
+		for i, p := range parts {
+			areas = append(areas, area{layerBtn + hs[i].action, y, x, lipgloss.Width(p)})
+			x += lipgloss.Width(p) + 3
+		}
+		if y > 0 {
+			lines[y] = fit("", l.w-lipgloss.Width(right)) + right
+			continue
+		}
+		left, undoX, undoW := m.footerLeft(l)
+		left = " " + left
+		room := l.w - lipgloss.Width(right) - 2
+		if left == " " {
+			left = m.noticeLeft(room)
+		}
+		if lipgloss.Width(left) > room {
+			left = truncate(left, max(room, 0), m.theme.G.ellipsis)
+		}
+		if undoX >= 0 && 1+undoX+undoW <= room {
+			areas = append(areas, area{layerBtn + actUndo, 0, 1 + undoX, undoW})
+		}
+		lines[0] = fit(left, l.w-lipgloss.Width(right)) + right
 	}
-	x := max(l.w-lipgloss.Width(right), 0) // keys wider than the screen start at its left edge
-	for i, p := range parts {
-		areas = append(areas, area{layerBtn + hs[i].action, x, lipgloss.Width(p)})
-		x += lipgloss.Width(p) + 3
-	}
-	return fit(left, l.w-lipgloss.Width(right)) + right, areas
+	return strings.Join(lines, "\n"), areas
 }

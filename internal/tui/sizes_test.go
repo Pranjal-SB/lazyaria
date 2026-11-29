@@ -135,27 +135,76 @@ func TestDoubleClickNeverDeletes(t *testing.T) {
 // Every footer key is clickable exactly where it is drawn, also when the
 // keys are wider than the terminal.
 func TestFooterKeysUnderClick(t *testing.T) {
-	for _, w := range append([]int{80, 120}, rangeInts(20, 60)...) {
+	for _, w := range append([]int{70, 80, 120}, rangeInts(20, 60)...) {
 		m := sampleModel(t, w, 24)
 		l := m.layout()
 		c := m.compose()
-		line := ansi.Strip(strings.Split(c.Render(), "\n")[l.footY])
+		screen := strings.Split(c.Render(), "\n")
 		labels := map[string]string{}
 		for _, h := range m.hints() {
 			labels[layerBtn+h.action] = h.key + " " + h.label
 		}
 		_, areas := m.footer(l)
-		for x := range w {
-			kind, id := hit(c, x, l.footY)
-			if kind != "btn" {
-				continue
-			}
-			i := slices.IndexFunc(areas, func(a area) bool { return a.id == layerBtn+id })
-			a := areas[i]
-			if drawn := ansi.Cut(line, a.x, a.x+a.w); drawn != labels[a.id] || a.x+a.w > w {
-				t.Fatalf("%d wide: a click at %d runs %s, but %q is drawn there", w, x, id, drawn)
+		for y := l.footY; y < l.h; y++ {
+			line := ansi.Strip(screen[y])
+			for x := range w {
+				kind, id := hit(c, x, y)
+				if kind != "btn" {
+					continue
+				}
+				i := slices.IndexFunc(areas, func(a area) bool { return a.id == layerBtn+id })
+				a := areas[i]
+				if drawn := ansi.Cut(line, a.x, a.x+a.w); drawn != labels[a.id] || a.x+a.w > w || l.footY+a.y != y {
+					t.Fatalf("%d wide: a click at %d,%d runs %s, but %q is drawn there", w, x, y, id, drawn)
+				}
 			}
 		}
+	}
+}
+
+// Keys that do not fit on one row go on a second, and the list gives up
+// that row; only when two rows are not enough is a key dropped.
+func TestFooterWraps(t *testing.T) {
+	for _, tc := range []struct {
+		w, h, rows int
+		dropped    string
+	}{
+		{120, 32, 1, ""},
+		{80, 24, 2, ""},
+		{70, 20, 2, ""},
+		{40, 24, 2, actQuit},
+	} {
+		m := sampleModel(t, tc.w, tc.h)
+		l := m.layout()
+		if len(l.hints) != tc.rows || l.footY != tc.h-tc.rows || l.list.y+l.list.h != l.footY {
+			t.Errorf("%dx%d: %d footer rows at %d, list ends at %d; want %d rows", tc.w, tc.h, len(l.hints), l.footY, l.list.y+l.list.h, tc.rows)
+		}
+		hs := m.hints()
+		if !hasHint(hs, actSettings) {
+			t.Errorf("%dx%d: no settings key in %v", tc.w, tc.h, hs)
+		}
+		if tc.dropped != "" && hasHint(hs, tc.dropped) {
+			t.Errorf("%dx%d: %s kept in %v", tc.w, tc.h, tc.dropped, hs)
+		}
+		if tc.dropped == "" && len(hs) != len(m.allHints(l.narrow())) {
+			t.Errorf("%dx%d: keys dropped: %v", tc.w, tc.h, hs)
+		}
+		if got := strings.Count(m.View().Content, "\n") + 1; got != tc.h {
+			t.Errorf("%dx%d: the screen is %d lines", tc.w, tc.h, got)
+		}
+	}
+}
+
+// A click on a key in the footer's second row runs it.
+func TestClickSecondFooterRow(t *testing.T) {
+	m := sampleModel(t, 80, 24)
+	_, areas := m.footer(m.layout())
+	i := slices.IndexFunc(areas, func(a area) bool { return a.id == layerBtn+actSettings })
+	if i < 0 || areas[i].y != 1 {
+		t.Fatalf("settings key at %+v, want it on the second row", areas)
+	}
+	if m = click(m, areas[i].x, m.layout().footY+1); !m.set.open {
+		t.Fatal("a click on the settings key did not open the settings screen")
 	}
 }
 

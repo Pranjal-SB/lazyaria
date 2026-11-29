@@ -5,6 +5,12 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The keys at the bottom of the terminal interface now include `,` for
+  settings. When they do not fit on one line they wrap onto a second one,
+  and the list gets one line shorter, instead of some keys being left out.
+
 ## [0.1.0] - 2026-11-29
 
 First public release. lazyaria is pre-release, so commands, keys and settings
