@@ -1,0 +1,112 @@
+[
+  {
+    "file": "index.html",
+    "title": "A live list, and a command line beside it.",
+    "beat": "plain",
+    "status": "released",
+    "milestone": "v0.1",
+    "docs": "/docs/guides/terminal-interface/",
+    "size": 31744,
+    "order": 1
+  },
+  {
+    "file": "multi-connection.html",
+    "title": "HTTP, HTTPS, FTP, SFTP, torrents and magnets.",
+    "beat": "connections",
+    "status": "released",
+    "milestone": "v0.1",
+    "docs": "/docs/concepts/the-engine/",
+    "size": 24576,
+    "order": 2
+  },
+  {
+    "file": "refresh.html",
+    "title": "Refresh an expired link.",
+    "beat": "expired",
+    "status": "released",
+    "milestone": "v0.1",
+    "docs": "/docs/guides/refresh-an-expired-link/",
+    "size": 18432,
+    "order": 3
+  },
+  {
+    "file": "crash-safe.html",
+    "title": "Survives crashes and restarts.",
+    "beat": "crash",
+    "status": "released",
+    "milestone": "v0.1",
+    "docs": "/docs/concepts/the-daemon/",
+    "size": 27648,
+    "order": 4
+  },
+  {
+    "file": "out-of-the-way.html",
+    "title": "Unfinished files stay out of the way.",
+    "beat": "staging",
+    "status": "released",
+    "milestone": "v0.1",
+    "docs": "/docs/concepts/files/",
+    "size": 22528,
+    "order": 5
+  },
+  {
+    "file": "scripts.html",
+    "title": "Exit codes, JSON and standard input.",
+    "beat": "shell",
+    "status": "released",
+    "milestone": "v0.1",
+    "docs": "/docs/guides/use-from-scripts/",
+    "size": 29696,
+    "order": 6
+  },
+  {
+    "file": "idle.html",
+    "title": "Nothing runs when nothing downloads.",
+    "beat": "plain",
+    "status": "released",
+    "milestone": "v0.1",
+    "docs": "/docs/concepts/the-daemon/",
+    "size": 16384,
+    "order": 7
+  },
+  {
+    "file": "browser-capture.html",
+    "title": "Browser capture.",
+    "beat": "plain",
+    "status": "waiting",
+    "milestone": "v0.2",
+    "docs": "",
+    "size": 20480,
+    "order": 8
+  },
+  {
+    "file": "queues.html",
+    "title": "Queues and the inbox.",
+    "beat": "plain",
+    "status": "waiting",
+    "milestone": "v0.2",
+    "docs": "",
+    "size": 20480,
+    "order": 9
+  },
+  {
+    "file": "video.html",
+    "title": "Video downloads through yt-dlp.",
+    "beat": "plain",
+    "status": "waiting",
+    "milestone": "v0.4",
+    "docs": "",
+    "size": 20480,
+    "order": 10
+  },
+  {
+    "file": "scheduler.html",
+    "title": "Scheduled downloads.",
+    "beat": "plain",
+    "status": "waiting",
+    "milestone": "v0.5",
+    "docs": "",
+    "size": 20480,
+    "order": 11
+  }
+]
