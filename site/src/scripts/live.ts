@@ -29,8 +29,11 @@ export function initLive(reduced: boolean): void {
   // The terminal draws only while it can be seen: on screen and past the hero.
   const active = () => state === 'ready' && onScreen && last.file !== 'hero.webp';
   const words = () => {
-    label.textContent = interactive ? 'interactive · ctrl+] to leave' : state === 'ready' ? 'live' : 'recorded';
-    wheel.textContent = interactive ? 'Give back the keys' : 'Take the wheel';
+    // Written only on a change: the label is a live region for mode changes, not for scrolling.
+    const l = interactive ? 'interactive · ctrl+] to leave' : state === 'ready' ? 'live' : 'recorded';
+    const w = interactive ? 'Give back the keys' : 'Take the wheel';
+    if (label.textContent !== l) label.textContent = l;
+    if (wheel.textContent !== w) wheel.textContent = w;
   };
 
   function scale() {
@@ -170,10 +173,11 @@ export function initLive(reduced: boolean): void {
       const instance = await WebAssembly.instantiate(mod, go.importObject);
       timer = window.setTimeout(() => state === 'loading' && fail('no ready signal in 10 s'), TIMEOUT);
       go.run(instance).then(() => {
+        if (mine !== gen) return; // an older run ending after Restart is not this instance
         // Timers the program left behind would throw "already exited" in the page.
         (go as unknown as { _scheduledTimeouts: Map<number, number> })._scheduledTimeouts.forEach((t) => clearTimeout(t));
         if (state === 'loading') fail('the program exited before it was ready'); else halt();
-      }, (e) => { if (state === 'loading') fail(String(e)); else halt(); });
+      }, (e) => { if (mine !== gen) return; if (state === 'loading') fail(String(e)); else halt(); });
     } catch (e) {
       fail(e instanceof Error ? e.message : String(e));
     }

@@ -89,8 +89,7 @@ test('Take the wheel: add a download, Esc closes the form inside the TUI, ctrl+]
     await wheel.click();
     await page.getByRole('button', { name: /give back the keys/i }).waitFor();
     await page.keyboard.press('a');
-    await page.waitForTimeout(300);
-    const form = await text(page);
+    await until(page, /paste one or more links/);
     await page.keyboard.type('https://example.com/files/ubuntu-24.04.iso');
     await page.keyboard.press('Enter');
     await until(page, /ubuntu-24\.04\.iso/);
@@ -98,11 +97,9 @@ test('Take the wheel: add a download, Esc closes the form inside the TUI, ctrl+]
     await shot(page, '3-interactive-added');
     // Esc goes to the TUI: it closes the add form and the pane stays interactive
     await page.keyboard.press('a');
-    await page.waitForTimeout(300);
-    const open2 = await text(page);
+    await until(page, /paste one or more links/);
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(400);
-    assert.notEqual(await text(page), open2);
+    await page.waitForFunction(() => !/paste one or more links/.test(document.querySelector('#paneTerm .xterm-rows').innerText), null, { timeout: 5000 });
     assert.ok(await page.locator('#paneTerm.on').count());
     assert.equal(await page.locator('#paneTerm').getAttribute('aria-hidden'), 'false');
     // the page key bar is off while interactive: nothing scrolled
@@ -113,7 +110,25 @@ test('Take the wheel: add a download, Esc closes the form inside the TUI, ctrl+]
     assert.match(await page.locator('#paneLive').innerText(), /live/i);
     await page.keyboard.press('q');
     await page.waitForFunction(() => scrollY < 5, null, { timeout: 5000 });
-    void form;
+  });
+});
+
+test('on the hero the terminal receives no output; past it, it repaints', async () => {
+  await open({}, async (page) => {
+    await ready(page);
+    await page.evaluate(() => {
+      window.__mut = 0;
+      new MutationObserver((m) => { window.__mut += m.length; }).observe(document.querySelector('#paneTerm'), { subtree: true, childList: true, characterData: true });
+    });
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('#pane').getAttribute('data-file'), 'hero.webp');
+    await page.evaluate(() => { window.__mut = 0; });
+    await page.waitForTimeout(1000);
+    assert.equal(await page.evaluate(() => window.__mut), 0);
+    await page.evaluate(() => scrollTo(0, 600));
+    await settle(page, 'index.html');
+    await until(page, /Downloading/); // the whole screen, drawn after the dropped output
+    assert.ok(await page.evaluate(() => window.__mut) > 0);
   });
 });
 
