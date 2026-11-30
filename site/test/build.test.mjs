@@ -1,0 +1,59 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const site = join(dirname(fileURLToPath(import.meta.url)), '..');
+const dist = join(site, 'dist');
+
+function files(dir) {
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? files(p) : [p];
+  });
+}
+
+test('site builds', { timeout: 600_000 }, () => {
+  execSync('npm run build', { cwd: site, stdio: 'inherit' });
+});
+
+test('terminal interface page is built', () => {
+  const html = readFileSync(join(dist, 'docs/guides/terminal-interface/index.html'), 'utf8');
+  assert.match(html, /The terminal interface/);
+});
+
+test('install.sh is served and identical to the root copy', () => {
+  assert.ok(readFileSync(join(dist, 'install.sh')).equals(readFileSync(join(site, '..', 'install.sh'))));
+});
+
+test('every old path maps to a built page', () => {
+  const map = JSON.parse(readFileSync(join(site, 'src/data/old-paths.json'), 'utf8'));
+  assert.equal(Object.keys(map).length, readdirSync(join(site, '../docs'), { recursive: true }).filter((f) => f.endsWith('.md')).length);
+  for (const [old, now] of Object.entries(map)) {
+    assert.ok(old.startsWith('/lazyaria/'), old);
+    assert.ok(existsSync(join(dist, now, 'index.html')), `${old} -> ${now}`);
+  }
+});
+
+test('built docs links point at built pages', () => {
+  const pages = files(dist).filter((f) => f.endsWith('.html'));
+  for (const f of pages) {
+    for (const m of readFileSync(f, 'utf8').matchAll(/href="(\/docs\/[^"#?]*)/g)) {
+      const t = m[1];
+      assert.ok(existsSync(join(dist, t, 'index.html')) || existsSync(join(dist, t)), `${f}: ${t}`);
+    }
+    assert.ok(!/href="[^"]*\.md[#"]/.test(readFileSync(f, 'utf8')), `${f} links to a .md file`);
+  }
+});
+
+test('no private or attribution strings in the output', () => {
+  for (const f of files(dist)) {
+    if (!/\.(html|css|js|json|txt|xml|svg|sh)$/.test(f)) continue;
+    const s = readFileSync(f, 'utf8');
+    for (const bad of ['notes/', 'Claude', 'Anthropic']) {
+      assert.ok(!s.includes(bad), `${f} contains ${bad}`);
+    }
+  }
+});

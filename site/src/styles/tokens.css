@@ -1,0 +1,49 @@
+/* Brand tokens shared by the homepage and the docs. Green means done,
+   violet is the brand. Fonts come from the fontsource packages, bundled
+   into the build. */
+:root {
+  color-scheme: dark;
+  --bg: #121016;
+  --panel: #15121a;
+  --panel-2: #1a1720;
+  --line: #2a2632;
+  --line-2: #3b3547;
+  --fg: #ece9f2;
+  --fg-2: #b8b3c4;
+  --dim: #7f798c;
+  --faint: #4c4658;
+  --ghost: #2a2631;
+  --accent: #8b6cff;
+  --accent-2: #6a4fe0;
+  --accent-ink: #c9bcff;
+  --accent-deep: #251d40;
+  --done: #3fca86;
+  --warn: #f0b35a;
+
+  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --gutter-l: max(16px, env(safe-area-inset-left, 0px));
+  --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f7f5fb;
+  --panel: #ffffff;
+  --panel-2: #efecf6;
+  --line: #ddd8e8;
+  --line-2: #c9c2d9;
+  --fg: #1b1722;
+  --fg-2: #4a4357;
+  --dim: #6d667b;
+  --faint: #a59ebb;
+  --ghost: #e4e0ee;
+  --accent: #6a4fe0;
+  --accent-2: #5238c4;
+  --accent-ink: #4a33b0;
+  --accent-deep: #e7e1ff;
+  --done: #1d8a56;
+  --warn: #a8660a;
+}

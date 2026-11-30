@@ -1,0 +1,18 @@
+# lazyaria site
+
+Astro and Starlight. The docs are the Markdown in `../docs`; this folder only
+themes and builds them. Docs are served under `/docs/`, and
+`src/data/old-paths.json` maps the old just-the-docs URLs to the new ones
+(regenerate with `node scripts/old-paths.mjs`).
+
+```sh
+nvm use          # Node from .nvmrc
+npm ci
+npm run dev      # local preview
+npm run build    # writes dist/
+npm test         # builds, then checks dist/
+```
+
+`public/install.sh` is a copy of the root `install.sh`, written by
+`go generate .`. Do not edit it. Fonts (Bricolage Grotesque, JetBrains Mono,
+both OFL) come from npm and are bundled into the build.
