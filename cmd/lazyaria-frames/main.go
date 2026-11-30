@@ -17,6 +17,12 @@ func main() {
 	features := flag.String("features", "site/src/data/features.json", "the feature list")
 	out := flag.String("out", "site/src/frames", "where the frames go")
 	flag.Parse()
+	// It changes the width of box-drawing characters, so the frames would not
+	// fit the grid the page draws them on.
+	if os.Getenv("RUNEWIDTH_EASTASIAN") != "" {
+		fmt.Fprintln(os.Stderr, "lazyaria-frames: unset RUNEWIDTH_EASTASIAN: it changes the width of box characters")
+		os.Exit(1)
+	}
 	if err := run(*features, *out); err != nil {
 		fmt.Fprintln(os.Stderr, "lazyaria-frames:", err)
 		os.Exit(1)

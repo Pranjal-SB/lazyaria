@@ -69,7 +69,7 @@ func TestLoadWaitingJobsAreQueued(t *testing.T) {
 	if !found {
 		t.Fatal("waiting feature missing")
 	}
-	if snap.Jobs[0].Name != "hero" {
+	if snap.Jobs[0].Name != "hero.webp" {
 		t.Errorf("first job %q, want hero", snap.Jobs[0].Name)
 	}
 	s.Beat("browser-capture.html", 0.5)

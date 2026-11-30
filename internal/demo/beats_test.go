@@ -235,7 +235,7 @@ func TestStagedOnlyOnceStarted(t *testing.T) {
 	s.Beat("staging.html", 0.3)
 	x := s.byFile("staging.html")
 	d, _ := s.Details(context.Background(), x.j.ID, 40)
-	if x.j.Dir != dir || d.Files[0].Path != "/home/demo/Downloads/.laria/"+x.j.ID+"/staging.html" {
+	if x.j.Dir != dir || d.Files[0].Path != "/home/you/Downloads/.laria/"+x.j.ID+"/staging.html" {
 		t.Errorf("dir %s file %s", x.j.Dir, d.Files[0].Path)
 	}
 }

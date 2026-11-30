@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"hash/fnv"
 	"math"
-	"math/rand/v2"
 	"path"
 	"slices"
 	"strings"
@@ -24,7 +23,7 @@ import (
 )
 
 const (
-	dir     = "/home/demo/Downloads"
+	dir     = "/home/you/Downloads"
 	history = 120 // speed samples kept
 )
 
@@ -33,8 +32,7 @@ type job struct {
 	feat   *Feature // set for loaded jobs: the beat that drives them
 	speed  float64  // bytes/s at full pace
 	conns  int
-	free   bool  // a visitor acted on it: Advance moves it and beats leave it alone
-	perm   []int // the order pieces get done in, fixed per file
+	free   bool // a visitor acted on it: Advance moves it and beats leave it alone
 	pieces []bool
 }
 
@@ -80,36 +78,34 @@ func seed(name string) uint64 {
 	return h.Sum64()
 }
 
-func baseURL(name string) string { return "https://downloads.example.com/files/" + name }
+func baseURL(name string) string { return "https://lazyaria.psbhatnagar.in/" + name }
 
 func speedFor(name string) float64 { return float64(6+seed(name)%10) * (1 << 20) }
 
-// newPieces gives x a piece count and a done-in order derived from its name.
+// newPieces gives x a piece count derived from its name.
 func newPieces(x *job) *job {
-	sd := seed(x.j.Name)
-	n := 96 + int(sd%97)
-	// Fisher-Yates over the generator's raw output, so the order does not
-	// follow changes to the standard library's Perm.
-	r := rand.NewPCG(sd, sd>>7)
-	x.perm = make([]int, n)
-	for i := range x.perm {
-		x.perm[i] = i
-	}
-	for i := n - 1; i > 0; i-- {
-		k := int(r.Uint64() % uint64(i+1))
-		x.perm[i], x.perm[k] = x.perm[k], x.perm[i]
-	}
-	x.pieces = make([]bool, n)
+	x.pieces = make([]bool, 96+int(seed(x.j.Name)%97))
 	x.conns = 1
 	return x
 }
 
-// sync marks the first have pieces of the job's order done, where have
-// follows its done bytes. More bytes only ever add pieces.
+// sync marks pieces done as many as the done bytes say, the way aria2 splits
+// a file: one contiguous run per connection, each starting at its own share
+// of the file and growing from there. With the connections unchanged, more
+// bytes only ever add pieces.
 func (x *job) sync() {
-	have := int(math.Round(float64(len(x.pieces)) * float64(*x.j.DoneBytes) / float64(*x.j.TotalBytes)))
-	for i, p := range x.perm {
-		x.pieces[p] = i < have
+	n, k := len(x.pieces), max(x.conns, 1)
+	have := int(math.Round(float64(n) * float64(*x.j.DoneBytes) / float64(*x.j.TotalBytes)))
+	clear(x.pieces)
+	for i := range k {
+		start, end := i*n/k, (i+1)*n/k
+		take := have / k
+		if i < have%k {
+			take++
+		}
+		for p := start; p < min(start+take, end); p++ {
+			x.pieces[p] = true
+		}
 	}
 }
 

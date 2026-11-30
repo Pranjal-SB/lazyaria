@@ -24,6 +24,7 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/daemon"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
+	"github.com/Pranjal-SB/lazyaria/internal/store"
 	"github.com/Pranjal-SB/lazyaria/internal/tui"
 )
 
@@ -58,7 +59,8 @@ func newScreen(cols, rows int) *screen {
 	// Without a TTY the program does not emit \r itself: a line feed must
 	// also return the cursor (LNM).
 	s.em.WriteString("\x1b[20h")
-	// The program asks the terminal questions; the answers go nowhere.
+	// The program asks the terminal questions; the answers go nowhere. The
+	// copy ends when the emulator is closed.
 	go io.Copy(io.Discard, s.em)
 	return s
 }
@@ -146,7 +148,7 @@ func (c *clock) now() time.Time { return frameNow.Add(time.Duration(c.step.Load(
 
 // Record runs the terminal interface against the simulated daemon and
 // returns one HTML frame per released feature at progress 0, 0.4 and 1,
-// plus "hero@1", keyed "<file>@<p>". The hero comes first, then the
+// plus "hero.webp@1", keyed "<file>@<p>". The hero comes first, then the
 // features in the order given, so each frame shows the files above it done
 // and those below it waiting, as a page scrolled that far would.
 func Record(fs []Feature, cols, rows int) (map[string]string, error) {
@@ -195,6 +197,7 @@ func Record(fs []Feature, cols, rows int) (map[string]string, error) {
 		case <-done:
 		case <-time.After(settleMax):
 		}
+		scr.em.Close()
 	}()
 
 	out := map[string]string{}
@@ -210,8 +213,9 @@ func Record(fs []Feature, cols, rows int) (map[string]string, error) {
 		// The job may change tab with the beat. The program takes the
 		// daemon's event and fetches the list after its debounce; a selection
 		// sent before it has the new list lands in the old tab. So select
-		// until the details pane shows the job, drawn from details fetched
-		// after the beat, and the screen has stopped changing.
+		// until the details pane shows the job in the state the daemon
+		// reports, from details fetched after the beat, and the screen has
+		// stopped changing.
 		if err := d.until("fetch the list", func() bool { return d.lists > 0 }); err != nil {
 			return fmt.Errorf("%s@%g: %w", file, p, err)
 		}
@@ -219,14 +223,24 @@ func Record(fs []Feature, cols, rows int) (map[string]string, error) {
 			if try == 10 {
 				return fmt.Errorf("%s@%g: the program did not select the job", file, p)
 			}
+			if try > 0 {
+				d.mu.Lock()
+				d.details[id] = false // a retry waits for a new fetch
+				d.mu.Unlock()
+			}
 			send(tui.SelectJob(id))
 			if err := d.until("fetch the details of the job", func() bool { return d.details[id] }); err != nil {
 				return fmt.Errorf("%s@%g: %w", file, p, err)
 			}
+			want, err := sim.expectedLine(id)
+			if err != nil {
+				return err
+			}
+			scr.waitFor(file, want)
 			if err := scr.settle(redrawn); err != nil {
 				return fmt.Errorf("%s@%g: %w", file, p, err)
 			}
-			if scr.detailsOf(file) {
+			if scr.detailsOf(file, want) {
 				break
 			}
 		}
@@ -272,17 +286,74 @@ func FrameFiles(fs []Feature) (map[string][]byte, error) {
 	return files, nil
 }
 
-// detailsOf reports whether the details pane is showing the job file: its
-// name starts the pane's first line, under the "Details" frame title.
-func (s *screen) detailsOf(file string) bool {
-	for y := 0; y < min(s.em.Height()-1, 8); y++ {
+// jobLine is what the details pane's state line must show for the job as
+// the daemon reports it now: number, state and, while it runs, percent.
+type jobLine struct {
+	num   int64
+	label string
+	pct   int // -1: none shown
+}
+
+func (l jobLine) match(line string) bool {
+	if !strings.HasPrefix(line, fmt.Sprintf("#%d · ", l.num)) || !strings.Contains(line, " "+l.label) {
+		return false
+	}
+	if l.pct < 0 {
+		return strings.HasSuffix(line, l.label)
+	}
+	return strings.HasSuffix(line, fmt.Sprintf(" · %d%%", l.pct))
+}
+
+// expectedLine reads the job from the simulated daemon the way the
+// program's details pane shows it.
+func (s *Sim) expectedLine(id string) (jobLine, error) {
+	r, err := s.List(context.Background(), false, 0, id)
+	if err != nil || len(r.Jobs) != 1 {
+		return jobLine{}, fmt.Errorf("no job %q in the simulated daemon", id)
+	}
+	j := r.Jobs[0]
+	l := jobLine{num: j.Num, label: j.Label, pct: -1}
+	if j.State != store.Done && j.State != store.Seeding && j.TotalBytes != nil && *j.TotalBytes > 0 && j.DoneBytes != nil {
+		l.pct = int(min(*j.DoneBytes*100 / *j.TotalBytes, 100))
+	}
+	return l, nil
+}
+
+// detailsOf reports whether the details pane shows file, with the state
+// line want, under its "Details" frame title.
+func (s *screen) detailsOf(file string, want jobLine) bool {
+	for y := 0; y < min(s.em.Height()-2, 8); y++ {
 		if x := strings.Index(s.text(y), "Details"); x >= 0 {
 			// The title sits two cells in from the frame's corner, the
-			// line below one cell in from its side.
-			return strings.HasPrefix(s.text(y + 1)[x-1:], file)
+			// lines below one cell in from its side.
+			return strings.HasPrefix(s.text(y + 1)[x-1:], file) && want.match(s.cells(y+2, x-1))
 		}
 	}
 	return false
+}
+
+// waitFor waits, bounded, until the pane shows file in state want. On a
+// timeout the caller selects again and checks once more.
+func (s *screen) waitFor(file string, want jobLine) {
+	for deadline := time.Now().Add(settleMax / 5); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
+		if s.detailsOf(file, want) {
+			return
+		}
+	}
+}
+
+// cells is row y from cell x on, with its characters in full and the pane's
+// border and padding cut off.
+func (s *screen) cells(y, x int) string {
+	var b strings.Builder
+	for ; x < s.em.Width(); x++ {
+		if c := s.em.CellAt(x, y); c != nil && c.Content != "" {
+			b.WriteString(c.Content)
+		} else {
+			b.WriteByte(' ')
+		}
+	}
+	return strings.TrimRight(strings.TrimSpace(b.String()), "│ ")
 }
 
 // text is row y as plain characters, one byte per cell: wide and drawing

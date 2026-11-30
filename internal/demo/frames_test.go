@@ -40,7 +40,7 @@ func TestRecordDeterministic(t *testing.T) {
 	if !maps.Equal(a, b) {
 		t.Fatal("two recordings differ")
 	}
-	if _, ok := a["hero@1"]; !ok {
+	if _, ok := a["hero.webp@1"]; !ok {
 		t.Fatal("no hero@1 frame")
 	}
 }
@@ -62,7 +62,7 @@ func TestRecordHasRealLabels(t *testing.T) {
 		t.Errorf("expired frame lacks the file name or the expired-link text:\n%s", exp)
 	}
 	done := text("shell.html@1")
-	if !strings.Contains(done, "shell.html") || !strings.Contains(strings.ToLower(done), "done") {
+	if !strings.Contains(done, "shell.html") || !strings.Contains(done, "· ✓ done") {
 		t.Errorf("done frame lacks the file name or the done label:\n%s", done)
 	}
 }

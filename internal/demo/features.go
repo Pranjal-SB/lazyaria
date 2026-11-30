@@ -28,7 +28,7 @@ type Feature struct {
 const (
 	statusReleased = "released"
 	statusWaiting  = "waiting"
-	heroFile       = "hero"
+	heroFile       = "hero.webp"
 )
 
 var beatKinds = []string{"plain", "connections", "expired", "crash", "staging", "shell"}
@@ -68,7 +68,7 @@ func (s *Sim) Load(fs []Feature) {
 	slices.SortStableFunc(all, func(a, b Feature) int { return a.Order - b.Order })
 	s.jobs, s.removed, s.num = nil, map[string][]*job{}, 0
 	s.engine = supervisor.PhaseReady
-	for _, f := range slices.Concat([]Feature{{File: heroFile, Beat: "plain", Status: statusReleased, Size: 1_420_000_000}}, all) {
+	for _, f := range slices.Concat([]Feature{{File: heroFile, Beat: "plain", Status: statusReleased, Size: 2_516_582}}, all) {
 		x := s.newJob(f.File, f.Size, store.Queued)
 		x.feat = &f
 		s.jobs = append(s.jobs, x)
