@@ -25,17 +25,19 @@
   overflow-x: auto;
   background: var(--tui-bg);
   color: var(--tui-fg);
-  font: 400 12px/1.5 var(--font-mono, ui-monospace, monospace);
+  font: 400 12px/1 var(--font-mono, ui-monospace, monospace);
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
+  font-synthesis: none;
   white-space: pre;
   tab-size: 8;
 }
 .tui .bold { font-weight: 700; }
-.tui .faint { opacity: 0.6; }
+.tui .faint { color: color-mix(in srgb, currentColor 60%, transparent); }
 .tui .italic { font-style: italic; }
 .tui .underline { text-decoration: underline; }
 .tui .strike { text-decoration: line-through; }
 .tui .underline.strike { text-decoration: underline line-through; }
-.tui .reverse { color: var(--b, var(--tui-bg)); background: var(--f, var(--tui-fg)); }
 .tui .fg-0 { --f: var(--c0); color: var(--c0); }
 .tui .bg-0 { --b: var(--c0); background: var(--c0); }
 .tui .fg-1 { --f: var(--c1); color: var(--c1); }
@@ -68,3 +70,5 @@
 .tui .bg-14 { --b: var(--c14); background: var(--c14); }
 .tui .fg-15 { --f: var(--c15); color: var(--c15); }
 .tui .bg-15 { --b: var(--c15); background: var(--c15); }
+/* Last and doubled so it beats every fg/bg rule: swap the two colours. */
+.tui .reverse.reverse { color: var(--b, var(--tui-bg)); background: var(--f, var(--tui-fg)); }

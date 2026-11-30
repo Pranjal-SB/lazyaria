@@ -23,7 +23,6 @@ export default defineConfig({
       ],
       customCss: [
         '@fontsource-variable/bricolage-grotesque',
-        '@fontsource-variable/jetbrains-mono',
         './src/styles/tokens.css',
         './src/styles/starlight.css',
       ],

@@ -1,3 +1,19 @@
+/* JetBrains Mono 2.304, self-hosted from the official release (OFL, see
+   /fonts/jetbrains-mono-2.304/OFL.txt). The fontsource subsets lack the box
+   and block glyphs the terminal frames draw. */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-2.304/JetBrainsMono-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-2.304/JetBrainsMono-Bold.woff2') format('woff2');
+}
+
 /* Brand tokens shared by the homepage and the docs. Green means done,
    violet is the brand. Fonts come from the fontsource packages, bundled
    into the build. */
@@ -22,7 +38,7 @@
 
   --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
   --font-body: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   --gutter-l: max(16px, env(safe-area-inset-left, 0px));
   --gutter-r: max(16px, env(safe-area-inset-right, 0px));

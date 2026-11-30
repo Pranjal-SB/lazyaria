@@ -69,3 +69,10 @@ test('specimen page is built and noindex', () => {
   const html = readFileSync(join(dist, 'specimen/index.html'), 'utf8');
   assert.match(html, /<meta name="robots" content="noindex"/);
 });
+
+test('frames.css defines every class the frame writer can emit', () => {
+  const css = readFileSync(join(site, 'src/styles/frames.css'), 'utf8');
+  const names = ['bold', 'faint', 'italic', 'reverse', 'underline', 'strike'];
+  for (let i = 0; i < 16; i++) names.push(`fg-${i}`, `bg-${i}`);
+  for (const n of names) assert.ok(css.includes(`.tui .${n}`), `frames.css lacks .${n}`);
+});
