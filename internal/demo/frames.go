@@ -37,7 +37,7 @@ const (
 
 // The size of every recorded frame.
 const (
-	FrameCols = 100
+	FrameCols = 124
 	FrameRows = 32
 )
 
