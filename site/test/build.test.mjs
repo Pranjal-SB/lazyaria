@@ -88,3 +88,16 @@ test('frames.css defines every class the frame writer can emit', () => {
   for (let i = 0; i < 16; i++) names.push(`fg-${i}`, `bg-${i}`);
   for (const n of names) assert.ok(new RegExp(`\\.tui \\.${n}\\s*\\{`).test(css), `frames.css lacks .${n}`);
 });
+
+test('the Function runs only for the home page', () => {
+  assert.deepEqual(JSON.parse(readFileSync(join(dist, '_routes.json'), 'utf8')), { version: 1, include: ['/'], exclude: [] });
+});
+
+test('the wasm and its loader are loaded by content hash', async () => {
+  const { createHash } = await import('node:crypto');
+  const js = files(join(dist, '_astro')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(f, 'utf8')).join('\n');
+  for (const n of ['lazyaria.wasm', 'wasm_exec.js']) {
+    const h = createHash('sha256').update(readFileSync(join(dist, 'tui', n))).digest('hex').slice(0, 10);
+    assert.ok(js.includes(`/tui/${n}?v=${h}`), `${n}?v=${h}`);
+  }
+});

@@ -1,9 +1,16 @@
 import { defineConfig } from 'astro/config';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import starlight from '@astrojs/starlight';
 import { satteri } from '@astrojs/markdown-satteri';
 import { docsPlugin } from './src/lib/remark-docs.mjs';
 
+// The wasm and its loader are cached for a year, so their URLs carry a hash
+// of their content.
+const hash = (f) => createHash('sha256').update(readFileSync(new URL('./public/tui/' + f, import.meta.url))).digest('hex').slice(0, 10);
+
 export default defineConfig({
+  vite: { define: { __WASM_V__: JSON.stringify(hash('lazyaria.wasm')), __EXEC_V__: JSON.stringify(hash('wasm_exec.js')) } },
   site: 'https://lazyaria.psbhatnagar.in',
   trailingSlash: 'always',
   markdown: { processor: satteri({ mdastPlugins: [docsPlugin] }) },

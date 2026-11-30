@@ -3,13 +3,12 @@
 // Run from site/: node scripts/ansi-art.mjs
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { B4, HEADLINE as HEAD, seeded, SEED } from '../src/lib/hero-art.mjs';
 
 export const INSTALL = 'curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh';
 const COLS = 76;
 const ROWS = 12;
-const HEAD = ['A download manager', 'for the terminal.'];
 const HEAD_ROW = 4;
-const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const E = '\x1b[';
 const RESET = `${E}0m`;
 const DIM = `${E}90m`;
@@ -20,13 +19,8 @@ const FG = `${E}1;97m`;
 
 export function render() {
   // Seeded per call, so every run draws the same art.
-  const rng = ((s) => () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  })(7);
-  const out = [`${DIM}$${RESET} laria https://lazyaria.psbhatnagar.in`, ''];
+  const rng = seeded(SEED);
+  const out = [];
   for (let y = 0; y < ROWS; y++) {
     let line = '', cur = '';
     // A colour code is written only when the colour changes.
@@ -45,7 +39,7 @@ export function render() {
     }
     out.push(line + RESET);
   }
-  out.push('', `${DIM}$${RESET} ${INSTALL}${RESET}`);
+  out.push('', `install: ${INSTALL}`, RESET);
   return out.join('\n') + '\n';
 }
 

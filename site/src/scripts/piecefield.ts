@@ -2,18 +2,18 @@
 // taking half of the largest range left when it finishes (the way aria2
 // splits work). The real headline is sampled into cells and shows through
 // the pieces as they land. Only changed cells repaint.
+import { B4, seeded, SEED } from '../lib/hero-art.mjs';
 const P = 7; // pitch in CSS px
 const SQ = 6; // drawn size
 const K = 12; // connections
 const QA = [1, 0.7, 0.48, 0.3, 0.16, 0.06]; // calm levels behind text
-const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const CMD = 'laria https://lazyaria.psbhatnagar.in';
 const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 type RGB = number[];
 const hex = (h: string): RGB => { h = h.replace('#', ''); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); };
 const mix = (x: RGB, y: RGB, t: number): RGB => x.map((v, i) => Math.round(v + (y[i] - v) * t));
 // Seeded, so the same page draws the same art.
-const rng = ((s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; })(7);
+const rng = seeded(SEED);
 
 export interface FieldOptions {
   hero: HTMLElement; canvas: HTMLCanvasElement; h1: HTMLElement;

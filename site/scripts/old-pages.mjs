@@ -12,6 +12,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const out = process.argv[2];
 if (!out) { console.error('usage: old-pages.mjs OUT_DIR'); process.exit(2); }
 
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
 const page = (to) => `<!doctype html>
 <html lang="en">
 <head>
@@ -30,7 +32,7 @@ const page = (to) => `<!doctype html>
 function write(rel, to) {
   const f = join(out, rel);
   mkdirSync(dirname(f), { recursive: true });
-  writeFileSync(f, page(to));
+  writeFileSync(f, page(esc(to)));
 }
 
 for (const [old, now] of Object.entries(map)) {

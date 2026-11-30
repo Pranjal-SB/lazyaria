@@ -20,6 +20,14 @@ for (const ua of ['curl/8.5.0', 'Wget/1.21.4']) {
   });
 }
 
+test('HEAD gets the headers and no body; the art varies on User-Agent', async () => {
+  const res = await onRequest(ctx('/', 'curl/8', 'HEAD'));
+  assert.equal(res.headers.get('Content-Type'), 'text/plain; charset=utf-8');
+  assert.equal(res.headers.get('Vary'), 'User-Agent');
+  assert.equal(await res.text(), '');
+  assert.equal((await onRequest(ctx('/', 'curl/8'))).headers.get('Vary'), 'User-Agent');
+});
+
 test('install line is added when the art lacks it', async () => {
   const c = ctx('/', 'curl/8');
   c.env.ASSETS.fetch = async () => new Response('art\n');
@@ -34,7 +42,7 @@ test('a browser gets the site', async () => {
 test('curl on other paths and methods passes through', async () => {
   assert.equal(await onRequest(ctx('/docs/', 'curl/8')), 'NEXT');
   assert.equal(await onRequest(ctx('/install.sh', 'curl/8')), 'NEXT');
-  assert.equal(await onRequest(ctx('/', 'curl/8', 'HEAD')), 'NEXT');
+  assert.equal(await onRequest(ctx('/', 'curl/8', 'POST')), 'NEXT');
 });
 
 test('a missing art file falls through to the site', async () => {

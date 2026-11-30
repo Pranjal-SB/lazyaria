@@ -38,8 +38,8 @@ async function open(opts, fn, { route } = {}) {
     if (m.type() === 'warning') warns.push(m.text());
   });
   page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('request', (r) => /\/lazyaria\.wasm$/.test(r.url()) && wasm.push(r.url()));
-  if (route) await page.route('**/lazyaria.wasm', route);
+  page.on('request', (r) => /\/lazyaria\.wasm(\?|$)/.test(r.url()) && wasm.push(r.url()));
+  if (route) await page.route('**/lazyaria.wasm*', route);
   await page.goto(base);
   try { await fn(page, { wasm, warns }); } finally { await ctx.close(); }
   assert.deepEqual(errors, []);

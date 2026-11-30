@@ -9,6 +9,7 @@ import features from '../data/features.json';
 import frames from '../frames/index.json';
 import { beatState, SECTIONS } from './beats';
 
+declare const __WASM_V__: string, __EXEC_V__: string; // content hashes, set at build time
 interface Api { load(f: string): void; beat(file: string, p: number): void; select(file: string): void; input(d: string): void; replay(): void }
 declare global { var lazyaria: Api | undefined; var lazyariaTerm: unknown; var Go: new () => { importObject: WebAssembly.Imports; run(i: WebAssembly.Instance): Promise<void> } }
 
@@ -138,7 +139,7 @@ export function initLive(reduced: boolean): void {
   }
 
   async function compile() {
-    const r = await fetch('/tui/lazyaria.wasm');
+    const r = await fetch('/tui/lazyaria.wasm?v=' + __WASM_V__);
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return WebAssembly.compile(await r.arrayBuffer());
   }
@@ -198,7 +199,7 @@ export function initLive(reduced: boolean): void {
   // wasm_exec.js is the Go runtime's loader: a classic script that defines Go.
   const goRuntime = () => globalThis.Go ? Promise.resolve() : new Promise<void>((ok, no) => {
     const s = document.createElement('script');
-    s.src = '/tui/wasm_exec.js';
+    s.src = '/tui/wasm_exec.js?v=' + __EXEC_V__;
     s.onload = () => ok();
     s.onerror = () => no(new Error('wasm_exec.js failed to load'));
     document.head.append(s);

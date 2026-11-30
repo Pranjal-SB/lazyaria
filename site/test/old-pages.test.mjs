@@ -18,6 +18,10 @@ test('install.sh is identical to the root copy', () => {
   assert.deepEqual(readFileSync(join(out, 'install.sh')), readFileSync(join(site, '../install.sh')));
 });
 
+test('targets are plain paths, so nothing needs escaping', () => {
+  for (const now of Object.values(map)) assert.match(now, /^\/[a-z0-9/-]*$/);
+});
+
 test('every old path redirects to its new address', () => {
   assert.ok(Object.keys(map).length > 10);
   for (const [old, now] of Object.entries(map)) {

@@ -14,7 +14,9 @@ test('art is deterministic, narrow and small', () => {
 test('art uses 16 colours only, ends with a reset and has the install line', () => {
   const a = render();
   assert.ok(!/\x1b\[(38|48);/.test(a), 'no 256 or truecolour');
-  assert.ok(a.includes(INSTALL));
+  assert.ok(a.split('\n').includes(`install: ${INSTALL}`), 'exact install line');
+  assert.equal(a.split(INSTALL).length, 2, 'once');
+  assert.ok(!a.includes('laria https'), 'no typed command');
   assert.ok(a.trimEnd().endsWith('\x1b[0m'));
   assert.ok(visible(a).includes('A download manager'));
 });
