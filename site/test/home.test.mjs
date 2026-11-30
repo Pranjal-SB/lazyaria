@@ -5,7 +5,7 @@ import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { ensureBuilt } from './ensure-build.mjs';
+import { requireDist } from './require-dist.mjs';
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(site, 'dist');
@@ -17,7 +17,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 let server, browser, base;
 before(async () => {
-  await ensureBuilt();
+  requireDist();
   server = createServer((req, res) => {
     let p = join(dist, decodeURIComponent(new URL(req.url, 'http://x').pathname));
     if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');

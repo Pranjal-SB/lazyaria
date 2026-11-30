@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import { ensureBuilt } from './ensure-build.mjs';
+import { requireDist } from './require-dist.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -15,9 +15,7 @@ function files(dir) {
   });
 }
 
-test('site builds', { timeout: 600_000 }, async () => {
-  await ensureBuilt();
-});
+requireDist();
 
 test('terminal interface page is built', () => {
   const html = readFileSync(join(dist, 'docs/guides/terminal-interface/index.html'), 'utf8');

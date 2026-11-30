@@ -10,7 +10,7 @@ nvm use          # Node from .nvmrc
 npm ci
 npm run dev      # local preview
 npm run build    # writes dist/
-npm test         # builds, then checks dist/
+CHROMIUM=/usr/bin/chromium npm test   # builds, then checks dist/ (the page tests need a Chromium)
 ```
 
 `public/install.sh` is a copy of the root `install.sh`, written by
