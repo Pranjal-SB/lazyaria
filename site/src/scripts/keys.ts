@@ -31,7 +31,7 @@ export function initKeys(act: KeyActions): void {
   const keys = document.getElementById('keys') as HTMLDialogElement;
   // A native modal dialog traps focus, closes on Esc and returns focus.
   const show = (on: boolean) => { if (on && !keys.open) keys.showModal(); else if (!on && keys.open) keys.close(); };
-  keys.addEventListener('click', (e) => { if (e.target === keys) keys.close(); });
+  keys.addEventListener('click', (e) => { if (e.target === keys || (e.target as Element).closest('[data-close]')) keys.close(); });
   const top = () => scrollTo({ top: 0, behavior: act.reduced ? 'auto' : 'smooth' });
   const run = (k: string) => {
     if (k === '?') show(!keys.open);

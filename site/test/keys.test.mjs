@@ -89,3 +89,17 @@ test('typing a q r ? and space in the interactive pane does nothing to the page'
     await untouched(page, y);
   });
 });
+
+test('the keys dialog has a close button that closes it and gives the focus back', async () => {
+  await open('/', async (page) => {
+    const opener = page.locator('.keybar [data-k="?"]');
+    await opener.click();
+    await page.locator('dialog#keys[open]').waitFor();
+    const close = page.getByRole('button', { name: 'Close' });
+    await close.focus();
+    assert.ok(await close.evaluate((b) => b === document.activeElement), 'the button takes focus');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('dialog#keys[open]').count(), 0);
+    assert.ok(await opener.evaluate((b) => b === document.activeElement), 'focus is back on the key that opened it');
+  });
+});

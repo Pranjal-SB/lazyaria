@@ -116,7 +116,10 @@ dialog.keys{border:0;padding:0;background:transparent;color:inherit;max-width:no
 dialog.keys::backdrop{background:color-mix(in srgb,var(--bg) 75%,transparent);backdrop-filter:blur(3px)}
 .keys-in{width:min(440px,calc(100vw - 32px));border:1px solid var(--accent-2);background:var(--panel);padding:18px 20px;font:400 13px/1.9 var(--font-mono)}
 .keys-in:focus{outline:none}
-.keys-in .mt{color:var(--accent);margin-bottom:8px}
+.keys-in .mt{color:var(--accent);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.keys-x{all:unset;cursor:pointer;color:var(--fg-2);padding:2px 8px;border:1px solid var(--line-2);border-radius:3px;font-size:12px;line-height:1.6}
+.keys-x:hover{color:var(--fg);border-color:var(--accent-2)}
+.keys-x:focus-visible{outline:2px solid var(--accent)}
 .kl div{display:grid;grid-template-columns:8ch 1fr} .kl b{color:var(--fg)} .kl span{color:var(--fg-2)}
 .keys-in p{color:var(--dim);margin:10px 0 0;font-size:12px}
 
