@@ -111,14 +111,12 @@ jobs:
 
       - run: npm ci
 
-      # The pane tests load the browser build of the terminal interface.
-      - name: Build the browser interface
+      - name: Install brotli
         run: |
           sudo apt-get update
           sudo apt-get install -y brotli
-          scripts/build-wasm.sh
 
-      # npm test builds, then checks dist/. The runner's Google Chrome drives the page tests.
+      # npm test builds the browser interface (pretest) and the site, then checks dist/. The runner's Google Chrome drives the page tests.
       - name: Build and test
         env:
           CHROMIUM: /usr/bin/google-chrome

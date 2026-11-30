@@ -62,6 +62,8 @@ test('the real interface follows the scroll: refresh mid-beat shows the expired 
     await settle(page, 'refresh.html');
     await until(page, /refresh\.html[\s\S]*expired|expired[\s\S]*refresh\.html/i);
     assert.ok(await page.locator('#paneTerm.live').count());
+    // text from the current simulator, so a stale wasm fails here
+    await until(page, /\/home\/you\/Downloads|lazyaria\.psb/);
     await page.waitForTimeout(400);
     await shot(page, '1-refresh-mid');
   });
@@ -78,23 +80,80 @@ test('the crash beat shows the engine restarting', async () => {
   });
 });
 
-test('Take the wheel: add a download, Esc gives the keys back to the page', async () => {
+test('Take the wheel: add a download, Esc closes the form inside the TUI, ctrl+] gives the keys back', async () => {
   await open({}, async (page) => {
     await ready(page);
     await jumpTo(page, 'refresh.html', 0.3);
     await settle(page, 'refresh.html');
-    await page.getByRole('button', { name: /take the wheel/i }).click();
+    const wheel = page.getByRole('button', { name: /take the wheel/i });
+    await wheel.click();
+    await page.getByRole('button', { name: /give back the keys/i }).waitFor();
     await page.keyboard.press('a');
+    await page.waitForTimeout(300);
+    const form = await text(page);
     await page.keyboard.type('https://example.com/files/ubuntu-24.04.iso');
     await page.keyboard.press('Enter');
     await until(page, /ubuntu-24\.04\.iso/);
     await page.waitForTimeout(400);
     await shot(page, '3-interactive-added');
-    // the page key bar is off while interactive: nothing scrolled, no toast
-    assert.ok(await page.evaluate(() => scrollY) > 100);
+    // Esc goes to the TUI: it closes the add form and the pane stays interactive
+    await page.keyboard.press('a');
+    await page.waitForTimeout(300);
+    const open2 = await text(page);
     await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+    assert.notEqual(await text(page), open2);
+    assert.ok(await page.locator('#paneTerm.on').count());
+    assert.equal(await page.locator('#paneTerm').getAttribute('aria-hidden'), 'false');
+    // the page key bar is off while interactive: nothing scrolled
+    assert.ok(await page.evaluate(() => scrollY) > 100);
+    await page.keyboard.press('Control+]');
+    assert.equal(await page.locator('#paneTerm.on').count(), 0);
+    assert.ok(await page.evaluate(() => document.activeElement.id === 'paneWheel'));
+    assert.match(await page.locator('#paneLive').innerText(), /live/i);
     await page.keyboard.press('q');
     await page.waitForFunction(() => scrollY < 5, null, { timeout: 5000 });
+    void form;
+  });
+});
+
+test('a click outside the pane gives the keys back', async () => {
+  await open({}, async (page) => {
+    await ready(page);
+    await jumpTo(page, 'refresh.html', 0.3);
+    await settle(page, 'refresh.html');
+    await page.getByRole('button', { name: /take the wheel/i }).click();
+    assert.ok(await page.locator('#paneTerm.on').count());
+    await page.mouse.click(100, 800);
+    assert.equal(await page.locator('#paneTerm.on').count(), 0);
+  });
+});
+
+test('off screen the terminal receives no output', async () => {
+  await open({}, async (page) => {
+    await ready(page);
+    await jumpTo(page, 'refresh.html', 0.3);
+    await settle(page, 'refresh.html');
+    await until(page, /refresh\.html/);
+    // rows change only when xterm gets a write (no cursor blink, no scrollback)
+    await page.evaluate(() => {
+      window.__mut = 0;
+      new MutationObserver((m) => { window.__mut += m.length; }).observe(document.querySelector('#paneTerm'), { subtree: true, childList: true, characterData: true, attributes: true });
+    });
+    await page.waitForTimeout(600);
+    assert.ok(await page.evaluate(() => window.__mut) > 0, 'the live pane redraws while visible');
+    // the pane is sticky and never leaves the viewport on this page; display:none takes it off screen as far as the observer is concerned
+    await page.evaluate(() => { document.querySelector('#pane').style.display = 'none'; });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { window.__mut = 0; });
+    await page.waitForTimeout(1000);
+    assert.equal(await page.evaluate(() => window.__mut), 0);
+    // coming back repaints in full
+    await page.evaluate(() => { document.querySelector('#pane').style.display = ''; });
+    await page.waitForFunction(() => window.__mut > 0);
+    await jumpTo(page, 'refresh.html', 0.3);
+    await settle(page, 'refresh.html');
+    await until(page, /refresh\.html/);
   });
 });
 

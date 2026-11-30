@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "pretest": "sh scripts/build-wasm.sh",
     "test": "astro build && node --test test/*.test.mjs"
   },
   "dependencies": {

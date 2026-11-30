@@ -7,7 +7,7 @@ const keys = Object.keys(index.frames) as (keyof typeof index.frames)[];
 const first = 'index.html@1';
 ---
 <aside class="pane" id="pane" data-file="index.html" data-progress="0" data-frame={first} aria-label="The lazyaria terminal interface, downloading this page">
-  <div class="pane-title lab"><span>lazyaria · downloading this page</span><span class="pane-ctl"><button type="button" id="paneWheel" hidden>Take the wheel</button><button type="button" id="paneReplay" hidden>Replay</button><button type="button" id="paneRestart" hidden>Restart</button><span id="paneLive">recorded</span></span></div>
+  <div class="pane-title lab"><span>lazyaria · downloading this page</span><span class="pane-ctl"><button type="button" id="paneWheel" hidden>Take the wheel</button><button type="button" id="paneReplay" hidden>Replay</button><button type="button" id="paneRestart" hidden>Restart</button><span id="paneLive" aria-live="polite">recorded</span></span></div>
   <div class="pane-view" id="paneView">
     {keys.map((k) => <div class="fr" data-key={k} hidden={k !== first}><Fragment set:html={html[`../frames/${index.frames[k]}`]} /></div>)}
     <div class="pane-term" id="paneTerm" aria-hidden="true"></div>

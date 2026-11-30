@@ -21,23 +21,37 @@ export function initLive(reduced: boolean): void {
   const wheel = $('paneWheel'), replay = $('paneReplay'), restart = $('paneRestart');
   let state: 'idle' | 'loading' | 'ready' | 'stopped' | 'failed' = 'idle';
   let term: import('@xterm/xterm').Terminal | undefined;
-  let bytes: ArrayBuffer | undefined, interactive = false, sel = '', timer = 0, reselect = 0;
+  let module: Promise<WebAssembly.Module> | undefined; // compiled once, instantiated again on Restart
+  let interactive = false, onScreen = false, wasActive = false, sel = '', timer = 0, reselect = 0, gen = 0, leftAt = 0;
   const last = { file: pane.dataset.file!, p: +(pane.dataset.progress ?? 0) };
 
   const warn = (m: string) => console.warn('lazyaria: the live terminal is unavailable (' + m + '); showing the recorded frames');
-  const words = () => { label.textContent = interactive ? 'interactive · Esc to leave' : state === 'ready' ? 'live' : 'recorded'; };
+  // The terminal draws only while it can be seen: on screen and past the hero.
+  const active = () => state === 'ready' && onScreen && last.file !== 'hero.webp';
+  const words = () => {
+    label.textContent = interactive ? 'interactive · ctrl+] to leave' : state === 'ready' ? 'live' : 'recorded';
+    wheel.textContent = interactive ? 'Give back the keys' : 'Take the wheel';
+  };
 
   function scale() {
     if (!host.offsetWidth) return;
     host.style.transform = `scale(${Math.min(1, view.clientWidth / host.offsetWidth)})`;
   }
 
+  // Coming back into view: output was dropped, so ask the program for a full repaint.
+  function repaint() {
+    const a = active();
+    if (a && !wasActive) globalThis.lazyaria?.resize(COLS, ROWS);
+    wasActive = a;
+  }
+
   function show() {
-    const hero = last.file === 'hero.webp'; // the hero's own download is drawn by the page
-    host.classList.toggle('live', state === 'ready' && !hero);
+    host.classList.toggle('live', state === 'ready' && last.file !== 'hero.webp');
+    host.setAttribute('aria-hidden', String(!interactive)); // decoration, except while the visitor types in it
     for (const b of [wheel, replay]) b.hidden = state !== 'ready';
     restart.hidden = state !== 'stopped';
     words();
+    repaint();
   }
 
   // Beats are functions of the scroll position; select, then beat, then select
@@ -60,31 +74,37 @@ export function initLive(reduced: boolean): void {
   function leave() {
     if (!interactive) return;
     interactive = false;
+    leftAt = performance.now();
     sel = ''; // the visitor may have moved the selection; the next beat picks the row again
     host.classList.remove('on');
-    term?.blur();
+    wheel.focus({ preventScroll: true });
+    show();
     follow();
-    words();
   }
   function enter() {
     if (state !== 'ready' || interactive) return;
     interactive = true;
     host.classList.add('on');
+    show();
     term!.focus();
-    words();
   }
-  wheel.addEventListener('click', enter);
+  wheel.addEventListener('click', () => { if (interactive) leave(); else if (performance.now() - leftAt > 300) enter(); });
   replay.addEventListener('click', () => globalThis.lazyaria?.replay());
   restart.addEventListener('click', () => { void start(); });
   view.addEventListener('click', enter);
   document.addEventListener('pointerdown', (e) => { if (interactive && !pane.contains(e.target as Node)) leave(); });
-  addEventListener('lazyaria:exit', () => {
-    if (state === 'stopped') return;
+
+  // The program is gone, by q, a panic or a quit from the page: frames and Restart.
+  function halt() {
+    clearTimeout(timer);
+    if (state !== 'ready') return;
     interactive = false;
     host.classList.remove('on');
+    globalThis.lazyaria = undefined; // a panic leaves its functions behind, and they throw
     state = 'stopped';
     show();
-  });
+  }
+  addEventListener('lazyaria:exit', halt);
   addEventListener('lazyaria:ready', () => {
     clearTimeout(timer);
     if (state !== 'loading') return;
@@ -102,17 +122,21 @@ export function initLive(reduced: boolean): void {
     show();
   }
 
+  async function compile() {
+    const r = await fetch('/tui/lazyaria.wasm');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return WebAssembly.compile(await r.arrayBuffer());
+  }
+
   async function start() {
     if (state === 'loading') return;
     state = 'loading';
+    const mine = ++gen;
     show();
     try {
-      const [{ Terminal }] = await Promise.all([import('@xterm/xterm'), goRuntime()]);
-      if (!bytes) {
-        const r = await fetch('/tui/lazyaria.wasm');
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        bytes = await r.arrayBuffer();
-      }
+      module ??= compile();
+      module.catch(() => { module = undefined; });
+      const [{ Terminal }, mod] = await Promise.all([import('@xterm/xterm'), module, goRuntime()]);
       await document.fonts.load('400 12px "JetBrains Mono"');
       term?.dispose();
       host.replaceChildren();
@@ -120,7 +144,8 @@ export function initLive(reduced: boolean): void {
       const tui = pane.querySelector('.tui') as HTMLElement, cs = getComputedStyle(tui), c = (n: number) => cs.getPropertyValue('--c' + n).trim();
       const t = (term = new Terminal({
         cols: COLS, rows: ROWS, convertEol: true, scrollback: 0, cursorBlink: false,
-        fontFamily: getComputedStyle(document.documentElement).getPropertyValue('--font-mono'), fontSize: 12, lineHeight: 1, // the font's own height is 15.84 px, which xterm rounds up to the frames' 16 px rows
+        fontFamily: getComputedStyle(document.documentElement).getPropertyValue('--font-mono'), fontSize: 12,
+        lineHeight: 1, // the font's own height is 15.84 px, which xterm rounds up to the frames' 16 px rows
         theme: {
           background: cs.getPropertyValue('--tui-bg').trim(), foreground: cs.getPropertyValue('--tui-fg').trim(), cursor: c(15),
           black: c(0), red: c(1), green: c(2), yellow: c(3), blue: c(4), magenta: c(5), cyan: c(6), white: c(7),
@@ -129,17 +154,26 @@ export function initLive(reduced: boolean): void {
       }));
       t.open(host);
       t.textarea!.tabIndex = -1;
+      t.textarea!.addEventListener('blur', (e) => { if (e.relatedTarget !== wheel) leave(); }); // alt-tab, browser chrome
       t.onData((d) => globalThis.lazyaria?.input(d));
-      t.attachCustomKeyEventHandler((e) => { if (e.key === 'Escape' && interactive) { if (e.type === 'keydown') leave(); return false; } return true; });
-      globalThis.lazyariaTerm = { cols: COLS, rows: ROWS, write: (b: Uint8Array) => t.write(b) };
+      // Esc belongs to the program; ctrl+] gives the keys back to the page.
+      t.attachCustomKeyEventHandler((e) => {
+        if (e.ctrlKey && e.key === ']') { if (e.type === 'keydown') leave(); return false; }
+        return true;
+      });
+      globalThis.lazyariaTerm = {
+        cols: COLS, rows: ROWS,
+        write: (b: Uint8Array) => { if (mine === gen && (state === 'loading' || active())) t.write(b); },
+      };
       scale();
       const go = new Go();
-      const { instance } = await WebAssembly.instantiate(bytes, go.importObject);
+      const instance = await WebAssembly.instantiate(mod, go.importObject);
       timer = window.setTimeout(() => state === 'loading' && fail('no ready signal in 10 s'), TIMEOUT);
       go.run(instance).then(() => {
         // Timers the program left behind would throw "already exited" in the page.
         (go as unknown as { _scheduledTimeouts: Map<number, number> })._scheduledTimeouts.forEach((t) => clearTimeout(t));
-      }, (e) => state === 'loading' && fail(String(e)));
+        if (state === 'loading') fail('the program exited before it was ready'); else halt();
+      }, (e) => { if (state === 'loading') fail(String(e)); else halt(); });
     } catch (e) {
       fail(e instanceof Error ? e.message : String(e));
     }
@@ -155,6 +189,7 @@ export function initLive(reduced: boolean): void {
   });
 
   new ResizeObserver(scale).observe(view);
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; repaint(); }).observe(pane);
   // Start when the pane is within a viewport of the screen.
   const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); void start(); } }, { rootMargin: '100% 0px' });
   near.observe(pane);
