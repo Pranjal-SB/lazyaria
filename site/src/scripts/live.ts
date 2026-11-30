@@ -7,7 +7,7 @@
 import '@xterm/xterm/css/xterm.css'; // the JS loads lazily; the CSS is a few KB
 import features from '../data/features.json';
 import frames from '../frames/index.json';
-import { beatState } from './beats';
+import { beatState, SECTIONS } from './beats';
 
 interface Api { load(f: string): void; beat(file: string, p: number): void; select(file: string): void; input(d: string): void; replay(): void }
 declare global { var lazyaria: Api | undefined; var lazyariaTerm: unknown; var Go: new () => { importObject: WebAssembly.Imports; run(i: WebAssembly.Instance): Promise<void> } }
@@ -69,7 +69,7 @@ export function initLive(reduced: boolean): void {
     if (file === 'hero.webp') return;
     // The two sections that are not features show a tab: the roadmap is the
     // Waiting tab, and the end of the page is the Finished tab with every release done.
-    const pick = file === 'roadmap' ? waiting[0]?.file : file === 'install.sh' ? released.at(-1)?.file : file;
+    const pick = file === SECTIONS.roadmap ? waiting[0]?.file : file === SECTIONS.install ? released.at(-1)?.file : file;
     if (!pick) return;
     // A job moves between tabs as its state changes; select it again then, or
     // the terminal would stay on a tab the job has left.
@@ -77,7 +77,7 @@ export function initLive(reduced: boolean): void {
     if (key !== sel) {
       sel = key;
       globalThis.lazyaria.beat('hero.webp', 1); // the hero finished above, as in the recorded frames
-      if (file === 'install.sh') for (const f of released) globalThis.lazyaria.beat(f.file, 1);
+      if (file === SECTIONS.install) for (const f of released) globalThis.lazyaria.beat(f.file, 1);
       if (pick === file) globalThis.lazyaria.beat(file, p);
       globalThis.lazyaria.select(pick);
       clearTimeout(reselect);

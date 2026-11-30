@@ -240,3 +240,20 @@ func TestStagedOnlyOnceStarted(t *testing.T) {
 		t.Errorf("dir %s file %s", x.j.Dir, d.Files[0].Path)
 	}
 }
+
+// The simulated daemon and the page's table are one: a shell job is done
+// from progress 0, and the table says so.
+func TestBeatDefsAreTheTable(t *testing.T) {
+	if st := beatState("shell", 0.3); st.state != store.Done || st.frac != 1 {
+		t.Errorf("shell at 0.3: %+v", st)
+	}
+	if !beatDefs["shell"].doneAtZero || beatDefs["plain"].doneAtZero {
+		t.Error("doneAtZero is wrong")
+	}
+	for _, k := range beatKinds {
+		ss := segsOf(k)
+		if len(ss) == 0 || ss[len(ss)-1].To != 1 {
+			t.Errorf("%s: stretches must end at 1", k)
+		}
+	}
+}

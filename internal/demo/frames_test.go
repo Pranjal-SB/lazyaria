@@ -56,19 +56,19 @@ func TestRecordHasRealLabels(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(got) != 9 {
-		t.Fatalf("%d frames, want 9 (two features at 3 steps, the hero, the roadmap and the install section)", len(got))
+		t.Fatalf("%d frames, want 9 (refresh: before and 4 stretches, shell: 1 stretch, the hero, the roadmap and the install section)", len(got))
 	}
 	text := func(k string) string { return htmlText(got[k]) }
-	if exp := text("refresh.html@0.4"); !strings.Contains(exp, "refresh.html") || !strings.Contains(strings.ToLower(exp), "expired") {
+	if exp := text("refresh.html@s1"); !strings.Contains(exp, "refresh.html") || !strings.Contains(strings.ToLower(exp), "expired") {
 		t.Errorf("expired frame lacks the file name or the expired-link text:\n%s", exp)
 	}
 	if rm := text("roadmap@1"); !strings.Contains(rm, "later.html") || !strings.Contains(rm, "v0.2") || !strings.Contains(rm, "Waiting") {
 		t.Errorf("roadmap frame lacks the waiting feature, its milestone or the Waiting tab:\n%s", rm)
 	}
-	if text("install.sh@1") != text("shell.html@1") {
+	if text("install.sh@1") != text("shell.html@s0") {
 		t.Error("the install frame is not the last release's finished frame")
 	}
-	done := text("shell.html@1")
+	done := text("shell.html@s0")
 	if !strings.Contains(done, "shell.html") || !strings.Contains(done, "· ✓ done") {
 		t.Errorf("done frame lacks the file name or the done label:\n%s", done)
 	}
@@ -136,7 +136,7 @@ func TestFramesUpToDate(t *testing.T) {
 }
 
 func TestFramesDrawFullBlocksAsBackground(t *testing.T) {
-	b, err := os.ReadFile(filepath.Join(framesDir, "refresh.html@0.4.html"))
+	b, err := os.ReadFile(filepath.Join(framesDir, "refresh.html@s1.html"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,5 +157,31 @@ func TestBeatsJSONUpToDate(t *testing.T) {
 	got, err := os.ReadFile("../../site/src/data/beats.json")
 	if err != nil || string(got) != string(want) {
 		t.Error("site/src/data/beats.json is out of date; regenerate it with: go generate .")
+	}
+}
+
+// Every stretch of every beat has a frame, and the stretch's label shows in it.
+func TestRecordFramePerStretch(t *testing.T) {
+	fs := siteFeatures(t)
+	got, err := Record(fs, FrameCols, FrameRows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range fs {
+		if f.Status != statusReleased {
+			continue
+		}
+		for i, sg := range segsOf(f.Beat) {
+			h, ok := got[segKey(f.File, i)]
+			if !ok {
+				t.Fatalf("no frame for %s stretch %d", f.File, i)
+			}
+			if sg.Label != "" && !strings.Contains(htmlText(h), sg.Label) {
+				t.Errorf("%s stretch %d lacks %q", f.File, i, sg.Label)
+			}
+			if sg.F1 == 1 && sg.F0 == 1 && !strings.Contains(htmlText(h), "✓ done") {
+				t.Errorf("%s stretch %d is done but its frame is not", f.File, i)
+			}
+		}
 	}
 }

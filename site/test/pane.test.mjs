@@ -222,7 +222,7 @@ test('under 1024 px: the wasm is never fetched', async () => {
 });
 
 // The section chip and the live terminal come from one table: at every progress they say the same.
-for (const [file, ps] of [['refresh.html', [0.1, 0.4, 0.65, 0.95]], ['crash-safe.html', [0.1, 0.4, 0.65, 0.95]]]) {
+for (const [file, ps] of [['refresh.html', [0.1, 0.4, 0.65, 0.95]], ['crash-safe.html', [0.1, 0.4, 0.65, 0.95]], ['scripts.html', [0.1, 0.3, 0.95]], ['index.html', [0.1, 0.4, 0.65, 0.95]]]) {
   test(`${file}: the chip matches the live terminal at ${ps.join(', ')}`, async () => {
     await open({}, async (page) => {
       await ready(page);
@@ -237,7 +237,7 @@ for (const [file, ps] of [['refresh.html', [0.1, 0.4, 0.65, 0.95]], ['crash-safe
           const head = rows.split('\n')[0];
           const detail = /#\d+ · [^\n│]*· (\d+)%/.exec(rows);
           const out = { chip, head, state: detail?.[0], ok: false };
-          if (chip === 'link expired') out.ok = /link expired/.test(rows);
+          if (chip === 'link expired') out.ok = /#\d+ · [^│\n]*link expired/.test(rows); // the selected job's details line
           else if (chip === 'aria2 restarting') out.ok = /aria2 restarting/.test(head);
           else if (chip === '✓ done') out.ok = /· ✓ done/.test(rows);
           else if (chip === 'waiting') out.ok = /queued/.test(rows);
@@ -267,5 +267,30 @@ test('Coming next shows the Waiting tab with the roadmap rows; the end of the pa
     assert.match(await text(page), /Finished 8/);
     await page.waitForTimeout(400);
     await shot(page, '6-install');
+  });
+});
+
+// The program draws a cursor in a text field; only the visitor typing should see one.
+test('the terminal cursor is hidden unless the visitor is typing', async () => {
+  await open({}, async (page) => {
+    await ready(page);
+    await jumpTo(page, 'refresh.html', 0.3);
+    await settle(page, 'refresh.html');
+    await page.getByRole('button', { name: /take the wheel/i }).click();
+    await page.keyboard.press('a'); // the add form has a text field
+    await until(page, /paste one or more links/);
+    const cursor = () => page.evaluate(() => {
+      const el = document.querySelector('#paneTerm .xterm-cursor');
+      if (!el) return 'none';
+      const c = getComputedStyle(el);
+      return c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.outlineStyle !== 'none' || c.boxShadow !== 'none' ? 'visible' : 'hidden';
+    });
+    assert.equal(await cursor(), 'visible', 'the cursor shows while typing');
+    await page.keyboard.press('Control+]');
+    await page.locator('.pane-title span').first().click(); // the pane's own title bar
+    await page.evaluate(() => document.querySelector('#paneTerm textarea').focus()); // a focused terminal draws its active cursor
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('#paneTerm.on').count(), 0);
+    assert.notEqual(await cursor(), 'visible');
   });
 });

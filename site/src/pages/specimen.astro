@@ -10,7 +10,7 @@ import '@fontsource/commit-mono/400.css';
 import '@fontsource/commit-mono/700.css';
 import { getEntry, render } from 'astro:content';
 
-const frames = import.meta.glob('../frames/refresh.html@0.4.html', { query: '?raw', import: 'default', eager: true });
+const frames = import.meta.glob('../frames/refresh.html@s1.html', { query: '?raw', import: 'default', eager: true });
 const frame = Object.values(frames)[0] as string;
 const feature = await getEntry('features', 'refresh');
 const { Content } = await render(feature!);

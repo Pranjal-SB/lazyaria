@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"slices"
 	"time"
 
@@ -31,7 +32,7 @@ const (
 	heroFile       = "hero.webp"
 )
 
-var beatKinds = []string{"plain", "connections", "expired", "crash", "staging", "shell"}
+var beatKinds = slices.Sorted(maps.Keys(beatDefs))
 
 // LoadFeatures reads the feature list, refusing entries the beats cannot play.
 func LoadFeatures(r io.Reader) ([]Feature, error) {

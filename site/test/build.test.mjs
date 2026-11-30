@@ -41,6 +41,14 @@ test('an old section address leads to the section\'s first page', () => {
   assert.equal(map['/lazyaria/reference/'], '/docs/reference/commands/');
 });
 
+test('each section\'s first page is the first item of that section in the sidebar', () => {
+  const map = JSON.parse(readFileSync(join(site, 'src/data/old-paths.json'), 'utf8'));
+  const config = readFileSync(join(site, 'astro.config.mjs'), 'utf8');
+  const sections = [...config.matchAll(/items:\s*\[\s*'docs\/([a-z-]+)\/([a-z-]+)'/g)];
+  assert.ok(sections.length >= 4);
+  for (const [, dir, first] of sections) assert.equal(map[`/lazyaria/${dir}/`], `/docs/${dir}/${first}/`, dir);
+});
+
 test('built docs links point at built pages', () => {
   const pages = files(dist).filter((f) => f.endsWith('.html'));
   for (const f of pages) {

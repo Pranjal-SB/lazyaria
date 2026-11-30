@@ -53,11 +53,11 @@ test('without JavaScript the headline, every feature and the install command are
       assert.ok((await sec.locator('.body').innerText()).trim().length > 40, f.file);
     }
     assert.ok(await page.getByText(INSTALL).first().isVisible());
-    assert.ok(await page.locator('#pane [data-key="index.html@1"]').isVisible());
+    assert.ok(await page.locator('#pane [data-key="index.html@s1"]').isVisible());
   });
 });
 
-test('reduced motion: no animation frames, finished hero, @1 frame of the section in view', async () => {
+test('reduced motion: no animation frames, finished hero, last-stretch frame of the section in view', async () => {
   await open({ reducedMotion: 'reduce' }, async (page) => {
     await page.addInitScript(() => {
       window.__raf = 0;
@@ -72,8 +72,8 @@ test('reduced motion: no animation frames, finished hero, @1 frame of the sectio
     await page.locator('section[data-file="refresh.html"]').scrollIntoViewIfNeeded();
     await page.mouse.wheel(0, 300);
     await page.waitForFunction(() => document.querySelector('#pane').dataset.file === 'refresh.html');
-    assert.equal(await page.locator('#pane').getAttribute('data-frame'), 'refresh.html@1');
-    assert.ok(await page.locator('#pane [data-key="refresh.html@1"]').isVisible());
+    assert.equal(await page.locator('#pane').getAttribute('data-frame'), 'refresh.html@s3');
+    assert.ok(await page.locator('#pane [data-key="refresh.html@s3"]').isVisible());
     assert.equal(await page.evaluate(() => window.__raf), 0);
   });
 });
@@ -82,7 +82,7 @@ test('the pane follows the scroll through the section frames', async () => {
   await open({}, async (page) => {
     const sec = page.locator('section[data-file="crash-safe.html"]');
     const box = await sec.evaluate((e) => ({ top: e.getBoundingClientRect().top + scrollY, h: e.offsetHeight }));
-    for (const [f, frame] of [[0.05, '@0'], [0.4, '@0.4'], [0.9, '@1'], [0.4, '@0.4']]) {
+    for (const [f, frame] of [[0.05, '@s0'], [0.4, '@s1'], [0.6, '@s2'], [0.95, '@s3'], [0.4, '@s1']]) {
       await page.evaluate((y) => scrollTo(0, y), box.top - 900 * 0.7 + box.h * f);
       await page.waitForFunction((k) => document.querySelector('#pane').dataset.frame === k, 'crash-safe.html' + frame);
       assert.ok(await page.locator(`#pane [data-key="crash-safe.html${frame}"]`).isVisible());
@@ -152,17 +152,17 @@ test('jumping straight into a section leaves exactly one frame, the right one', 
   await open({}, async (page) => {
     await jumpTo(page, 'refresh.html', 0.5);
     await page.waitForFunction(() => document.querySelector('#pane').dataset.file === 'refresh.html');
-    assert.deepEqual(await unhidden(page), ['refresh.html@0.4']);
+    assert.deepEqual(await unhidden(page), ['refresh.html@s1']);
     assert.match(await page.locator('#hEta').innerText(), /link expired/);
     assert.doesNotMatch(await page.locator('#hEng').getAttribute('class'), /bad|warn/); // the engine is fine
   });
 });
 
-test('reduced motion: a jump shows one @1 frame and the end state in chips and header', async () => {
+test('reduced motion: a jump shows one final frame and the end state in chips and header', async () => {
   await open({ reducedMotion: 'reduce' }, async (page) => {
     await jumpTo(page, 'refresh.html', 0.5);
     await page.waitForFunction(() => document.querySelector('#pane').dataset.file === 'refresh.html');
-    assert.deepEqual(await unhidden(page), ['refresh.html@1']);
+    assert.deepEqual(await unhidden(page), ['refresh.html@s3']);
     assert.doesNotMatch(await page.locator('#hEta').innerText(), /expired/);
     assert.match(await page.locator('section[data-file="refresh.html"] .st').innerText(), /done/);
   });

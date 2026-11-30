@@ -11,6 +11,7 @@ import Feature from '../components/Feature.astro';
 import Pane from '../components/Pane.astro';
 import KeyBar from '../components/KeyBar.astro';
 
+import { SECTIONS } from '../scripts/beats';
 import { INSTALL } from '../data/install';
 // The version shown follows the data: the highest milestone among released features.
 const num = (m: string) => m.replace(/^v/, '').split('.').map(Number);
@@ -35,7 +36,7 @@ const waiting = await Promise.all(features.filter((f) => f.status === 'waiting')
     <main class="story">
       <div class="col">
         {released.map(({ f, Content }, i) => <Feature f={f} n={i + 2}><Content /></Feature>)}
-        <section class="next" id="coming-next" data-file="roadmap" data-beat="roadmap">
+        <section class="next" id="coming-next" data-file={SECTIONS.roadmap} data-beat="roadmap">
           <h2>Coming next</h2>
           <p>These are on the way. They wait in the Waiting tab until they land.</p>
           <ul>
@@ -44,7 +45,7 @@ const waiting = await Promise.all(features.filter((f) => f.status === 'waiting')
             ))}
           </ul>
         </section>
-        <section class="end" id="install" data-file="install.sh" data-beat="finished">
+        <section class="end" id="install" data-file={SECTIONS.install} data-beat="finished">
           <h2>Install it.</h2>
           <div class="install"><span class="ps">$</span><code>{INSTALL}</code><button type="button" data-copy>Copy</button></div>
           <p>The script installs <code>lazyaria</code> and the short name <code>laria</code> to <code>~/.local/bin</code>, checks the download's checksum, and offers to install aria2 if it is missing. Then run <code>lazyaria</code> and paste a link.</p>

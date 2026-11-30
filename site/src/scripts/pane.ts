@@ -50,7 +50,7 @@ export function initPane(reduced: boolean, heroProgress: () => number) {
     // read every rect first, then write only what changed
     const ps = items.map(progressOf);
     const p = ps[items.indexOf(cur)];
-    const key = frameFor(cur.file, p, reduced);
+    const key = frameFor(cur.file, cur.beat, p, reduced);
     if (key !== shown && frames.has(key)) {
       frames.forEach((f, k) => { f.hidden = k !== key; });
       shown = key;

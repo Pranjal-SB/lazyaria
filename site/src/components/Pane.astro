@@ -4,7 +4,11 @@
 import index from '../frames/index.json';
 const html = import.meta.glob('../frames/*.html', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const keys = Object.keys(index.frames) as (keyof typeof index.frames)[];
-const first = 'index.html@1';
+import features from '../data/features.json';
+import beats from '../data/beats.json';
+// Without JavaScript the first section shows, finished.
+const top = features.filter((f) => f.status === 'released').sort((a, b) => a.order - b.order)[0];
+const first = `${top.file}@s${(beats.beats as Record<string, { segs: unknown[] }>)[top.beat].segs.length - 1}`;
 ---
 <aside class="pane" id="pane" data-file="index.html" data-progress="0" data-frame={first} aria-label="The lazyaria terminal interface, downloading this page">
   <div class="pane-title lab"><span>lazyaria · downloading this page</span><span class="pane-ctl"><button type="button" id="paneWheel" hidden>Take the wheel</button><button type="button" id="paneReplay" hidden>Replay</button><button type="button" id="paneRestart" hidden>Restart</button><span id="paneLive" aria-live="polite">recorded</span></span></div>

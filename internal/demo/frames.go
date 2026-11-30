@@ -44,8 +44,6 @@ const (
 var (
 	// frameNow is the time a recording starts at.
 	frameNow = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
-	// steps are the section progresses recorded for each feature.
-	steps = []float64{0, 0.4, 1}
 	// redrawn is how long the screen must stay unchanged to count as drawn
 	// after the program took in a change; its renderer runs at 60 frames a
 	// second, so this leaves room for a busy machine.
@@ -153,8 +151,9 @@ type clock struct{ step atomic.Int64 }
 func (c *clock) now() time.Time { return frameNow.Add(time.Duration(c.step.Load()) * 2 * time.Second) }
 
 // Record runs the terminal interface against the simulated daemon and
-// returns one HTML frame per released feature at progress 0, 0.4 and 1,
-// plus "hero.webp@1", keyed "<file>@<p>". The hero comes first, then the
+// returns one HTML frame per released feature for before its beat starts
+// ("<file>@0") and for each stretch of the beat ("<file>@s<index>"), plus
+// "hero.webp@1", "roadmap@1" and "install.sh@1". The hero comes first, then the
 // features in the order given, so each frame shows the files above it done
 // and those below it waiting, as a page scrolled that far would.
 func Record(fs []Feature, cols, rows int) (map[string]string, error) {
@@ -272,8 +271,15 @@ func Record(fs []Feature, cols, rows int) (map[string]string, error) {
 			continue
 		}
 		last = f.File
-		for _, p := range steps {
-			if err := show(f.File, p, frameKey(f.File, p)); err != nil {
+		// One frame for before the beat starts, and one in the middle of each
+		// of its stretches, from the same table the page reads.
+		if !beatDefs[f.Beat].doneAtZero {
+			if err := show(f.File, 0, f.File+"@0"); err != nil {
+				return nil, err
+			}
+		}
+		for i, sg := range segsOf(f.Beat) {
+			if err := show(f.File, (sg.From+sg.To)/2, segKey(f.File, i)); err != nil {
 				return nil, err
 			}
 		}
@@ -290,10 +296,17 @@ func Record(fs []Feature, cols, rows int) (map[string]string, error) {
 		}
 	}
 	if last != "" {
-		out[frameKey(InstallSection, 1)] = out[frameKey(last, 1)]
+		for _, f := range fs {
+			if f.File == last {
+				out[frameKey(InstallSection, 1)] = out[segKey(last, len(segsOf(f.Beat))-1)]
+			}
+		}
 	}
 	return out, nil
 }
+
+// segKey names the frame of stretch i of a feature's beat.
+func segKey(file string, i int) string { return file + "@s" + strconv.Itoa(i) }
 
 func frameKey(file string, p float64) string { return file + "@" + strconv.FormatFloat(p, 'g', -1, 64) }
 

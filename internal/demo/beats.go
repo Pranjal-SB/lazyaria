@@ -41,60 +41,65 @@ type seg struct {
 	fail  bool
 }
 
-// beatSegs holds every beat's stretches in order; a progress past the last
-// stretch stays on it. A beat missing here is the plain one.
-var beatSegs = map[string][]seg{
-	"plain": {{To: 0.6, F1: 1}, {From: 0.6, To: 1, F0: 1, F1: 1}},
-	"expired": {
+// beatDef is everything a beat is: its stretches, and what its job looks like
+// besides the share done. Both the simulated daemon and the page's table are
+// made from it.
+type beatDef struct {
+	doneAtZero bool // done before the section starts (a shell job)
+	conns      int
+	staged     bool
+	segs       []seg
+}
+
+var plainSegs = []seg{{To: 0.6, F1: 1}, {From: 0.6, To: 1, F0: 1, F1: 1}}
+
+var beatDefs = map[string]beatDef{
+	"plain":       {conns: 1, segs: plainSegs},
+	"connections": {conns: 8, segs: plainSegs},
+	"staging":     {conns: 1, staged: true, segs: plainSegs},
+	"shell":       {conns: 1, doneAtZero: true, segs: []seg{{To: 1, F0: 1, F1: 1}}},
+	"expired": {conns: 1, segs: []seg{
 		{To: 0.3, F1: 0.44, url: "?sig=old"},
 		{From: 0.3, To: 0.6, F0: 0.44, F1: 0.44, url: "?sig=old", fail: true, Label: "link expired"},
 		{From: 0.6, To: 0.9, F0: 0.44, F1: 1, url: "?sig=new"},
 		{From: 0.9, To: 1, F0: 1, F1: 1, url: "?sig=new"},
-	},
-	"crash": {
+	}},
+	"crash": {conns: 1, segs: []seg{
 		{To: 0.3, F1: 0.6},
 		{From: 0.3, To: 0.55, F0: 0.6, F1: 0.6, Down: true, Label: "aria2 restarting"},
 		{From: 0.55, To: 0.9, F0: 0.6, F1: 1},
 		{From: 0.9, To: 1, F0: 1, F1: 1},
-	},
+	}},
 }
 
-// segsOf is the stretches of beat; the beats with none are plain.
-func segsOf(beat string) []seg {
-	if ss, ok := beatSegs[beat]; ok {
-		return ss
-	}
-	return beatSegs["plain"]
-}
+// segsOf is the stretches of beat.
+func segsOf(beat string) []seg { return beatDefs[beat].segs }
 
-func segAt(beat string, p float64) seg {
+func segIndex(beat string, p float64) int {
 	ss := segsOf(beat)
-	for _, s := range ss {
+	for i, s := range ss {
 		if p < s.To {
-			return s
+			return i
 		}
 	}
-	return ss[len(ss)-1]
+	return len(ss) - 1
 }
 
 func (s seg) frac(p float64) float64 { return s.F0 + (s.F1-s.F0)*ramp(p, s.From, s.To) }
 
 func beatState(beat string, p float64) beatSt {
-	st := beatSt{state: store.Active, conns: 1}
-	if beat == "shell" {
-		return beatSt{frac: 1, state: store.Done, conns: 1}
-	}
+	d := beatDefs[beat]
+	st := beatSt{state: store.Active, conns: d.conns}
 	if p <= 0 {
-		st.state = store.Queued
+		if d.doneAtZero {
+			st.frac, st.state = 1, store.Done
+		} else {
+			st.state = store.Queued
+		}
 		return st
 	}
-	switch beat {
-	case "connections":
-		st.conns = 8
-	case "staging":
-		st.staged = true
-	}
-	sg := segAt(beat, p)
+	st.staged = d.staged
+	sg := d.segs[segIndex(beat, p)]
 	st.frac, st.url, st.engineDown = sg.frac(p), sg.url, sg.Down
 	if sg.fail {
 		st.state = store.Error
@@ -103,13 +108,16 @@ func beatState(beat string, p float64) beatSt {
 	return st
 }
 
-// BeatsJSON is the beat table for the page: for each beat its stretches, and
-// whether the job already shows done at progress 0 (a shell job).
+// BeatsJSON is the table the page reads: each beat's stretches and whether
+// it is done at progress 0, and the keys of the two sections that are not features.
 func BeatsJSON() ([]byte, error) {
-	out := map[string]any{}
-	for _, k := range beatKinds {
-		out[k] = map[string]any{"doneAtZero": k == "shell", "segs": segsOf(k)}
+	beats := map[string]any{}
+	for k, d := range beatDefs {
+		beats[k] = map[string]any{"doneAtZero": d.doneAtZero, "segs": d.segs}
 	}
-	b, err := json.MarshalIndent(out, "", "  ")
+	b, err := json.MarshalIndent(map[string]any{
+		"beats":    beats,
+		"sections": map[string]string{"roadmap": RoadmapSection, "install": InstallSection},
+	}, "", "  ")
 	return append(b, '\n'), err
 }
