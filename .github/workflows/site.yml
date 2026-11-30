@@ -1,0 +1,84 @@
+name: site
+
+# Builds, tests and deploys the website to Cloudflare Pages. It runs for a
+# release tag, or by hand for an existing tag:
+#   gh workflow run site.yml -f tag=v0.1.0
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to deploy, for example v0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check out the tag
+        run: |
+          git rev-parse -q --verify "refs/tags/$TAG" >/dev/null \
+            || { echo "::error::tag $TAG does not exist"; exit 1; }
+          git checkout --detach "refs/tags/$TAG"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: site/.nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          check-latest: true
+
+      - name: Install brotli
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y brotli
+
+      - name: Install dependencies
+        working-directory: site
+        run: npm ci
+
+      # npm test builds the browser interface (pretest) and the site, then
+      # checks dist/. The runner's Google Chrome drives the page tests.
+      - name: Build and test
+        working-directory: site
+        env:
+          CHROMIUM: /usr/bin/google-chrome
+        run: npm test
+
+      - name: Generated files are current
+        run: |
+          go generate .
+          test -z "$(git status --porcelain)" \
+            || { git status --short; echo "::error::go generate . changed files"; exit 1; }
+
+      - name: Deploy to Cloudflare Pages
+        working-directory: site
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set; the build and tests passed, the deploy is skipped."
+            exit 0
+          fi
+          # Run from site/ so wrangler picks up functions/.
+          npx --yes wrangler@4.162.0 pages deploy dist --project-name lazyaria --branch main --commit-dirty=true
