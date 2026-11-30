@@ -1,0 +1,70 @@
+/* Recorded terminal frames: <pre class="tui"> with fg-N / bg-N classes for
+   the 16 ANSI colours and the attribute classes bold faint italic reverse
+   underline strike. Scoped to .tui so any page can use it. */
+.tui {
+  --tui-bg: var(--panel, #15121a);
+  --tui-fg: var(--fg, #ece9f2);
+  --c0: #1a1720;
+  --c1: #f0675f;
+  --c2: #3fca86;
+  --c3: #f0b35a;
+  --c4: #8b6cff;
+  --c5: #c58af0;
+  --c6: #5fc8d6;
+  --c7: #b8b3c4;
+  --c8: #7f798c;
+  --c9: #ff8a82;
+  --c10: #67e0a3;
+  --c11: #ffd089;
+  --c12: #c9bcff;
+  --c13: #dcb0ff;
+  --c14: #8adfe9;
+  --c15: #ece9f2;
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  background: var(--tui-bg);
+  color: var(--tui-fg);
+  font: 400 12px/1.5 var(--font-mono, ui-monospace, monospace);
+  white-space: pre;
+  tab-size: 8;
+}
+.tui .bold { font-weight: 700; }
+.tui .faint { opacity: 0.6; }
+.tui .italic { font-style: italic; }
+.tui .underline { text-decoration: underline; }
+.tui .strike { text-decoration: line-through; }
+.tui .underline.strike { text-decoration: underline line-through; }
+.tui .reverse { color: var(--b, var(--tui-bg)); background: var(--f, var(--tui-fg)); }
+.tui .fg-0 { --f: var(--c0); color: var(--c0); }
+.tui .bg-0 { --b: var(--c0); background: var(--c0); }
+.tui .fg-1 { --f: var(--c1); color: var(--c1); }
+.tui .bg-1 { --b: var(--c1); background: var(--c1); }
+.tui .fg-2 { --f: var(--c2); color: var(--c2); }
+.tui .bg-2 { --b: var(--c2); background: var(--c2); }
+.tui .fg-3 { --f: var(--c3); color: var(--c3); }
+.tui .bg-3 { --b: var(--c3); background: var(--c3); }
+.tui .fg-4 { --f: var(--c4); color: var(--c4); }
+.tui .bg-4 { --b: var(--c4); background: var(--c4); }
+.tui .fg-5 { --f: var(--c5); color: var(--c5); }
+.tui .bg-5 { --b: var(--c5); background: var(--c5); }
+.tui .fg-6 { --f: var(--c6); color: var(--c6); }
+.tui .bg-6 { --b: var(--c6); background: var(--c6); }
+.tui .fg-7 { --f: var(--c7); color: var(--c7); }
+.tui .bg-7 { --b: var(--c7); background: var(--c7); }
+.tui .fg-8 { --f: var(--c8); color: var(--c8); }
+.tui .bg-8 { --b: var(--c8); background: var(--c8); }
+.tui .fg-9 { --f: var(--c9); color: var(--c9); }
+.tui .bg-9 { --b: var(--c9); background: var(--c9); }
+.tui .fg-10 { --f: var(--c10); color: var(--c10); }
+.tui .bg-10 { --b: var(--c10); background: var(--c10); }
+.tui .fg-11 { --f: var(--c11); color: var(--c11); }
+.tui .bg-11 { --b: var(--c11); background: var(--c11); }
+.tui .fg-12 { --f: var(--c12); color: var(--c12); }
+.tui .bg-12 { --b: var(--c12); background: var(--c12); }
+.tui .fg-13 { --f: var(--c13); color: var(--c13); }
+.tui .bg-13 { --b: var(--c13); background: var(--c13); }
+.tui .fg-14 { --f: var(--c14); color: var(--c14); }
+.tui .bg-14 { --b: var(--c14); background: var(--c14); }
+.tui .fg-15 { --f: var(--c15); color: var(--c15); }
+.tui .bg-15 { --b: var(--c15); background: var(--c15); }

@@ -64,3 +64,8 @@ test('every released feature docs link resolves to a built page', () => {
     assert.ok(existsSync(join(dist, f.docs, 'index.html')), `${f.file}: ${f.docs}`);
   }
 });
+
+test('specimen page is built and noindex', () => {
+  const html = readFileSync(join(dist, 'specimen/index.html'), 'utf8');
+  assert.match(html, /<meta name="robots" content="noindex"/);
+});
