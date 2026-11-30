@@ -115,7 +115,7 @@ func TestAdvanceFinishesJob(t *testing.T) {
 func TestFeaturesFile(t *testing.T) {
 	f, err := os.Open("../../site/src/data/features.json")
 	if err != nil {
-		t.Skip("features.json not present yet")
+		t.Fatal(err)
 	}
 	defer f.Close()
 	if _, err := LoadFeatures(f); err != nil {

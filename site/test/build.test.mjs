@@ -57,3 +57,10 @@ test('no private or attribution strings in the output', () => {
     }
   }
 });
+
+test('every released feature docs link resolves to a built page', () => {
+  const fs = JSON.parse(readFileSync(join(site, 'src/data/features.json'), 'utf8'));
+  for (const f of fs.filter((x) => x.status === 'released')) {
+    assert.ok(existsSync(join(dist, f.docs, 'index.html')), `${f.file}: ${f.docs}`);
+  }
+});

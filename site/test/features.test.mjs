@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,11 +21,8 @@ test('files and orders are unique, beats and statuses allowed', () => {
   }
 });
 
-test('every released docs link resolves to a built page; waiting ones have none', () => {
-  for (const f of features) {
-    if (f.status === 'waiting') assert.equal(f.docs, '', f.file);
-    else assert.ok(existsSync(join(site, 'dist', f.docs, 'index.html')), `${f.file}: ${f.docs}`);
-  }
+test('waiting entries have no docs link', () => {
+  for (const f of features) if (f.status === 'waiting') assert.equal(f.docs, '', f.file);
 });
 
 test('every entry has a body of the right length without banned words', () => {
