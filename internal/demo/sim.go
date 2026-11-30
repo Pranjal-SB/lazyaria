@@ -33,24 +33,24 @@ type job struct {
 	feat   *Feature // set for loaded jobs: the beat that drives them
 	speed  float64  // bytes/s at full pace
 	conns  int
+	free   bool  // a visitor acted on it: Advance moves it and beats leave it alone
 	perm   []int // the order pieces get done in, fixed per file
 	pieces []bool
 }
 
 // Sim implements tui.Daemon. Time moves only when Advance is called.
 type Sim struct {
-	mu       sync.Mutex
-	now      func() time.Time
-	jobs     []*job
-	seq      uint64
-	num      int64
-	speed    []daemon.SpeedSample
-	removed  map[string][]*job
-	cfg      map[string]string
-	engine   string
-	selected string // job id listed first
-	ev       chan daemon.Event
-	fr       chan daemon.Frame
+	mu      sync.Mutex
+	now     func() time.Time
+	jobs    []*job
+	seq     uint64
+	num     int64
+	speed   []daemon.SpeedSample
+	removed map[string][]*job
+	cfg     map[string]string
+	engine  string
+	ev      chan daemon.Event
+	fr      chan daemon.Frame
 }
 
 // New returns a sim with no jobs; now stamps its jobs and speed samples.
@@ -88,7 +88,17 @@ func speedFor(name string) float64 { return float64(6+seed(name)%10) * (1 << 20)
 func newPieces(x *job) *job {
 	sd := seed(x.j.Name)
 	n := 96 + int(sd%97)
-	x.perm = rand.New(rand.NewPCG(sd, sd>>7)).Perm(n)
+	// Fisher-Yates over the generator's raw output, so the order does not
+	// follow changes to the standard library's Perm.
+	r := rand.NewPCG(sd, sd>>7)
+	x.perm = make([]int, n)
+	for i := range x.perm {
+		x.perm[i] = i
+	}
+	for i := n - 1; i > 0; i-- {
+		k := int(r.Uint64() % uint64(i+1))
+		x.perm[i], x.perm[k] = x.perm[k], x.perm[i]
+	}
 	x.pieces = make([]bool, n)
 	x.conns = 1
 	return x
@@ -111,6 +121,9 @@ func (s *Sim) Advance(d time.Duration) {
 	var items []daemon.ProgressItem
 	for _, x := range s.jobs {
 		j := x.j
+		if x.feat != nil && !x.free { // a beat owns it
+			continue
+		}
 		if j.State != store.Active {
 			j.SpeedDown, j.ETASeconds = 0, nil
 			continue
@@ -124,11 +137,15 @@ func (s *Sim) Advance(d time.Duration) {
 		}
 		done := min(*j.TotalBytes, *j.DoneBytes+int64(pace*d.Seconds()))
 		j.DoneBytes, j.SpeedDown = &done, int64(pace)
-		eta := time.Duration(float64(*j.TotalBytes-done)/max(pace, 1)) * time.Second
-		secs := int64(eta / time.Second)
-		j.ETASeconds = &secs
+		item := daemon.ProgressItem{ID: j.ID, Done: done, Total: *j.TotalBytes, Down: j.SpeedDown, Conns: int64(x.conns)}
+		j.ETASeconds = nil
+		if pace > 0 {
+			eta := time.Duration(float64(*j.TotalBytes-done)/pace) * time.Second
+			secs := int64(eta / time.Second)
+			j.ETASeconds, item.ETA = &secs, &eta
+		}
 		x.sync()
-		items = append(items, daemon.ProgressItem{ID: j.ID, Done: done, Total: *j.TotalBytes, Down: j.SpeedDown, Conns: int64(x.conns), ETA: &eta})
+		items = append(items, item)
 		if done == *j.TotalBytes {
 			at := s.now()
 			j.State, j.FinishedAt, j.SpeedDown, j.ETASeconds = store.Done, &at, 0, nil
@@ -197,11 +214,14 @@ func (s *Sim) summary() daemon.Summary {
 func (s *Sim) view(j *store.Job) *store.Job {
 	c := *j
 	c.Label, c.Actions, c.Path = daemon.Label(&c), daemon.Actions(&c), daemon.PayloadPath(&c)
-	if x := s.find(j.ID); x != nil && x.feat != nil && x.feat.Status == statusWaiting && j.State == store.Queued {
+	if x := s.find(j.ID); x != nil && x.roadmap() && j.State == store.Queued {
 		c.Label += " · " + x.feat.Milestone
 	}
 	return &c
 }
+
+// roadmap says the job is a feature that is not released: it never downloads.
+func (x *job) roadmap() bool { return x.feat != nil && x.feat.Status == statusWaiting }
 
 func rank(st store.State) int {
 	switch st {
@@ -233,20 +253,11 @@ func (s *Sim) List(_ context.Context, _ bool, limit int, ids ...string) (ipc.Sna
 			out = append(out, s.view(x.j))
 		}
 	}
-	slices.SortStableFunc(out, func(a, b *store.Job) int {
-		return cmp.Or(cmp.Compare(b2i(b.ID == s.selected), b2i(a.ID == s.selected)), cmp.Compare(rank(a.State), rank(b.State)))
-	})
+	slices.SortStableFunc(out, func(a, b *store.Job) int { return cmp.Compare(rank(a.State), rank(b.State)) })
 	if limit > 0 && len(out) > limit {
 		out = out[:limit]
 	}
 	return ipc.SnapshotResult{Seq: s.seq, Jobs: out, Speed: slices.Clone(s.speed), Summary: s.summary()}, nil
-}
-
-func b2i(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
 }
 
 func (s *Sim) Subscribe(context.Context, bool) (<-chan daemon.Event, <-chan daemon.Frame, error) {
@@ -284,7 +295,8 @@ func (s *Sim) set(ids []string, st store.State, from ...store.State) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, id := range ids {
-		if x := s.find(id); x != nil && slices.Contains(from, x.j.State) {
+		if x := s.find(id); x != nil && slices.Contains(from, x.j.State) && !(st == store.Active && x.roadmap()) {
+			x.free = true
 			x.j.State, x.j.ErrorKind, x.j.ErrorCode, x.j.ErrorMsg = st, nil, nil, nil
 			s.emit("job.updated", x.j)
 		}
@@ -327,6 +339,7 @@ func (s *Sim) Remove(_ context.Context, ids []string, _ bool) (string, []string,
 		if !slices.Contains(ids, x.j.ID) {
 			return false
 		}
+		x.free = true
 		s.removed[tok] = append(s.removed[tok], x)
 		s.emit("job.removed", x.j)
 		return true
@@ -357,6 +370,9 @@ func (s *Sim) Details(_ context.Context, id string, cells int) (daemon.Details, 
 		Segments: daemon.Segments(bitfield(x.pieces), len(x.pieces), cells),
 		Files:    []daemon.DetailFile{{Path: path.Join(j.Dir, j.Name), Length: *j.TotalBytes, Done: *j.DoneBytes, Selected: true}},
 		Events:   []daemon.DetailEvent{{At: j.CreatedAt, Kind: "added"}}}
+	if j.Staged { // the daemon's staging folder: <dir>/.laria/<id>
+		d.Files[0].Path = path.Join(j.Dir, ".laria", j.ID, j.Name)
+	}
 	if j.State == store.Active || j.State == store.Done {
 		for range x.conns {
 			d.Servers = append(d.Servers, j.URIs...)
@@ -389,6 +405,7 @@ func (s *Sim) Refresh(_ context.Context, id, uri string) (*store.Job, error) {
 	if x == nil {
 		return nil, store.ErrNotFound
 	}
+	x.free = true
 	x.j.URIs = []string{uri}
 	if x.j.State == store.Error {
 		x.j.State, x.j.ErrorKind, x.j.ErrorCode, x.j.ErrorMsg = store.Active, nil, nil, nil
@@ -401,6 +418,7 @@ func (s *Sim) SetLimit(_ context.Context, id string, down, up int64) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if x := s.find(id); x != nil {
+		x.free = true
 		x.j.LimitDown, x.j.LimitUp = down, up
 		s.emit("job.updated", x.j)
 	}

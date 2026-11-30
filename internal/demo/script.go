@@ -2,7 +2,6 @@ package demo
 
 import (
 	"math"
-	"path"
 	"time"
 
 	"github.com/Pranjal-SB/lazyaria/internal/daemon"
@@ -10,15 +9,14 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/supervisor"
 )
 
-// Select makes the file's job the first row of its tab, so the details
-// pane shows it.
-func (s *Sim) Select(file string) {
+// JobID is the id of the job for file, for tui.SelectJob.
+func (s *Sim) JobID(file string) (string, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if x := s.byFile(file); x != nil {
-		s.selected = x.j.ID
-		s.emit("job.updated", x.j)
+		return x.j.ID, true
 	}
+	return "", false
 }
 
 func (s *Sim) byFile(file string) *job {
@@ -32,12 +30,13 @@ func (s *Sim) byFile(file string) *job {
 
 // Beat sets the pane to what section file shows at progress p (0 to 1).
 // The job's state is a function of file and p alone, not of earlier calls.
-// An unknown file, or one the visitor removed, changes nothing.
+// An unknown file, a roadmap feature, or a job the visitor acted on
+// (pause, resume, refresh, limit, remove) changes nothing.
 func (s *Sim) Beat(file string, p float64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	x := s.byFile(file)
-	if x == nil || x.feat.Status == statusWaiting {
+	if x == nil || x.roadmap() || x.free {
 		return
 	}
 	p = min(max(p, 0), 1)
@@ -72,12 +71,9 @@ func (s *Sim) apply(x *job, st beatSt) {
 	j.State, j.DoneBytes = state, &done
 	j.ErrorKind, j.ErrorCode, j.ErrorMsg = nil, nil, nil
 	j.SpeedDown, j.ETASeconds, j.StartedAt, j.FinishedAt = 0, nil, nil, nil
-	j.URIs, j.Staged, j.Dir = []string{baseURL(j.Name)}, st.staged && state != store.Done, dir
+	j.URIs, j.Staged = []string{baseURL(j.Name)}, st.staged && state == store.Active
 	if st.url != "" {
 		j.URIs = []string{baseURL(j.Name) + st.url}
-	}
-	if j.Staged {
-		j.Dir = path.Join(dir, ".laria", j.ID)
 	}
 	if st.errKind != "" {
 		kind, code, msg := st.errKind, st.errCode, st.errMsg

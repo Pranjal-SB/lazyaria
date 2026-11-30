@@ -66,10 +66,9 @@ func (s *Sim) Load(fs []Feature) {
 	defer s.mu.Unlock()
 	all := slices.Clone(fs)
 	slices.SortStableFunc(all, func(a, b Feature) int { return a.Order - b.Order })
-	s.jobs, s.removed, s.num, s.selected = nil, map[string][]*job{}, 0, ""
+	s.jobs, s.removed, s.num = nil, map[string][]*job{}, 0
 	s.engine = supervisor.PhaseReady
 	for _, f := range slices.Concat([]Feature{{File: heroFile, Beat: "plain", Status: statusReleased, Size: 1_420_000_000}}, all) {
-		f := f
 		x := s.newJob(f.File, f.Size, store.Queued)
 		x.feat = &f
 		s.jobs = append(s.jobs, x)

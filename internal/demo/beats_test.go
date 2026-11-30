@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 )
@@ -82,12 +83,8 @@ func TestBeatShapes(t *testing.T) {
 	if l := snapshot(t, s, "shell.html"); l.State != store.Done {
 		t.Errorf("shell: %s", l.State)
 	}
-	s.Beat("staging.html", 0.3)
-	if l := snapshot(t, s, "staging.html"); l.Dir != "/home/demo/Downloads/.laria/"+s.byFile("staging.html").j.ID {
-		t.Errorf("staging dir %s", l.Dir)
-	}
 	s.Beat("staging.html", 0.9)
-	if l := snapshot(t, s, "staging.html"); l.Dir != dir || l.State != store.Done {
+	if l := snapshot(t, s, "staging.html"); l.State != store.Done || s.byFile("staging.html").j.Staged {
 		t.Errorf("staged done: %+v", l)
 	}
 	s.Beat("connections.html", 0.3)
@@ -156,19 +153,89 @@ func TestBeatUnknownFile(t *testing.T) {
 	s := newSim(t)
 	before, _ := s.List(context.Background(), true, 0)
 	s.Beat("nope.html", 0.5)
-	s.Select("nope.html")
 	after, _ := s.List(context.Background(), true, 0)
 	if !reflect.DeepEqual(before.Jobs, after.Jobs) {
 		t.Error("an unknown file changed the jobs")
 	}
 }
 
-func TestSelectListsJobFirst(t *testing.T) {
+func TestJobID(t *testing.T) {
 	s := newSim(t)
-	s.Select("shell.html")
-	s.Beat("shell.html", 1)
-	snap, _ := s.List(context.Background(), true, 0)
-	if snap.Jobs[0].Name != "shell.html" {
-		t.Errorf("first %q", snap.Jobs[0].Name)
+	id, ok := s.JobID("shell.html")
+	if !ok || id != s.byFile("shell.html").j.ID {
+		t.Errorf("id %q ok %v", id, ok)
+	}
+	if _, ok := s.JobID("nope.html"); ok {
+		t.Error("an unknown file has an id")
+	}
+}
+
+func TestAdvanceLeavesBeatJobsAlone(t *testing.T) {
+	s := newSim(t)
+	s.Beat("plain.html", 0.3)
+	before := snapshot(t, s, "plain.html")
+	speed := s.byFile("plain.html").j.SpeedDown
+	s.Advance(time.Second)
+	s.Advance(0)
+	if after := snapshot(t, s, "plain.html"); !reflect.DeepEqual(before, after) || s.byFile("plain.html").j.SpeedDown != speed || speed == 0 {
+		t.Errorf("Advance moved a beat job: %+v -> %+v, speed %d -> %d", before, after, speed, s.byFile("plain.html").j.SpeedDown)
+	}
+}
+
+func TestVisitorActionHandsJobToAdvance(t *testing.T) {
+	s := newSim(t)
+	s.Beat("plain.html", 0.3)
+	id, _ := s.JobID("plain.html")
+	if err := s.Pause(context.Background(), id); err != nil {
+		t.Fatal(err)
+	}
+	before := snapshot(t, s, "plain.html")
+	s.Beat("plain.html", 0.9)
+	if after := snapshot(t, s, "plain.html"); !reflect.DeepEqual(before, after) {
+		t.Errorf("a beat changed a paused job: %+v -> %+v", before, after)
+	}
+	s.Resume(context.Background(), id)
+	s.Advance(time.Second)
+	if snapshot(t, s, "plain.html").Done <= before.Done {
+		t.Error("Advance did not move the resumed job")
+	}
+}
+
+func TestEngineDownHasNoETA(t *testing.T) {
+	s := New(func() time.Time { return epoch })
+	x := s.newJob("a.bin", 1<<30, store.Active)
+	x.speed = 1 << 20
+	s.jobs = append(s.jobs, x)
+	s.engine = "restarting"
+	s.Advance(time.Second)
+	if x.j.ETASeconds != nil {
+		t.Errorf("eta %d with the engine down", *x.j.ETASeconds)
+	}
+	if fr := <-s.fr; len(fr.Items) != 1 || fr.Items[0].ETA != nil {
+		t.Errorf("frame %+v", fr)
+	}
+}
+
+func TestRoadmapJobsDoNotResume(t *testing.T) {
+	s := newSim(t)
+	s.ResumeAll(context.Background())
+	id, _ := s.JobID("browser-capture.html")
+	s.Resume(context.Background(), id)
+	if j := job1(t, s, "browser-capture.html"); j.State != store.Queued {
+		t.Errorf("roadmap job is %s", j.State)
+	}
+}
+
+func TestStagedOnlyOnceStarted(t *testing.T) {
+	s := newSim(t)
+	s.Beat("staging.html", 0)
+	if s.byFile("staging.html").j.Staged {
+		t.Error("staged before it started")
+	}
+	s.Beat("staging.html", 0.3)
+	x := s.byFile("staging.html")
+	d, _ := s.Details(context.Background(), x.j.ID, 40)
+	if x.j.Dir != dir || d.Files[0].Path != "/home/demo/Downloads/.laria/"+x.j.ID+"/staging.html" {
+		t.Errorf("dir %s file %s", x.j.Dir, d.Files[0].Path)
 	}
 }
