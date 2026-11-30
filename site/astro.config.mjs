@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { ORIGIN } from './src/data/site.mjs';
 import starlight from '@astrojs/starlight';
 import { satteri } from '@astrojs/markdown-satteri';
 import { docsPlugin } from './src/lib/remark-docs.mjs';
@@ -24,7 +25,7 @@ const hash = (f) => {
 
 export default defineConfig({
   vite: { define: { __WASM_V__: JSON.stringify(hash('lazyaria.wasm')), __EXEC_V__: JSON.stringify(hash('wasm_exec.js')) } },
-  site: 'https://lazyaria.psbhatnagar.in',
+  site: ORIGIN,
   trailingSlash: 'always',
   markdown: { processor: satteri({ mdastPlugins: [docsPlugin] }) },
   integrations: [

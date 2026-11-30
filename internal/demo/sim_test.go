@@ -94,10 +94,14 @@ func TestAdvanceFinishesJob(t *testing.T) {
 	s := New(func() time.Time { return epoch })
 	x := s.newJob("one.bin", 1<<20, store.Active)
 	x.speed = 1 << 20
+	x.j.Staged = true
 	s.jobs = append(s.jobs, x)
 	s.Advance(time.Second)
 	if x.j.State != store.Done || *x.j.DoneBytes != 1<<20 {
 		t.Fatalf("state %s done %d", x.j.State, *x.j.DoneBytes)
+	}
+	if x.j.Staged {
+		t.Error("a finished job is still staged")
 	}
 	ev, _, _ := s.Subscribe(context.Background(), true)
 	for {

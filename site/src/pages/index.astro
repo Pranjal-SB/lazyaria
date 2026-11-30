@@ -12,7 +12,7 @@ import Pane from '../components/Pane.astro';
 import KeyBar from '../components/KeyBar.astro';
 
 import { SECTIONS } from '../scripts/beats';
-import { INSTALL } from '../data/install';
+import { INSTALL } from '../data/site.mjs';
 // The version shown follows the data: the highest milestone among released features.
 const num = (m: string) => m.replace(/^v/, '').split('.').map(Number);
 const cmp = (x: number[], y: number[]) => x[0] - y[0] || x[1] - y[1] || (x[2] ?? 0) - (y[2] ?? 0);

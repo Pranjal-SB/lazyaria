@@ -5,7 +5,8 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { B4, HEADLINE as HEAD, seeded, SEED } from '../src/lib/hero-art.mjs';
 
-export const INSTALL = 'curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh';
+import { INSTALL } from '../src/data/site.mjs';
+export { INSTALL };
 const COLS = 76;
 const ROWS = 12;
 const HEAD_ROW = 4;

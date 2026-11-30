@@ -6,8 +6,7 @@ import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import map from '../src/data/old-paths.json' with { type: 'json' };
-
-const NEW = 'https://lazyaria.psbhatnagar.in';
+import { ORIGIN as NEW } from '../src/data/site.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const out = process.argv[2];
 if (!out) { console.error('usage: old-pages.mjs OUT_DIR'); process.exit(2); }

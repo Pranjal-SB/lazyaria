@@ -3,11 +3,12 @@
 // splits work). The real headline is sampled into cells and shows through
 // the pieces as they land. Only changed cells repaint.
 import { B4, seeded, SEED } from '../lib/hero-art.mjs';
+import { ORIGIN } from '../data/site.mjs';
 const P = 7; // pitch in CSS px
 const SQ = 6; // drawn size
 const K = 12; // connections
 const QA = [1, 0.7, 0.48, 0.3, 0.16, 0.06]; // calm levels behind text
-const CMD = 'laria https://lazyaria.psbhatnagar.in';
+const CMD = 'laria ' + ORIGIN;
 const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 type RGB = number[];
 const hex = (h: string): RGB => { h = h.replace('#', ''); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); };

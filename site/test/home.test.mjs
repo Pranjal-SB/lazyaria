@@ -12,7 +12,7 @@ const dist = join(site, 'dist');
 const features = JSON.parse(readFileSync(join(site, 'src/data/features.json'), 'utf8'));
 const released = features.filter((f) => f.status === 'released').sort((a, b) => a.order - b.order);
 const waiting = features.filter((f) => f.status === 'waiting');
-const INSTALL = 'curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh';
+import { INSTALL } from '../src/data/site.mjs';
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
 
 let server, browser, base;

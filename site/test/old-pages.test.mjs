@@ -10,7 +10,7 @@ const site = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = mkdtempSync(join(tmpdir(), 'old-pages-'));
 execFileSync('node', [join(site, 'scripts/old-pages.mjs'), out]);
 const map = JSON.parse(readFileSync(join(site, 'src/data/old-paths.json'), 'utf8'));
-const NEW = 'https://lazyaria.psbhatnagar.in';
+import { ORIGIN as NEW } from '../src/data/site.mjs';
 const rel = (p) => p.slice('/lazyaria'.length);
 const file = (p) => join(out, p.endsWith('/') ? rel(p) + 'index.html' : rel(p));
 

@@ -1,7 +1,7 @@
 // Cloudflare Pages Function, routed only for `/` (see public/_routes.json).
 // `curl` and `wget` asking for the home page get the hero art as text; every
 // other request goes on to the static site.
-const INSTALL = 'curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh';
+import { INSTALL } from '../src/data/site.mjs';
 
 // The home page differs by User-Agent, so a shared cache must key on it.
 function varyOnAgent(res) {

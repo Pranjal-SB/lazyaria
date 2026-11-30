@@ -78,7 +78,11 @@ func seed(name string) uint64 {
 	return h.Sum64()
 }
 
-func baseURL(name string) string { return "https://lazyaria.psbhatnagar.in/" + name }
+// Origin is the public address the simulated downloads come from. It must equal
+// ORIGIN in site/src/data/site.mjs; site/test/build.test.mjs checks that.
+const Origin = "https://lazyaria.psbhatnagar.in"
+
+func baseURL(name string) string { return Origin + "/" + name }
 
 func speedFor(name string) float64 { return float64(6+seed(name)%10) * (1 << 20) }
 
@@ -141,7 +145,7 @@ func (s *Sim) Advance(d time.Duration) {
 		items = append(items, item)
 		if done == *j.TotalBytes {
 			at := s.now()
-			j.State, j.FinishedAt, j.SpeedDown, j.ETASeconds = store.Done, &at, 0, nil
+			j.State, j.FinishedAt, j.SpeedDown, j.ETASeconds, j.Staged = store.Done, &at, 0, nil, false
 			s.emit("job.updated", j)
 			s.startNext()
 		}

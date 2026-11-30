@@ -17,6 +17,12 @@ function files(dir) {
 
 requireDist();
 
+test('the simulated daemon uses the site\'s address', async () => {
+  const { ORIGIN } = await import('../src/data/site.mjs');
+  const go = readFileSync(join(site, '../internal/demo/sim.go'), 'utf8');
+  assert.equal(go.match(/const Origin = "([^"]+)"/)?.[1], ORIGIN);
+});
+
 test('terminal interface page is built', () => {
   const html = readFileSync(join(dist, 'docs/guides/terminal-interface/index.html'), 'utf8');
   assert.match(html, /The terminal interface/);
