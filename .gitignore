@@ -8,3 +8,4 @@ coverage.out
 *.crx
 *.xpi
 /extension/dist/
+.wrangler/
