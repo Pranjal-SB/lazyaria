@@ -39,6 +39,14 @@ test('a browser gets the site', async () => {
   assert.equal(await onRequest(ctx('/', '')), 'NEXT');
 });
 
+test('the browser response for / varies on User-Agent', async () => {
+  const c = ctx('/', 'Mozilla/5.0');
+  c.next = async () => new Response('<html>', { headers: { Vary: 'Accept-Encoding' } });
+  const res = await onRequest(c);
+  assert.equal(await res.text(), '<html>');
+  assert.equal(res.headers.get('Vary'), 'Accept-Encoding, User-Agent');
+});
+
 test('curl on other paths and methods passes through', async () => {
   assert.equal(await onRequest(ctx('/docs/', 'curl/8')), 'NEXT');
   assert.equal(await onRequest(ctx('/install.sh', 'curl/8')), 'NEXT');

@@ -3,13 +3,22 @@
 // other request goes on to the static site.
 const INSTALL = 'curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh';
 
+// The home page differs by User-Agent, so a shared cache must key on it.
+function varyOnAgent(res) {
+  if (!(res instanceof Response)) return res;
+  const out = new Response(res.body, res);
+  out.headers.append('Vary', 'User-Agent');
+  return out;
+}
+
 export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
   const ua = request.headers.get('User-Agent') || '';
   const head = request.method === 'HEAD';
-  if ((request.method !== 'GET' && !head) || url.pathname !== '/' || !/^(curl|Wget)\//.test(ua)) return next();
+  if (url.pathname !== '/') return next();
+  if ((request.method !== 'GET' && !head) || !/^(curl|Wget)\//.test(ua)) return varyOnAgent(await next());
   const res = await env.ASSETS.fetch(new URL('/art.ansi', url));
-  if (!res.ok) return next();
+  if (!res.ok) return varyOnAgent(await next());
   let body = await res.text();
   if (!body.includes(`install: ${INSTALL}\n`)) body += `install: ${INSTALL}\n`;
   return new Response(head ? null : body, {

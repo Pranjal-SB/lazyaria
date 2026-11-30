@@ -8,8 +8,9 @@ themes and builds them. Docs are served under `/docs/`, and
 ```sh
 nvm use          # Node from .nvmrc
 npm ci
+sh scripts/build-wasm.sh   # the live terminal: needs Go, brotli, network; dev works without it
 npm run dev      # local preview
-npm run build    # writes dist/
+npm run build    # writes dist/ (needs public/tui from build-wasm.sh)
 CHROMIUM=/usr/bin/chromium npm test   # builds the wasm (needs Go, brotli, network for the forks), builds the site, then checks dist/ (the page tests need a Chromium)
 ```
 

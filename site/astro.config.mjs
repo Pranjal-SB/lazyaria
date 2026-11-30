@@ -6,8 +6,21 @@ import { satteri } from '@astrojs/markdown-satteri';
 import { docsPlugin } from './src/lib/remark-docs.mjs';
 
 // The wasm and its loader are cached for a year, so their URLs carry a hash
-// of their content.
-const hash = (f) => createHash('sha256').update(readFileSync(new URL('./public/tui/' + f, import.meta.url))).digest('hex').slice(0, 10);
+// of their content. `astro dev` runs without them (the pane stays on its
+// recorded frames); a build needs them.
+const dev = process.argv.includes('dev');
+let warned = false;
+const hash = (f) => {
+  try {
+    return createHash('sha256').update(readFileSync(new URL('./public/tui/' + f, import.meta.url))).digest('hex').slice(0, 10);
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+    if (!dev) throw new Error(`public/tui/${f} is missing; run sh scripts/build-wasm.sh first`);
+    if (!warned) console.warn('public/tui is missing; the live pane needs sh scripts/build-wasm.sh');
+    warned = true;
+    return 'dev';
+  }
+};
 
 export default defineConfig({
   vite: { define: { __WASM_V__: JSON.stringify(hash('lazyaria.wasm')), __EXEC_V__: JSON.stringify(hash('wasm_exec.js')) } },
