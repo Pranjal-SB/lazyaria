@@ -6,7 +6,7 @@
     "dev": "astro dev",
     "build": "node scripts/ansi-art.mjs && astro build",
     "pretest": "sh scripts/build-wasm.sh",
-    "test": "npm run build && node --test test/*.test.mjs"
+    "test": "npm run build && tsc -p tsconfig.scripts.json && node --test test/*.test.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "0.4.10",
@@ -21,6 +21,7 @@
     "astro": "7.4.12"
   },
   "devDependencies": {
-    "playwright-core": "1.65.1"
+    "playwright-core": "1.65.1",
+    "typescript": "5.9.3"
   }
 }
