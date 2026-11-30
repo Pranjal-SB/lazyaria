@@ -88,6 +88,10 @@ func logError(err error) {
 func main() {
 	ctx := context.Background()
 	term := js.Global().Get("lazyariaTerm")
+	if !term.Truthy() {
+		logError(errors.New("globalThis.lazyariaTerm is not set"))
+		return
+	}
 	sim := demo.New(time.Now)
 	in := newInput()
 
@@ -107,12 +111,26 @@ func main() {
 	}
 	s.UI.FirstRun = false
 
-	fn := func(f func(a []js.Value)) js.Func {
-		return js.FuncOf(func(_ js.Value, a []js.Value) any { f(a); return nil })
+	// fn wraps f so a call with too few or wrongly typed arguments is logged
+	// and ignored: a panic here would end the program for good.
+	fn := func(name string, kinds []js.Type, f func(a []js.Value)) js.Func {
+		return js.FuncOf(func(_ js.Value, a []js.Value) any {
+			ok := len(a) >= len(kinds)
+			for i := 0; ok && i < len(kinds); i++ {
+				ok = a[i].Type() == kinds[i]
+			}
+			if !ok {
+				logError(fmt.Errorf("%s: bad arguments", name))
+				return nil
+			}
+			f(a)
+			return nil
+		})
 	}
+	str, num := js.TypeString, js.TypeNumber
 	api := func(send func(tea.Msg)) {
 		js.Global().Set("lazyaria", js.ValueOf(map[string]any{
-			"load": fn(func(a []js.Value) {
+			"load": fn("load", []js.Type{str}, func(a []js.Value) {
 				fs, err := demo.LoadFeatures(strings.NewReader(a[0].String()))
 				if err != nil {
 					logError(err)
@@ -120,18 +138,18 @@ func main() {
 				}
 				load(fs)
 			}),
-			"beat": fn(func(a []js.Value) { sim.Beat(a[0].String(), a[1].Float()) }),
-			"select": fn(func(a []js.Value) {
+			"beat": fn("beat", []js.Type{str, num}, func(a []js.Value) { sim.Beat(a[0].String(), a[1].Float()) }),
+			"select": fn("select", []js.Type{str}, func(a []js.Value) {
 				if id, ok := sim.JobID(a[0].String()); ok {
 					go send(tui.SelectJob(id)) // Send blocks until the program runs
 				}
 			}),
-			"input": fn(func(a []js.Value) { in.push([]byte(a[0].String())) }),
+			"input": fn("input", []js.Type{str}, func(a []js.Value) { in.push([]byte(a[0].String())) }),
 			// A window size report in the input is how the program learns of a resize.
-			"resize": fn(func(a []js.Value) {
+			"resize": fn("resize", []js.Type{num, num}, func(a []js.Value) {
 				in.push(fmt.Appendf(nil, "\x1b[8;%d;%dt", a[1].Int(), a[0].Int()))
 			}),
-			"replay": fn(func([]js.Value) {
+			"replay": fn("replay", nil, func([]js.Value) {
 				mu.Lock()
 				fs := features
 				mu.Unlock()
@@ -163,5 +181,6 @@ func main() {
 	if err != nil {
 		logError(err)
 	}
+	js.Global().Delete("lazyaria")
 	js.Global().Get("window").Call("dispatchEvent", js.Global().Get("Event").New("lazyaria:exit"))
 }
