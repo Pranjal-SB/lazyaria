@@ -1,7 +1,6 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { docsSchema } from '@astrojs/starlight/schema';
-import { z } from 'astro/zod';
 import { docId } from './lib/docs-paths.mjs';
 
 // The Markdown stays in ../docs, where GitHub renders it. The just-the-docs
@@ -16,9 +15,8 @@ export const collections = {
     }),
     schema: docsSchema(),
   }),
-  // Body text of each homepage feature; the list itself is src/data/features.json.
+  // Body text of each homepage feature (no front matter); the list and the titles are in src/data/features.json.
   features: defineCollection({
     loader: glob({ base: './src/content/features', pattern: '*.md' }),
-    schema: z.object({ title: z.string() }),
   }),
 };

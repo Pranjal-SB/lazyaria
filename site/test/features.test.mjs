@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..');
 const features = JSON.parse(readFileSync(join(site, 'src/data/features.json'), 'utf8'));
+const beats = JSON.parse(readFileSync(join(site, 'src/data/beats.json'), 'utf8')).beats;
 const body = (f) =>
   readFileSync(join(site, 'src/content/features', f.file.replace(/\.html$/, '.md')), 'utf8')
     .replace(/^---\n[\s\S]*?\n---\n/, '')
@@ -15,7 +16,7 @@ test('files and orders are unique, beats and statuses allowed', () => {
   assert.equal(new Set(features.map((f) => f.file)).size, features.length);
   assert.equal(new Set(features.map((f) => f.order)).size, features.length);
   for (const f of features) {
-    assert.ok(['plain', 'connections', 'expired', 'crash', 'staging', 'shell'].includes(f.beat), f.file);
+    assert.ok(f.beat in beats, f.file);
     assert.ok(['released', 'waiting'].includes(f.status), f.file);
     assert.ok(f.size > 0 && f.title && f.milestone, f.file);
   }
