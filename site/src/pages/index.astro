@@ -1,7 +1,56 @@
 ---
-// Temporary placeholder: the homepage replaces this file.
+import '@fontsource-variable/bricolage-grotesque';
+import '../styles/tokens.css';
+import '../styles/frames.css';
+import '../styles/home.css';
+import { getEntry, render } from 'astro:content';
+import features from '../data/features.json';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import Feature from '../components/Feature.astro';
+import Pane from '../components/Pane.astro';
+import KeyBar from '../components/KeyBar.astro';
+
+const INSTALL = 'curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh';
+const load = (f: (typeof features)[number]) => getEntry('features', f.file.replace('.html', '')).then((e) => render(e!)).then(({ Content }) => ({ f, Content }));
+const released = await Promise.all(features.filter((f) => f.status === 'released').sort((a, b) => a.order - b.order).map(load));
+const waiting = await Promise.all(features.filter((f) => f.status === 'waiting').sort((a, b) => a.order - b.order).map(load));
 ---
 <html lang="en">
-  <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width" /><title>lazyaria</title></head>
-  <body><p><a href="/docs/">lazyaria documentation</a></p></body>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>lazyaria, a download manager for the terminal</title>
+    <meta name="description" content="A download manager for the terminal, built on aria2. A live terminal interface and a command line work on the same downloads." />
+    <script is:inline>document.documentElement.classList.add('js')</script>
+  </head>
+  <body>
+    <Header />
+    <Hero />
+    <main class="story">
+      <div class="col">
+        {released.map(({ f, Content }, i) => <Feature f={f} n={i + 2}><Content /></Feature>)}
+        <section class="next" id="coming-next">
+          <h2>Coming next</h2>
+          <p>These are on the way. They wait in the Waiting tab until they land.</p>
+          <ul>
+            {waiting.map(({ f, Content }) => (
+              <li><b>{f.title}</b><span class="ms">{f.milestone}</span><span class="d"><Content /></span></li>
+            ))}
+          </ul>
+        </section>
+        <section class="end" id="install">
+          <h2>Install it.</h2>
+          <div class="install"><span class="ps">$</span><code>{INSTALL}</code><button type="button" data-copy>Copy</button></div>
+          <p>The script installs <code>lazyaria</code> and the short name <code>laria</code> to <code>~/.local/bin</code>, checks the download's checksum, and offers to install aria2 if it is missing. Then run <code>lazyaria</code> and paste a link.</p>
+          <div class="links"><a href="/docs/">Read the docs</a><a href="https://github.com/Pranjal-SB/lazyaria">GitHub</a></div>
+        </section>
+        <footer class="foot lab"><span>lazyaria 0.1 · the first release · commands may change before 1.0</span><span>Apache License 2.0</span></footer>
+      </div>
+      <Pane />
+    </main>
+    <KeyBar />
+    <script>import '../scripts/home';</script>
+  </body>
 </html>

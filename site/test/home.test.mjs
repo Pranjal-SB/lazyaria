@@ -1,0 +1,140 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import { join, dirname, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const site = join(dirname(fileURLToPath(import.meta.url)), '..');
+const dist = join(site, 'dist');
+const features = JSON.parse(readFileSync(join(site, 'src/data/features.json'), 'utf8'));
+const released = features.filter((f) => f.status === 'released').sort((a, b) => a.order - b.order);
+const waiting = features.filter((f) => f.status === 'waiting');
+const INSTALL = 'curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh';
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+
+let server, browser, base;
+before(async () => {
+  server = createServer((req, res) => {
+    let p = join(dist, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+    if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
+    if (!p.startsWith(dist) || !existsSync(p)) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'content-type': types[extname(p)] || 'application/octet-stream' }).end(readFileSync(p));
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}/`;
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox'] });
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+// Opens the page and collects console errors and page errors.
+async function open(opts = {}, fn) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...opts });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(base);
+  try { await fn(page, ctx); } finally { await ctx.close(); }
+  assert.deepEqual(errors, []);
+}
+
+test('without JavaScript the headline, every feature and the install command are visible', async () => {
+  await open({ javaScriptEnabled: false }, async (page) => {
+    await page.locator('h1').waitFor({ state: 'visible' });
+    assert.match(await page.locator('h1').innerText(), /A download manager\s+for the terminal\./);
+    for (const f of released) {
+      const sec = page.locator(`section[data-file="${f.file}"]`);
+      await sec.locator('h2').waitFor({ state: 'visible' });
+      assert.equal((await sec.locator('h2').innerText()).trim(), f.title);
+      assert.ok((await sec.locator('.body').innerText()).trim().length > 40, f.file);
+    }
+    assert.ok(await page.getByText(INSTALL).first().isVisible());
+    assert.ok(await page.locator('#pane [data-key="index.html@1"]').isVisible());
+  });
+});
+
+test('reduced motion: no animation frames, finished hero, @1 frame of the section in view', async () => {
+  await open({ reducedMotion: 'reduce' }, async (page) => {
+    await page.addInitScript(() => {
+      window.__raf = 0;
+      const raf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (cb) => { window.__raf++; return raf(cb); };
+    });
+    await page.reload();
+    await page.waitForTimeout(2000);
+    assert.equal(await page.evaluate(() => window.__raf), 0);
+    assert.ok(await page.locator('h1.formed').count());
+    assert.equal(await page.locator('#pane').getAttribute('data-frame'), 'hero.webp@1');
+    await page.locator('section[data-file="refresh.html"]').scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 300);
+    await page.waitForFunction(() => document.querySelector('#pane').dataset.file === 'refresh.html');
+    assert.equal(await page.locator('#pane').getAttribute('data-frame'), 'refresh.html@1');
+    assert.ok(await page.locator('#pane [data-key="refresh.html@1"]').isVisible());
+    assert.equal(await page.evaluate(() => window.__raf), 0);
+  });
+});
+
+test('the pane follows the scroll through the section frames', async () => {
+  await open({}, async (page) => {
+    const sec = page.locator('section[data-file="crash-safe.html"]');
+    const box = await sec.evaluate((e) => ({ top: e.getBoundingClientRect().top + scrollY, h: e.offsetHeight }));
+    for (const [f, frame] of [[0.05, '@0'], [0.4, '@0.4'], [0.9, '@1'], [0.4, '@0.4']]) {
+      await page.evaluate((y) => scrollTo(0, y), box.top - 900 * 0.7 + box.h * f);
+      await page.waitForFunction((k) => document.querySelector('#pane').dataset.frame === k, 'crash-safe.html' + frame);
+      assert.ok(await page.locator(`#pane [data-key="crash-safe.html${frame}"]`).isVisible());
+    }
+  });
+});
+
+test('pane:progress events carry the file and progress', async () => {
+  await open({}, async (page) => {
+    await page.evaluate(() => { window.__ev = []; addEventListener('pane:progress', (e) => window.__ev.push(e.detail)); });
+    await page.mouse.wheel(0, 1600);
+    await page.waitForTimeout(400);
+    const ev = await page.evaluate(() => window.__ev);
+    assert.ok(ev.length > 0);
+    assert.ok(ev.every((e) => typeof e.file === 'string' && e.p >= 0 && e.p <= 1));
+  });
+});
+
+test('400 px: no horizontal scroll, strip hidden over the hero and shown mid-page', async () => {
+  await open({ viewport: { width: 400, height: 800 }, hasTouch: true }, async (page) => {
+    const w = () => page.evaluate(() => document.documentElement.scrollWidth);
+    assert.equal(await w(), 400);
+    await page.waitForTimeout(500);
+    assert.equal(await page.locator('#strip').isVisible() && (await page.locator('#strip').boundingBox()).y < 800, false);
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight / 2));
+    await page.waitForTimeout(600);
+    assert.equal(await w(), 400);
+    const b = await page.locator('#strip').boundingBox();
+    assert.ok(b && b.y + b.height <= 800 && b.y > 600, JSON.stringify(b));
+    assert.match(await page.locator('#strip').innerText(), /\.html/);
+  });
+});
+
+test('key a copies the install command and shows the toast; typing in an input is left alone', async () => {
+  await open({ permissions: ['clipboard-read', 'clipboard-write'] }, async (page) => {
+    await page.keyboard.press('a');
+    await page.waitForFunction(() => document.querySelector('#toast').textContent.length > 0);
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), INSTALL);
+    assert.match(await page.locator('#toast').innerText(), /Copied/);
+    await page.evaluate(() => { document.querySelector('#toast').textContent = ''; const i = document.createElement('input'); i.id = 't'; document.body.prepend(i); i.focus({ preventScroll: true }); });
+    await page.keyboard.type('a r q');
+    assert.equal(await page.locator('#toast').innerText(), '');
+    assert.equal(await page.evaluate(() => scrollY), 0);
+    assert.equal(await page.inputValue('#t'), 'a r q');
+  });
+});
+
+test('Coming next lists every waiting feature with its milestone', async () => {
+  await open({}, async (page) => {
+    const text = await page.locator('#coming-next').innerText();
+    for (const f of waiting) {
+      assert.ok(text.includes(f.title), f.title);
+      assert.ok(text.includes(f.milestone), f.milestone);
+    }
+    assert.equal(await page.locator('#coming-next li').count(), waiting.length);
+  });
+});
