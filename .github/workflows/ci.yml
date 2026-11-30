@@ -106,8 +106,10 @@ jobs:
 
       - run: npm ci
 
-      # The tests run the build themselves.
+      # The tests run the build themselves. The runner's Google Chrome drives the page tests.
       - name: Build and test
+        env:
+          CHROMIUM: /usr/bin/google-chrome
         run: node --test test/*.test.mjs
 
   e2e:

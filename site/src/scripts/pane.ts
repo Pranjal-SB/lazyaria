@@ -41,34 +41,43 @@ export function initPane(reduced: boolean, heroProgress: () => number) {
     view.style.height = Math.ceil(fr.offsetHeight * s) + 'px';
   }
 
+  const seen = new Map<Item, string>();
+  const text = (el: HTMLElement, v: string) => { if (el.textContent !== v) el.textContent = v; };
+  const cls = (el: HTMLElement, v: string) => { if (el.className !== v) el.className = v; };
+
   function update() {
     raf = 0;
-    const p = progressOf(cur);
+    // read every rect first, then write only what changed
+    const ps = items.map(progressOf);
+    const p = ps[items.indexOf(cur)];
     const key = frameFor(cur.file, p, reduced);
     if (key !== shown && frames.has(key)) {
-      frames.get(shown)?.setAttribute('hidden', '');
-      frames.get(key)!.removeAttribute('hidden');
+      frames.forEach((f, k) => { f.hidden = k !== key; });
       shown = key;
       scale();
     }
-    pane.dataset.file = cur.file; pane.dataset.progress = p.toFixed(3); pane.dataset.frame = shown;
-    // section chips and the phone strip
-    for (const it of items) {
-      if (!it.st) continue;
-      const b = beatState(it.beat, progressOf(it));
-      it.st.className = 'st ' + b.kind;
-      it.st.textContent = b.kind === 'wait' ? 'waiting' : b.label;
+    const pd = p.toFixed(3);
+    if (pane.dataset.file !== cur.file) pane.dataset.file = cur.file;
+    if (pane.dataset.progress !== pd) pane.dataset.progress = pd;
+    if (pane.dataset.frame !== shown) pane.dataset.frame = shown;
+    items.forEach((it, i) => {
+      if (!it.st) return;
+      const b = beatState(it.beat, ps[i], false, reduced), sig = b.kind + b.label;
+      if (seen.get(it) === sig) return;
+      cls(it.st, 'st ' + b.kind);
+      text(it.st, b.kind === 'wait' ? 'waiting' : b.label);
       if (b.kind === 'done' && prevKind.get(it) === 'dl' && !reduced) { it.el.classList.add('landing'); setTimeout(() => it.el.classList.remove('landing'), 800); }
       prevKind.set(it, b.kind);
-    }
-    const b = beatState(cur.beat, p, cur.file === 'hero.webp');
-    $('stripFile').textContent = cur.file;
-    $('stripState').textContent = b.label;
-    $('stripState').className = 'ss ' + b.kind;
-    strip.className = 'sb ' + b.kind;
+      seen.set(it, sig);
+    });
+    const b = beatState(cur.beat, p, cur.file === 'hero.webp', reduced);
+    text($('stripFile'), cur.file);
+    text($('stripState'), b.label);
+    cls($('stripState'), 'ss ' + b.kind);
+    cls(strip, 'sb ' + b.kind);
     strip.style.setProperty('--p', b.pct + '%');
-    const k = cur.file + p.toFixed(3);
-    if (k !== lastKey) { lastKey = k; dispatchEvent(new CustomEvent('pane:progress', { detail: { file: cur.file, p: +p.toFixed(3) } })); }
+    const k = cur.file + pd;
+    if (k !== lastKey) { lastKey = k; dispatchEvent(new CustomEvent('pane:progress', { detail: { file: cur.file, p: +pd } })); }
   }
   // Reduced motion runs no frame loop: update on the spot.
   const run = () => (reduced ? update() : raf || (raf = requestAnimationFrame(update)));

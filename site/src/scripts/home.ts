@@ -13,7 +13,7 @@ let paused = false, idle = false;
 const hSpd = $('hSpd'), hBar = $('hBar'), hEta = $('hEta'), hEng = $('hEng'), heroStat = $('heroStat');
 const set = (el: HTMLElement, s: string) => { if (el.textContent !== s) el.textContent = s; };
 
-let beat = beatState('hero', 0, true), file = 'hero.webp';
+let beat = beatState('hero', 0, true, reduced), file = 'hero.webp';
 function readout() {
   const run = beat.kind === 'dl' && !paused && !idle && !reduced;
   const mib = run ? 1.2 + 1.6 * Math.abs(Math.sin(performance.now() / 900)) : 0; // decorative
@@ -21,7 +21,7 @@ function readout() {
   hBar.style.width = Math.min(100, mib / 12 * 100 * 3) + '%';
   set(hEta, idle ? 'idle; any key wakes it' : paused ? 'paused' : file + '  ' + beat.label);
   hEta.classList.toggle('warn', beat.kind === 'warn' && !idle);
-  hEng.className = 'eng ' + (idle ? 'off' : beat.kind === 'warn' && beat.engine !== 'aria2 ok' ? 'bad' : beat.kind === 'warn' ? 'warn' : '');
+  hEng.className = 'eng ' + (idle ? 'off' : beat.engine !== 'aria2 ok' ? 'bad' : '');
   set(hEng.lastElementChild as HTMLElement, idle ? 'daemon idle' : beat.engine);
 }
 
@@ -38,7 +38,7 @@ addEventListener('pane:progress', (e) => {
   const { file: f, p } = (e as CustomEvent).detail;
   file = f;
   const el = document.querySelector<HTMLElement>(`.sec[data-file="${f}"]`);
-  beat = beatState(el?.dataset.beat ?? 'hero', p, !el);
+  beat = beatState(el?.dataset.beat ?? 'hero', p, !el, reduced);
   readout();
 });
 

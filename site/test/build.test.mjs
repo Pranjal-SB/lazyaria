@@ -1,6 +1,6 @@
 import { test } from 'node:test';
+import { ensureBuilt } from './ensure-build.mjs';
 import assert from 'node:assert/strict';
-import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,8 +15,8 @@ function files(dir) {
   });
 }
 
-test('site builds', { timeout: 600_000 }, () => {
-  execSync('npm run build', { cwd: site, stdio: 'inherit' });
+test('site builds', { timeout: 600_000 }, async () => {
+  await ensureBuilt();
 });
 
 test('terminal interface page is built', () => {

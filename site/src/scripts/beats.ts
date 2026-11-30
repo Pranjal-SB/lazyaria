@@ -7,7 +7,9 @@ export interface Beat { kind: Kind; label: string; pct: number; engine: string }
 export const frameFor = (file: string, p: number, reduced: boolean): string =>
   file === 'hero.webp' || reduced || p >= 0.7 ? `${file}@1` : p < 0.2 ? `${file}@0` : `${file}@0.4`;
 
-export function beatState(beat: string, p: number, hero = false): Beat {
+// With reduced motion every started section shows its end state, like its @1 frame.
+export function beatState(beat: string, p: number, hero = false, reduced = false): Beat {
+  if (reduced && p > 0) p = 1;
   const pct = Math.round(Math.min(1, p / (hero ? 1 : 0.7)) * 100);
   const mid = p >= 0.2 && p < 0.7;
   if (p <= 0) return { kind: 'wait', label: 'waiting', pct: 0, engine: 'aria2 ok' };

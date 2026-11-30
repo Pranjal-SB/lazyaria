@@ -11,7 +11,10 @@ import Feature from '../components/Feature.astro';
 import Pane from '../components/Pane.astro';
 import KeyBar from '../components/KeyBar.astro';
 
-const INSTALL = 'curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh';
+import { INSTALL } from '../data/install';
+// The version shown follows the data: the highest milestone among released features.
+const num = (m: string) => m.replace(/^v/, '').split('.').map(Number);
+const version = features.filter((f) => f.status === 'released').map((f) => f.milestone).sort((a, b) => { const x = num(a), y = num(b); return x[0] - y[0] || x[1] - y[1]; }).pop()!;
 const load = (f: (typeof features)[number]) => getEntry('features', f.file.replace('.html', '')).then((e) => render(e!)).then(({ Content }) => ({ f, Content }));
 const released = await Promise.all(features.filter((f) => f.status === 'released').sort((a, b) => a.order - b.order).map(load));
 const waiting = await Promise.all(features.filter((f) => f.status === 'waiting').sort((a, b) => a.order - b.order).map(load));
@@ -25,9 +28,9 @@ const waiting = await Promise.all(features.filter((f) => f.status === 'waiting')
     <meta name="description" content="A download manager for the terminal, built on aria2. A live terminal interface and a command line work on the same downloads." />
     <script is:inline>document.documentElement.classList.add('js')</script>
   </head>
-  <body>
+  <body class="in-hero">
     <Header />
-    <Hero />
+    <Hero version={version} />
     <main class="story">
       <div class="col">
         {released.map(({ f, Content }, i) => <Feature f={f} n={i + 2}><Content /></Feature>)}
@@ -46,7 +49,7 @@ const waiting = await Promise.all(features.filter((f) => f.status === 'waiting')
           <p>The script installs <code>lazyaria</code> and the short name <code>laria</code> to <code>~/.local/bin</code>, checks the download's checksum, and offers to install aria2 if it is missing. Then run <code>lazyaria</code> and paste a link.</p>
           <div class="links"><a href="/docs/">Read the docs</a><a href="https://github.com/Pranjal-SB/lazyaria">GitHub</a></div>
         </section>
-        <footer class="foot lab"><span>lazyaria 0.1 · the first release · commands may change before 1.0</span><span>Apache License 2.0</span></footer>
+        <footer class="foot lab"><span>lazyaria {version} · commands may change before 1.0</span><span>Apache License 2.0</span></footer>
       </div>
       <Pane />
     </main>

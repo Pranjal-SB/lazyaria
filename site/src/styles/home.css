@@ -112,8 +112,8 @@ h1 .ln{display:block;width:max-content;white-space:nowrap}
 .keybar button:hover{color:var(--fg-2);background:var(--panel-2)}
 .keybar button:focus-visible{outline:2px solid var(--accent)}
 .keybar b{color:var(--fg);font-weight:700;margin-right:6px}
-.keys{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 75%,transparent);backdrop-filter:blur(3px)}
-.keys.on{display:grid}
+dialog.keys{border:0;padding:0;background:transparent;color:inherit;max-width:none;max-height:none;margin:auto;overflow:visible}
+dialog.keys::backdrop{background:color-mix(in srgb,var(--bg) 75%,transparent);backdrop-filter:blur(3px)}
 .keys-in{width:min(440px,calc(100vw - 32px));border:1px solid var(--accent-2);background:var(--panel);padding:18px 20px;font:400 13px/1.9 var(--font-mono)}
 .keys-in:focus{outline:none}
 .keys-in .mt{color:var(--accent);margin-bottom:8px}
@@ -122,7 +122,7 @@ h1 .ln{display:block;width:max-content;white-space:nowrap}
 
 /* phone and touch: one column, the pane becomes a strip pinned at the bottom */
 @media (max-width:1023px),(pointer:coarse){
-  .top .eta,.top .hbar,.top .up,.top nav a:first-child{display:none}
+  .top .eta,.top .hbar,.top .up{display:none}
   .top-in{gap:12px}
   .hero{padding-bottom:56px}
   .hero-stat{display:none}
@@ -142,13 +142,14 @@ h1 .ln{display:block;width:max-content;white-space:nowrap}
   .strip .ss.warn{color:var(--warn)} .strip .ss.done{color:var(--done)}
   .strip .sb{flex:none;width:72px;height:9px;background:linear-gradient(90deg,var(--bar,var(--accent)) var(--p),var(--ghost) 0);-webkit-mask:repeating-linear-gradient(90deg,#000 0 4px,transparent 4px 6px);mask:repeating-linear-gradient(90deg,#000 0 4px,transparent 4px 6px)}
   .strip .sb.warn{--bar:var(--warn)} .strip .sb.done{--bar:var(--done)}
-  body.in-hero .pane{transform:translateY(120%)}
+  .js body.in-hero .pane{transform:translateY(120%)}
   /* no JavaScript: the pane stays in the page, scrolls inside itself */
   html:not(.js) .pane{position:static;margin:0 0 24px}
   html:not(.js) .pane-title,html:not(.js) .pane-view{display:block}
   html:not(.js) .pane-view{overflow-x:auto}
   .foot{padding-bottom:150px}
 }
+@media (max-width:479px){.top nav a:last-child{display:none}}
 @media (max-width:1100px) and (min-width:1024px){.top .up{display:none}}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}

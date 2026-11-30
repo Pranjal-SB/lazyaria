@@ -5,6 +5,7 @@ import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { ensureBuilt } from './ensure-build.mjs';
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(site, 'dist');
@@ -16,6 +17,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 let server, browser, base;
 before(async () => {
+  await ensureBuilt();
   server = createServer((req, res) => {
     let p = join(dist, decodeURIComponent(new URL(req.url, 'http://x').pathname));
     if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
@@ -136,5 +138,44 @@ test('Coming next lists every waiting feature with its milestone', async () => {
       assert.ok(text.includes(f.milestone), f.milestone);
     }
     assert.equal(await page.locator('#coming-next li').count(), waiting.length);
+  });
+});
+
+// Exactly one frame is unhidden; isVisible would ignore the pane's overflow clipping.
+const unhidden = (page) => page.evaluate(() => [...document.querySelectorAll('#pane .fr:not([hidden])')].map((f) => f.dataset.key));
+const jumpTo = (page, file, f) => page.evaluate(([file, f]) => {
+  const s = document.querySelector(`section[data-file="${file}"]`).getBoundingClientRect();
+  scrollTo(0, s.top + scrollY - innerHeight * 0.7 + s.height * f);
+}, [file, f]);
+
+test('jumping straight into a section leaves exactly one frame, the right one', async () => {
+  await open({}, async (page) => {
+    await jumpTo(page, 'refresh.html', 0.5);
+    await page.waitForFunction(() => document.querySelector('#pane').dataset.file === 'refresh.html');
+    assert.deepEqual(await unhidden(page), ['refresh.html@0.4']);
+    assert.match(await page.locator('#hEta').innerText(), /link expired/);
+    assert.doesNotMatch(await page.locator('#hEng').getAttribute('class'), /bad|warn/); // the engine is fine
+  });
+});
+
+test('reduced motion: a jump shows one @1 frame and the end state in chips and header', async () => {
+  await open({ reducedMotion: 'reduce' }, async (page) => {
+    await jumpTo(page, 'refresh.html', 0.5);
+    await page.waitForFunction(() => document.querySelector('#pane').dataset.file === 'refresh.html');
+    assert.deepEqual(await unhidden(page), ['refresh.html@1']);
+    assert.doesNotMatch(await page.locator('#hEta').innerText(), /expired/);
+    assert.match(await page.locator('section[data-file="refresh.html"] .st').innerText(), /done/);
+  });
+});
+
+test('400 px: the crash beat keeps the page within the width and Docs in the header', async () => {
+  await open({ viewport: { width: 400, height: 800 }, hasTouch: true }, async (page) => {
+    await jumpTo(page, 'crash-safe.html', 0.4);
+    await page.waitForFunction(() => document.querySelector('#pane').dataset.file === 'crash-safe.html');
+    assert.match(await page.locator('#hEng').innerText(), /restarting/);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 400);
+    assert.ok(await page.locator('.top nav a[href="/docs/"]').isVisible());
+    const eng = await page.locator('#hEng').boundingBox(), nav = await page.locator('.top nav').boundingBox();
+    assert.ok(eng.x + eng.width <= nav.x && nav.x + nav.width <= 400, JSON.stringify({ eng, nav }));
   });
 });

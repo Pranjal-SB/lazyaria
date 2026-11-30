@@ -1,5 +1,6 @@
 ---
-const INSTALL = 'curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh';
+import { INSTALL } from '../data/install';
+const { version } = Astro.props;
 ---
 <section class="hero" id="hero" aria-label="lazyaria">
   <canvas id="field" aria-hidden="true"></canvas>
@@ -7,9 +8,9 @@ const INSTALL = 'curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh';
     <p class="cmd quiet"><span class="ps">$</span> <span id="typed" class="typed">laria https://lazyaria.psbhatnagar.in</span><span class="caret" id="caret"></span></p>
     <p class="cmd-out quiet" id="cmdout">added #1 hero.webp</p>
     <h1 id="h1"><span class="ln">A download manager</span> <span class="ln">for the terminal.</span></h1>
-    <p class="lede quiet">lazyaria runs aria2 for you. A live terminal interface and a command line work on the same downloads, and every job is kept in a database, so nothing is lost when a process stops.</p>
+    <p class="lede quiet">lazyaria runs aria2 for you. A live terminal interface and a command line work on the same downloads, and every job is kept in a database, so a job picks up where it stopped after a crash or restart.</p>
     <div class="install quiet"><span class="ps">$</span><code>{INSTALL}</code><button type="button" data-copy>Copy</button></div>
-    <p class="meta lab quiet"><span>v0.1</span><span>Linux · macOS · FreeBSD</span><span>Apache 2.0</span></p>
+    <p class="meta lab quiet"><span>{version}</span><span>Linux · macOS · FreeBSD</span><span>Apache 2.0</span></p>
   </div>
   <p class="hero-stat lab" id="heroStat"></p>
 </section>
