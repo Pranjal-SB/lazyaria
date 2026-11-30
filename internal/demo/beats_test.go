@@ -221,6 +221,7 @@ func TestRoadmapJobsDoNotResume(t *testing.T) {
 	s.ResumeAll(context.Background())
 	id, _ := s.JobID("browser-capture.html")
 	s.Resume(context.Background(), id)
+	s.Pause(context.Background(), id)
 	if j := job1(t, s, "browser-capture.html"); j.State != store.Queued {
 		t.Errorf("roadmap job is %s", j.State)
 	}

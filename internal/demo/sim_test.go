@@ -70,7 +70,7 @@ func TestLoadWaitingJobsAreQueued(t *testing.T) {
 		t.Fatal("waiting feature missing")
 	}
 	if snap.Jobs[0].Name != "hero.webp" {
-		t.Errorf("first job %q, want hero", snap.Jobs[0].Name)
+		t.Errorf("first job %q, want hero.webp", snap.Jobs[0].Name)
 	}
 	s.Beat("browser-capture.html", 0.5)
 	if j := job1(t, s, "browser-capture.html"); j.State != store.Queued {
@@ -120,5 +120,18 @@ func TestFeaturesFile(t *testing.T) {
 	defer f.Close()
 	if _, err := LoadFeatures(f); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestManyConnectionsReachEveryPiece(t *testing.T) {
+	x := newPieces(&job{j: &store.Job{Name: "a.bin", TotalBytes: new(int64), DoneBytes: new(int64)}})
+	*x.j.TotalBytes = 1000
+	*x.j.DoneBytes = 1000
+	x.conns = 7
+	x.sync()
+	for i, p := range x.pieces {
+		if !p {
+			t.Fatalf("piece %d of %d is undone at 100%%", i, len(x.pieces))
+		}
 	}
 }

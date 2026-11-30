@@ -99,10 +99,7 @@ func (x *job) sync() {
 	clear(x.pieces)
 	for i := range k {
 		start, end := i*n/k, (i+1)*n/k
-		take := have / k
-		if i < have%k {
-			take++
-		}
+		take := end*have/n - start*have/n // the shares add up to have, each within its range
 		for p := start; p < min(start+take, end); p++ {
 			x.pieces[p] = true
 		}
@@ -286,12 +283,12 @@ func (s *Sim) Add(_ context.Context, p daemon.AddParams) (*store.Job, error) {
 	return s.view(x.j), nil
 }
 
-// set moves the jobs ids from any state in from to st.
+// set moves the jobs ids from any state in from to st. A roadmap feature stays queued.
 func (s *Sim) set(ids []string, st store.State, from ...store.State) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, id := range ids {
-		if x := s.find(id); x != nil && slices.Contains(from, x.j.State) && !(st == store.Active && x.roadmap()) {
+		if x := s.find(id); x != nil && slices.Contains(from, x.j.State) && !x.roadmap() {
 			x.free = true
 			x.j.State, x.j.ErrorKind, x.j.ErrorCode, x.j.ErrorMsg = st, nil, nil, nil
 			s.emit("job.updated", x.j)
