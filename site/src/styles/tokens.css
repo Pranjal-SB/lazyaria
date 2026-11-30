@@ -15,8 +15,8 @@
 }
 
 /* Brand tokens shared by the homepage and the docs. Green means done,
-   violet is the brand. Fonts come from the fontsource packages, bundled
-   into the build. */
+   violet is the brand. The mono face is self-hosted above; the other
+   faces come from fontsource packages, bundled into the build. */
 :root {
   color-scheme: dark;
   --bg: #121016;

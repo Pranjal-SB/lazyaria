@@ -74,5 +74,5 @@ test('frames.css defines every class the frame writer can emit', () => {
   const css = readFileSync(join(site, 'src/styles/frames.css'), 'utf8');
   const names = ['bold', 'faint', 'italic', 'reverse', 'underline', 'strike'];
   for (let i = 0; i < 16; i++) names.push(`fg-${i}`, `bg-${i}`);
-  for (const n of names) assert.ok(css.includes(`.tui .${n}`), `frames.css lacks .${n}`);
+  for (const n of names) assert.ok(new RegExp(`\\.tui \\.${n}\\s*\\{`).test(css), `frames.css lacks .${n}`);
 });

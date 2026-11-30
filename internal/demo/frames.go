@@ -447,10 +447,8 @@ func spanOpen(st uv.Style) string {
 			return
 		}
 		r, g, bl, _ := c.RGBA()
-		// Custom properties let .reverse swap the two colours.
-		prop := map[string]string{"fg": "color", "bg": "background-color"}[prefix]
-		v := fmt.Sprintf("#%02x%02x%02x", r>>8, g>>8, bl>>8)
-		css += fmt.Sprintf("--%s:%s;%s:%s;", prefix[:1], v, prop, v)
+		// Only the variable: frames.css paints it, so reverse and faint still work.
+		css += fmt.Sprintf("--%s:#%02x%02x%02x;", prefix[:1], r>>8, g>>8, bl>>8)
 	}
 	paint("fg", st.Fg)
 	paint("bg", st.Bg)
