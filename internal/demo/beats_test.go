@@ -257,3 +257,15 @@ func TestBeatDefsAreTheTable(t *testing.T) {
 		}
 	}
 }
+
+func TestNegativeBeatWaits(t *testing.T) {
+	s := newSim(t)
+	s.Beat("shell.html", 0)
+	if l := snapshot(t, s, "shell.html"); l.State != store.Done {
+		t.Fatalf("a shell job is done at 0, got %s", l.State)
+	}
+	s.Beat("shell.html", -1)
+	if l := snapshot(t, s, "shell.html"); l.State != store.Queued || l.Done != 0 {
+		t.Errorf("below the page it waits: %+v", l)
+	}
+}

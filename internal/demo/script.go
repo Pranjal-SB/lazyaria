@@ -29,6 +29,7 @@ func (s *Sim) byFile(file string) *job {
 }
 
 // Beat sets the pane to what section file shows at progress p (0 to 1).
+// A negative p is a section still below the page's position: the job waits.
 // The job's state is a function of file and p alone, not of earlier calls.
 // An unknown file, a roadmap feature, or a job the visitor acted on
 // (pause, resume, refresh, limit, remove) changes nothing.
@@ -39,8 +40,10 @@ func (s *Sim) Beat(file string, p float64) {
 	if x == nil || x.roadmap() || x.free {
 		return
 	}
-	p = min(max(p, 0), 1)
-	st := beatState(x.feat.Beat, p)
+	st := beatState(x.feat.Beat, min(max(p, 0), 1))
+	if p < 0 { // not reached yet: waiting, though a shell job is already done at 0
+		st.frac, st.state = 0, store.Queued
+	}
 	s.apply(x, st)
 	phase := supervisor.PhaseReady
 	if st.engineDown {

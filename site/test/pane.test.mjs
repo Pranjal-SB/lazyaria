@@ -82,6 +82,28 @@ test('the crash beat shows the engine restarting', async () => {
   });
 });
 
+// The release rows are a function of the section: done above it, waiting below, however the page got there.
+test('a reload mid-page and a scroll back up leave the right rows done and waiting', async () => {
+  await open({}, async (page) => {
+    await ready(page);
+    const count = async (label) => +((await page.locator('#paneTerm .xterm-rows').innerText()).match(new RegExp(label + ' (\\d+)'))?.[1] ?? -1);
+    // straight to crash-safe: the four before it (hero, index, multi-connection, refresh) are finished, the other seven wait
+    await jumpTo(page, 'crash-safe.html', 0);
+    await settle(page, 'crash-safe.html');
+    await until(page, /Finished 4/);
+    await until(page, /out-of-the-way\.html/);
+    let t = await text(page);
+    assert.match(t, /idle\.html/);
+    assert.equal(await count('Waiting'), 8);
+    assert.equal(await count('Downloading'), 0);
+    // back up to refresh: crash-safe is not started again, and only three are finished
+    await jumpTo(page, 'refresh.html', 0.45);
+    await settle(page, 'refresh.html');
+    await until(page, /Finished 3/);
+    assert.equal(await count('Waiting'), 8); // crash-safe, the three after it and the four on the roadmap
+  });
+});
+
 test('Take the wheel: add a download, Esc closes the form inside the TUI, ctrl+] gives the keys back', async () => {
   await open({}, async (page) => {
     await ready(page);

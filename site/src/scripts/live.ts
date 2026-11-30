@@ -10,7 +10,7 @@ import frames from '../frames/index.json';
 import { beatState, SECTIONS } from './beats';
 
 declare const __WASM_V__: string, __EXEC_V__: string; // content hashes, set at build time
-interface Api { load(f: string): void; beat(file: string, p: number): void; select(file: string): void; input(d: string): void; replay(): void }
+interface Api { load(f: string): void; beat(file: string, p: number): void; select(file: string): void; resize(cols: number, rows: number): void; input(d: string): void; replay(): void }
 declare global { var lazyaria: Api | undefined; var lazyariaTerm: unknown; var Go: new () => { importObject: WebAssembly.Imports; run(i: WebAssembly.Instance): Promise<void> } }
 
 // The live terminal has the size the frames were recorded at.
@@ -78,7 +78,10 @@ export function initLive(reduced: boolean): void {
     if (key !== sel) {
       sel = key;
       globalThis.lazyaria.beat('hero.webp', 1); // the hero finished above, as in the recorded frames
-      if (file === SECTIONS.install) for (const f of released) globalThis.lazyaria.beat(f.file, 1);
+      // Every other release is a function of where this section sits: done above it, waiting (-1) below,
+      // so a jump, a reload mid-page or a scroll back up agree with the chips. The roadmap and the end sit below all.
+      const order = features.find((f) => f.file === file)?.order ?? Infinity;
+      for (const f of released) if (f.file !== file) globalThis.lazyaria.beat(f.file, f.order < order ? 1 : -1);
       if (pick === file) globalThis.lazyaria.beat(file, p);
       globalThis.lazyaria.select(pick);
       clearTimeout(reselect);
