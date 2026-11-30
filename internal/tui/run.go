@@ -74,6 +74,7 @@ type Options struct {
 
 	// OnStart is called once with the program's Send, before it runs, so a
 	// host can steer the screen from outside (see SelectJob); nil: not called.
+	// Send blocks until the program runs, so never call it inside OnStart.
 	OnStart func(send func(tea.Msg))
 
 	Changelog string                                                    // CHANGELOG.md, for the What's new screen

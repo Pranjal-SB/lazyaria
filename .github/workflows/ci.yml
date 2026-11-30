@@ -70,6 +70,25 @@ jobs:
             done
           done
 
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          check-latest: true
+
+      - name: Install brotli
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y brotli
+
+      - name: Build the browser interface
+        run: site/scripts/build-wasm.sh
+
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 25
