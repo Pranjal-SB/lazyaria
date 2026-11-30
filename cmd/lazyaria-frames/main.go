@@ -16,6 +16,7 @@ import (
 func main() {
 	features := flag.String("features", "site/src/data/features.json", "the feature list")
 	out := flag.String("out", "site/src/frames", "where the frames go")
+	beats := flag.String("beats", "site/src/data/beats.json", "where the beat table goes")
 	flag.Parse()
 	// It changes the width of box-drawing characters, so the frames would not
 	// fit the grid the page draws them on.
@@ -23,13 +24,13 @@ func main() {
 		fmt.Fprintln(os.Stderr, "lazyaria-frames: unset RUNEWIDTH_EASTASIAN: it changes the width of box characters")
 		os.Exit(1)
 	}
-	if err := run(*features, *out); err != nil {
+	if err := run(*features, *out, *beats); err != nil {
 		fmt.Fprintln(os.Stderr, "lazyaria-frames:", err)
 		os.Exit(1)
 	}
 }
 
-func run(features, out string) error {
+func run(features, out, beats string) error {
 	f, err := os.Open(features)
 	if err != nil {
 		return err
@@ -58,5 +59,9 @@ func run(features, out string) error {
 			return err
 		}
 	}
-	return nil
+	b, err := demo.BeatsJSON()
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(beats, b, 0o644)
 }

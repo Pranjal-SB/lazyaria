@@ -74,7 +74,9 @@ test('the crash beat shows the engine restarting', async () => {
     await ready(page);
     await jumpTo(page, 'crash-safe.html', 0.4);
     await settle(page, 'crash-safe.html');
-    await until(page, /restarting/i);
+    // the TUI's own header, not just any text
+    await page.waitForFunction(() => /aria2 restarting/.test(document.querySelector('#paneTerm .xterm-rows').innerText.split('\n')[0]), null, { timeout: 8000 });
+    assert.match(await page.locator('#paneTerm .xterm-rows').innerText().then((t) => t.split('\n')[0]), /aria2 restarting/);
     await page.waitForTimeout(400);
     await shot(page, '2-crash-mid');
   });
@@ -216,5 +218,54 @@ test('under 1024 px: the wasm is never fetched', async () => {
     await jumpTo(page, 'refresh.html', 0.45);
     await page.waitForTimeout(1500);
     assert.deepEqual(wasm, []);
+  });
+});
+
+// The section chip and the live terminal come from one table: at every progress they say the same.
+for (const [file, ps] of [['refresh.html', [0.1, 0.4, 0.65, 0.95]], ['crash-safe.html', [0.1, 0.4, 0.65, 0.95]]]) {
+  test(`${file}: the chip matches the live terminal at ${ps.join(', ')}`, async () => {
+    await open({}, async (page) => {
+      await ready(page);
+      for (const f of ps) {
+        await jumpTo(page, file, f);
+        await settle(page, file);
+        await page.waitForFunction(([file, f]) => Math.abs(+document.querySelector('#pane').dataset.progress - f) < 0.02, [file, f]);
+        let last;
+        const agree = () => page.evaluate((file) => {
+          const chip = document.querySelector(`section[data-file="${file}"] .st`).textContent;
+          const rows = document.querySelector('#paneTerm .xterm-rows').innerText;
+          const head = rows.split('\n')[0];
+          const detail = /#\d+ · [^\n│]*· (\d+)%/.exec(rows);
+          const out = { chip, head, state: detail?.[0], ok: false };
+          if (chip === 'link expired') out.ok = /link expired/.test(rows);
+          else if (chip === 'aria2 restarting') out.ok = /aria2 restarting/.test(head);
+          else if (chip === '✓ done') out.ok = /· ✓ done/.test(rows);
+          else if (chip === 'waiting') out.ok = /queued/.test(rows);
+          else { const n = +/(\d+)%/.exec(chip)[1]; out.ok = !!detail && Math.abs(+detail[1] - n) <= 1 && !/link expired|restarting/.test(rows); }
+          return out;
+        }, file);
+        const t0 = Date.now();
+        while (Date.now() - t0 < 8000) { last = await agree(); if (last.ok) break; await page.waitForTimeout(100); }
+        assert.ok(last.ok, `${file} at ${f}: ${JSON.stringify(last)}`);
+      }
+    });
+  });
+}
+
+test('Coming next shows the Waiting tab with the roadmap rows; the end of the page shows the Finished tab', async () => {
+  await open({}, async (page) => {
+    await ready(page);
+    await jumpTo(page, 'roadmap', 0.5);
+    await settle(page, 'roadmap');
+    await until(page, /browser-capture\.html[\s\S]*v0\.2/);
+    assert.match(await text(page), /Waiting \d+/);
+    assert.match(await text(page), /╭─ Waiting/);
+    await shot(page, '5-roadmap');
+    await jumpTo(page, 'install.sh', 0.5);
+    await settle(page, 'install.sh');
+    await until(page, /╭─ Finished/);
+    assert.match(await text(page), /Finished 8/);
+    await page.waitForTimeout(400);
+    await shot(page, '6-install');
   });
 });

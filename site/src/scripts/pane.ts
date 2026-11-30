@@ -13,7 +13,7 @@ export function initPane(reduced: boolean, heroProgress: () => number) {
   const frames = new Map<string, HTMLElement>();
   view.querySelectorAll<HTMLElement>('.fr').forEach((f) => frames.set(f.dataset.key!, f));
   const items: Item[] = [{ el: hero, file: 'hero.webp', beat: 'hero', st: null }];
-  document.querySelectorAll<HTMLElement>('.sec[data-file]').forEach((el) => items.push({ el, file: el.dataset.file!, beat: el.dataset.beat!, st: el.querySelector('.st') }));
+  document.querySelectorAll<HTMLElement>('section[data-file]').forEach((el) => items.push({ el, file: el.dataset.file!, beat: el.dataset.beat!, st: el.querySelector('.st') }));
   const inBand = new Set<Item>();
   let cur = items[0], shown = '', raf = 0, lastKey = '';
   const prevKind = new Map<Item, string>();
@@ -75,7 +75,8 @@ export function initPane(reduced: boolean, heroProgress: () => number) {
     text($('stripState'), b.label);
     cls($('stripState'), 'ss ' + b.kind);
     cls(strip, 'sb ' + b.kind);
-    strip.style.setProperty('--p', b.pct + '%');
+    const pc = b.pct + '%';
+    if (strip.style.getPropertyValue('--p') !== pc) strip.style.setProperty('--p', pc);
     const k = cur.file + pd;
     if (k !== lastKey) { lastKey = k; dispatchEvent(new CustomEvent('pane:progress', { detail: { file: cur.file, p: +pd } })); }
   }

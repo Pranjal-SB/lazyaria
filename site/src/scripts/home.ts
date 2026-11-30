@@ -39,7 +39,7 @@ initLive(reduced);
 addEventListener('pane:progress', (e) => {
   const { file: f, p } = (e as CustomEvent).detail;
   file = f;
-  const el = document.querySelector<HTMLElement>(`.sec[data-file="${f}"]`);
+  const el = document.querySelector<HTMLElement>(`section[data-file="${f}"]`);
   beat = beatState(el?.dataset.beat ?? 'hero', p, !el, reduced);
   readout();
 });

@@ -28,6 +28,13 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/tui"
 )
 
+// The page's two sections that are not features: the file name each shows
+// in the pane's strip, and the key of its frame.
+const (
+	RoadmapSection = "roadmap"
+	InstallSection = "install.sh"
+)
+
 // The size of every recorded frame.
 const (
 	FrameCols = 100
@@ -59,8 +66,7 @@ func newScreen(cols, rows int) *screen {
 	// Without a TTY the program does not emit \r itself: a line feed must
 	// also return the cursor (LNM).
 	s.em.WriteString("\x1b[20h")
-	// The program asks the terminal questions; the answers go nowhere. The
-	// copy ends when the emulator is closed.
+	// The program asks the terminal questions; the answers go nowhere.
 	go io.Copy(io.Discard, s.em)
 	return s
 }
@@ -197,11 +203,13 @@ func Record(fs []Feature, cols, rows int) (map[string]string, error) {
 		case <-done:
 		case <-time.After(settleMax):
 		}
-		scr.em.Close()
+		// Not closed: Close races with the reader that drains the program's
+		// questions inside the emulator. That reader waits for nothing and ends
+		// with the process.
 	}()
 
 	out := map[string]string{}
-	show := func(file string, p float64) error {
+	show := func(file string, p float64, key string) error {
 		id, ok := sim.JobID(file)
 		if !ok {
 			return fmt.Errorf("no job for %q", file)
@@ -216,12 +224,16 @@ func Record(fs []Feature, cols, rows int) (map[string]string, error) {
 		// until the details pane shows the job in the state the daemon
 		// reports, from details fetched after the beat, and the screen has
 		// stopped changing.
-		if err := d.until("fetch the list", func() bool { return d.lists > 0 }); err != nil {
-			return fmt.Errorf("%s@%g: %w", file, p, err)
+		// A roadmap feature has no beat, so the daemon sends nothing to fetch.
+		if key != frameKey(RoadmapSection, 1) {
+			if err := d.until("fetch the list", func() bool { return d.lists > 0 }); err != nil {
+				return fmt.Errorf("%s@%g: %w", file, p, err)
+			}
 		}
+		why := "select the job"
 		for try := 0; ; try++ {
 			if try == 10 {
-				return fmt.Errorf("%s@%g: the program did not select the job", file, p)
+				return fmt.Errorf("%s@%g: the program did not %s", file, p, why)
 			}
 			if try > 0 {
 				d.mu.Lock()
@@ -243,22 +255,42 @@ func Record(fs []Feature, cols, rows int) (map[string]string, error) {
 			if scr.detailsOf(file, want) {
 				break
 			}
+			why = "select the job"
+			if line, ok := scr.detail(file); ok {
+				why = fmt.Sprintf("show the state %+v (the pane shows %q)", want, line)
+			}
 		}
-		out[frameKey(file, p)] = scr.html()
+		out[key] = scr.html()
 		return nil
 	}
-	if err := show(heroFile, 1); err != nil {
+	if err := show(heroFile, 1, frameKey(heroFile, 1)); err != nil {
 		return nil, err
 	}
+	last := ""
 	for _, f := range fs {
 		if f.Status != statusReleased {
 			continue
 		}
+		last = f.File
 		for _, p := range steps {
-			if err := show(f.File, p); err != nil {
+			if err := show(f.File, p, frameKey(f.File, p)); err != nil {
 				return nil, err
 			}
 		}
+	}
+	// The page's "Coming next" section shows the first roadmap feature, which
+	// puts the program on its Waiting tab; its install section shows the
+	// Finished tab, where the last released feature already is.
+	for _, f := range fs {
+		if f.Status == statusWaiting {
+			if err := show(f.File, 1, frameKey(RoadmapSection, 1)); err != nil {
+				return nil, err
+			}
+			break
+		}
+	}
+	if last != "" {
+		out[frameKey(InstallSection, 1)] = out[frameKey(last, 1)]
 	}
 	return out, nil
 }
@@ -319,17 +351,26 @@ func (s *Sim) expectedLine(id string) (jobLine, error) {
 	return l, nil
 }
 
-// detailsOf reports whether the details pane shows file, with the state
-// line want, under its "Details" frame title.
-func (s *screen) detailsOf(file string, want jobLine) bool {
+// detail is the details pane's state line when the pane shows file under
+// its "Details" frame title.
+func (s *screen) detail(file string) (string, bool) {
 	for y := 0; y < min(s.em.Height()-2, 8); y++ {
 		if x := strings.Index(s.text(y), "Details"); x >= 0 {
 			// The title sits two cells in from the frame's corner, the
 			// lines below one cell in from its side.
-			return strings.HasPrefix(s.text(y + 1)[x-1:], file) && want.match(s.cells(y+2, x-1))
+			if !strings.HasPrefix(s.text(y + 1)[x-1:], file) {
+				return "", false
+			}
+			return s.cells(y+2, x-1), true
 		}
 	}
-	return false
+	return "", false
+}
+
+// detailsOf reports whether the details pane shows file with the state line want.
+func (s *screen) detailsOf(file string, want jobLine) bool {
+	line, ok := s.detail(file)
+	return ok && want.match(line)
 }
 
 // waitFor waits, bounded, until the pane shows file in state want. On a

@@ -41,7 +41,7 @@ func TestRecordDeterministic(t *testing.T) {
 		t.Fatal("two recordings differ")
 	}
 	if _, ok := a["hero.webp@1"]; !ok {
-		t.Fatal("no hero@1 frame")
+		t.Fatal("no hero.webp@1 frame")
 	}
 }
 
@@ -49,17 +49,24 @@ func TestRecordHasRealLabels(t *testing.T) {
 	fs := []Feature{
 		{File: "refresh.html", Beat: "expired", Status: "released", Size: 150 << 20, Order: 1},
 		{File: "shell.html", Beat: "shell", Status: "released", Size: 10 << 20, Order: 2},
+		{File: "later.html", Beat: "plain", Status: "waiting", Milestone: "v0.2", Size: 10 << 20, Order: 3},
 	}
 	got, err := Record(fs, FrameCols, FrameRows)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 7 {
-		t.Fatalf("%d frames, want 7 (two features at 3 steps, and the hero)", len(got))
+	if len(got) != 9 {
+		t.Fatalf("%d frames, want 9 (two features at 3 steps, the hero, the roadmap and the install section)", len(got))
 	}
 	text := func(k string) string { return htmlText(got[k]) }
 	if exp := text("refresh.html@0.4"); !strings.Contains(exp, "refresh.html") || !strings.Contains(strings.ToLower(exp), "expired") {
 		t.Errorf("expired frame lacks the file name or the expired-link text:\n%s", exp)
+	}
+	if rm := text("roadmap@1"); !strings.Contains(rm, "later.html") || !strings.Contains(rm, "v0.2") || !strings.Contains(rm, "Waiting") {
+		t.Errorf("roadmap frame lacks the waiting feature, its milestone or the Waiting tab:\n%s", rm)
+	}
+	if text("install.sh@1") != text("shell.html@1") {
+		t.Error("the install frame is not the last release's finished frame")
 	}
 	done := text("shell.html@1")
 	if !strings.Contains(done, "shell.html") || !strings.Contains(done, "· ✓ done") {
@@ -139,5 +146,16 @@ func TestFramesDrawFullBlocksAsBackground(t *testing.T) {
 	}
 	if !strings.Contains(h, `class="blk `) {
 		t.Fatal("frame has no blk span for its piece run")
+	}
+}
+
+func TestBeatsJSONUpToDate(t *testing.T) {
+	want, err := BeatsJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile("../../site/src/data/beats.json")
+	if err != nil || string(got) != string(want) {
+		t.Error("site/src/data/beats.json is out of date; regenerate it with: go generate .")
 	}
 }

@@ -7,11 +7,14 @@
 import '@xterm/xterm/css/xterm.css'; // the JS loads lazily; the CSS is a few KB
 import features from '../data/features.json';
 import frames from '../frames/index.json';
+import { beatState } from './beats';
 
 interface Api { load(f: string): void; beat(file: string, p: number): void; select(file: string): void; input(d: string): void; replay(): void }
 declare global { var lazyaria: Api | undefined; var lazyariaTerm: unknown; var Go: new () => { importObject: WebAssembly.Imports; run(i: WebAssembly.Instance): Promise<void> } }
 
 // The live terminal has the size the frames were recorded at.
+const released = features.filter((f) => f.status === 'released').sort((a, b) => a.order - b.order);
+const waiting = features.filter((f) => f.status === 'waiting').sort((a, b) => a.order - b.order);
 const COLS = frames.cols, ROWS = frames.rows, TIMEOUT = 10_000;
 
 export function initLive(reduced: boolean): void {
@@ -57,20 +60,29 @@ export function initLive(reduced: boolean): void {
     repaint();
   }
 
-  // Beats are functions of the scroll position; select, then beat, then select
+  // Beats are functions of the scroll position; beat, then select, then select
   // again once the program has seen the state, since the first can land early.
   function follow() {
     if (state !== 'ready' || interactive || !globalThis.lazyaria) return;
     const { file, p } = last;
     show();
     if (file === 'hero.webp') return;
-    if (file !== sel) {
-      sel = file;
-      globalThis.lazyaria.select(file);
+    // The two sections that are not features show a tab: the roadmap is the
+    // Waiting tab, and the end of the page is the Finished tab with every release done.
+    const pick = file === 'roadmap' ? waiting[0]?.file : file === 'install.sh' ? released.at(-1)?.file : file;
+    if (!pick) return;
+    // A job moves between tabs as its state changes; select it again then, or
+    // the terminal would stay on a tab the job has left.
+    const key = file + (pick === file ? beatState(features.find((f) => f.file === file)?.beat ?? 'plain', p).kind : '');
+    if (key !== sel) {
+      sel = key;
+      globalThis.lazyaria.beat('hero.webp', 1); // the hero finished above, as in the recorded frames
+      if (file === 'install.sh') for (const f of released) globalThis.lazyaria.beat(f.file, 1);
+      if (pick === file) globalThis.lazyaria.beat(file, p);
+      globalThis.lazyaria.select(pick);
       clearTimeout(reselect);
-      reselect = window.setTimeout(() => { if (sel === file && !interactive) globalThis.lazyaria?.select(file); }, 150);
-    }
-    globalThis.lazyaria.beat(file, p);
+      reselect = window.setTimeout(() => { if (sel === key && !interactive) globalThis.lazyaria?.select(pick); }, 150);
+    } else if (pick === file) globalThis.lazyaria.beat(file, p);
   }
   addEventListener('pane:progress', (e) => { Object.assign(last, (e as CustomEvent).detail); follow(); });
 
@@ -146,7 +158,7 @@ export function initLive(reduced: boolean): void {
       // Colours and font come from the frames' own CSS, so the two look alike.
       const tui = pane.querySelector('.tui') as HTMLElement, cs = getComputedStyle(tui), c = (n: number) => cs.getPropertyValue('--c' + n).trim();
       const t = (term = new Terminal({
-        cols: COLS, rows: ROWS, convertEol: true, scrollback: 0, cursorBlink: false,
+        cols: COLS, rows: ROWS, convertEol: true, scrollback: 0, cursorBlink: false, cursorInactiveStyle: 'none', // the cursor shows only while the visitor types
         fontFamily: getComputedStyle(document.documentElement).getPropertyValue('--font-mono'), fontSize: 12,
         lineHeight: 1, // the font's own height is 15.84 px, which xterm rounds up to the frames' 16 px rows
         theme: {
