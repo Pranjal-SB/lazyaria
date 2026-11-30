@@ -72,6 +72,10 @@ type Options struct {
 	// each settings reload, so it should cache what it looks up.
 	NerdFont func() bool
 
+	// OnStart is called once with the program's Send, before it runs, so a
+	// host can steer the screen from outside (see SelectJob); nil: not called.
+	OnStart func(send func(tea.Msg))
+
 	Changelog string                                                    // CHANGELOG.md, for the What's new screen
 	Notes     func(ctx context.Context, version string) (string, error) // a release's notes, fetched when asked for
 	UpdatedTo string                                                    // set on the first run after an update: the new version
@@ -79,6 +83,11 @@ type Options struct {
 
 	ctx context.Context // ends when Run returns; calls with no deadline use it
 }
+
+type selectJobMsg struct{ id string }
+
+// SelectJob is the message that switches to the tab of job id and selects it.
+func SelectJob(id string) tea.Msg { return selectJobMsg{id} }
 
 // Run shows the TUI until the user quits. It returns the line to print
 // once the terminal is restored, if downloads go on in the background.
@@ -98,7 +107,11 @@ func Run(ctx context.Context, o Options) (string, error) {
 	if saveTitle {
 		io.WriteString(out, titlePush)
 	}
-	final, err := tea.NewProgram(New(o), opts...).Run()
+	prog := tea.NewProgram(New(o), opts...)
+	if o.OnStart != nil {
+		o.OnStart(prog.Send)
+	}
+	final, err := prog.Run()
 	if saveTitle {
 		io.WriteString(out, titlePop)
 	}

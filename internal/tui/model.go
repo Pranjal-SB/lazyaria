@@ -142,6 +142,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			m.dumb = true
 			m.theme = m.newTheme()
 		}
+	case selectJobMsg:
+		m.selWant = msg.id
 	case connectedMsg:
 		if msg.gen != m.gen {
 			return m, m.closeCmd(msg.d)
