@@ -35,6 +35,12 @@ test('every old path maps to a built page', () => {
   }
 });
 
+test('an old section address leads to the section\'s first page', () => {
+  const map = JSON.parse(readFileSync(join(site, 'src/data/old-paths.json'), 'utf8'));
+  assert.equal(map['/lazyaria/guides/'], '/docs/guides/terminal-interface/');
+  assert.equal(map['/lazyaria/reference/'], '/docs/reference/commands/');
+});
+
 test('built docs links point at built pages', () => {
   const pages = files(dist).filter((f) => f.endsWith('.html'));
   for (const f of pages) {

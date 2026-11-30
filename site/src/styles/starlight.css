@@ -34,7 +34,7 @@ body {
   background: var(--bg);
   position: relative;
 }
-/* Grain: a faint noise over the page, under the text. */
+/* Grain: a faint noise painted over the page; it ignores the pointer and stays subtle. */
 body::before {
   content: '';
   position: fixed;

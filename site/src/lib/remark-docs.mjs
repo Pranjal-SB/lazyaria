@@ -25,6 +25,7 @@ export function docsPlugin(ctx) {
       const m = /^([^#?]*\.md)(#.*)?$/.exec(node.url);
       if (!m || /^[a-z][a-z0-9+.-]*:/i.test(node.url) || node.url.startsWith('/')) return;
       const target = relative(docsRoot, resolve(dir, m[1]));
+      if (target.startsWith('..')) return; // outside docs/: leave the link as written
       c.setProperty(node, 'url', docUrl(target) + (m[2] ?? ''));
     },
   };
