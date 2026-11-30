@@ -155,3 +155,16 @@ dialog.keys::backdrop{background:color-mix(in srgb,var(--bg) 75%,transparent);ba
   *,*::before,*::after{animation:none!important;transition:none!important}
   .js h1:not(.formed){color:var(--fg)}
 }
+
+/* the live terminal: over the frames, which stay underneath and size the view */
+.pane-ctl{display:flex;gap:14px;align-items:center}
+.pane-ctl button{all:unset;cursor:pointer;color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px}
+.pane-ctl button:hover{color:var(--fg)}
+.pane-ctl button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pane-ctl [hidden]{display:none}
+.pane-term{position:absolute;left:0;top:0;width:max-content;padding:14px 16px;box-sizing:content-box;background:var(--panel);transform-origin:top left;opacity:0;pointer-events:none;transition:opacity .3s}
+.pane-term.live{opacity:1}
+.pane-term.on{box-shadow:inset 0 0 0 1px var(--accent)}
+.pane-term .xterm-viewport{overflow:hidden!important}
+.pane-term:empty{display:none}
+@media (prefers-reduced-motion:reduce){.pane-term{transition:none}}

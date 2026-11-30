@@ -2,6 +2,7 @@
 // and the idle gag. The recorded pane needs none of this to be readable.
 import { createField } from './piecefield';
 import { initPane } from './pane';
+import { initLive } from './live';
 import { initKeys, toast } from './keys';
 import { watchIdle } from './idle';
 import { beatState } from './beats';
@@ -33,6 +34,7 @@ const field = createField({
   },
 });
 const pane = initPane(reduced, () => field.progress());
+initLive(reduced);
 
 addEventListener('pane:progress', (e) => {
   const { file: f, p } = (e as CustomEvent).detail;
