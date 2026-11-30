@@ -1,0 +1,56 @@
+// Command lazyaria-frames records the terminal interface running against
+// the simulated daemon and writes the screens as HTML for the website, to
+// show before the live terminal loads, on phones, with reduced motion and
+// without JavaScript. Run it with go generate at the repository root.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/Pranjal-SB/lazyaria/internal/demo"
+)
+
+func main() {
+	features := flag.String("features", "site/src/data/features.json", "the feature list")
+	out := flag.String("out", "site/src/frames", "where the frames go")
+	flag.Parse()
+	if err := run(*features, *out); err != nil {
+		fmt.Fprintln(os.Stderr, "lazyaria-frames:", err)
+		os.Exit(1)
+	}
+}
+
+func run(features, out string) error {
+	f, err := os.Open(features)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	fs, err := demo.LoadFeatures(f)
+	if err != nil {
+		return err
+	}
+	files, err := demo.FrameFiles(fs)
+	if err != nil {
+		return err
+	}
+	// Frames of features that are gone must not stay behind.
+	old, _ := filepath.Glob(filepath.Join(out, "*"))
+	for _, p := range old {
+		if err := os.Remove(p); err != nil {
+			return err
+		}
+	}
+	if err := os.MkdirAll(out, 0o755); err != nil {
+		return err
+	}
+	for name, data := range files {
+		if err := os.WriteFile(filepath.Join(out, name), data, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}

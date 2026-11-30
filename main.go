@@ -2,8 +2,11 @@ package main
 
 // The reference pages in docs/reference are generated from the code below
 // and the settings schema, and docs/install.sh is a copy of install.sh for
-// the Pages site; docs_test.go fails when they are out of date.
+// the Pages site; docs_test.go fails when they are out of date. The frames
+// the website shows before its live terminal loads are recorded from the
+// terminal interface by the second generator.
 //go:generate go test -count=1 -run ^(TestReferenceDocs|TestInstallScriptCopy|TestExtensionNames)$ . -args -update-docs
+//go:generate go run ./cmd/lazyaria-frames -features site/src/data/features.json -out site/src/frames
 
 import (
 	"context"

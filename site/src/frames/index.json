@@ -1,0 +1,28 @@
+{
+  "cols": 100,
+  "frames": {
+    "crash-safe.html@0": "crash-safe.html@0.html",
+    "crash-safe.html@0.4": "crash-safe.html@0.4.html",
+    "crash-safe.html@1": "crash-safe.html@1.html",
+    "hero@1": "hero@1.html",
+    "idle.html@0": "idle.html@0.html",
+    "idle.html@0.4": "idle.html@0.4.html",
+    "idle.html@1": "idle.html@1.html",
+    "index.html@0": "index.html@0.html",
+    "index.html@0.4": "index.html@0.4.html",
+    "index.html@1": "index.html@1.html",
+    "multi-connection.html@0": "multi-connection.html@0.html",
+    "multi-connection.html@0.4": "multi-connection.html@0.4.html",
+    "multi-connection.html@1": "multi-connection.html@1.html",
+    "out-of-the-way.html@0": "out-of-the-way.html@0.html",
+    "out-of-the-way.html@0.4": "out-of-the-way.html@0.4.html",
+    "out-of-the-way.html@1": "out-of-the-way.html@1.html",
+    "refresh.html@0": "refresh.html@0.html",
+    "refresh.html@0.4": "refresh.html@0.4.html",
+    "refresh.html@1": "refresh.html@1.html",
+    "scripts.html@0": "scripts.html@0.html",
+    "scripts.html@0.4": "scripts.html@0.4.html",
+    "scripts.html@1": "scripts.html@1.html"
+  },
+  "rows": 32
+}
