@@ -403,7 +403,13 @@ func (s *screen) line(y int) string {
 		if txt == "" {
 			txt = " "
 		}
-		open := spanOpen(c.Style)
+		// A full block is painted as a background so adjacent cells tile
+		// whatever the font's advance; the text stays a space.
+		blk := txt == "\u2588"
+		if blk {
+			txt = " "
+		}
+		open := spanOpen(c.Style, blk)
 		if n := len(runs); n == 0 || runs[n-1].open != open {
 			runs = append(runs, &run{open: open})
 		}
@@ -435,8 +441,11 @@ func (s *screen) line(y int) string {
 }
 
 // spanOpen is the opening tag for a style, "" when the style is plain.
-func spanOpen(st uv.Style) string {
+func spanOpen(st uv.Style, blk bool) string {
 	var cls []string
+	if blk {
+		cls = append(cls, "blk")
+	}
 	var css string
 	paint := func(prefix string, c color.Color) {
 		if c == nil {

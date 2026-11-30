@@ -44,6 +44,9 @@
 }
 .tui .reverse { --fc: var(--b, var(--tui-bg)); --bc: var(--f, var(--tui-fg)); }
 .tui .faint { --a: 60%; }
+/* Full block (U+2588) is drawn as a background in the foreground colour, so
+   cells tile with no seams; the padding closes the gap to the line box. */
+.tui .blk { background: color-mix(in srgb, var(--fc) var(--a, 100%), transparent); padding-block: 1px; }
 .tui .bold { font-weight: 700; }
 .tui .italic { font-style: italic; }
 .tui .underline { text-decoration: underline; }

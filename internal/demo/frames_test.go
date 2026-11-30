@@ -127,3 +127,17 @@ func TestFramesUpToDate(t *testing.T) {
 		t.Errorf("site/src/frames/%s is not a frame any more; regenerate with: go generate .", name)
 	}
 }
+
+func TestFramesDrawFullBlocksAsBackground(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join(framesDir, "refresh.html@0.4.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := string(b)
+	if strings.Contains(h, "█") {
+		t.Fatal("frame still holds U+2588 glyphs")
+	}
+	if !strings.Contains(h, `class="blk `) {
+		t.Fatal("frame has no blk span for its piece run")
+	}
+}
