@@ -115,10 +115,8 @@ test('headings are Azeret Mono, body is Hanken Grotesk, code stays JetBrains Mon
     assert.ok(Math.abs(parseFloat(h2.letterSpacing) / parseFloat(h2.fontSize) + 0.035) < 0.002, h2.letterSpacing);
     assert.ok((await font('body')).fontFamily.startsWith('"Hanken Grotesk Variable"'));
     assert.ok((await font('.install code')).fontFamily.startsWith('"JetBrains Mono"'));
-    // A separate page: Starlight's default favicon 404s here and open() fails on console errors.
-    const docs = await ctx.newPage();
-    await docs.goto(base + 'docs/');
-    const dfont = fontOf(docs);
+    await page.goto(base + 'docs/');
+    const dfont = fontOf(page);
     const d1 = await dfont('h1');
     assert.ok(d1.fontFamily.startsWith('"Azeret Mono Variable"'));
     assert.equal(d1.fontWeight, '500');

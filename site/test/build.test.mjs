@@ -119,3 +119,19 @@ test('the wasm and its loader are loaded by content hash', async () => {
     assert.ok(js.includes(`/tui/${n}?v=${h}`), `${n}?v=${h}`);
   }
 });
+
+test('the monogram icons are published and linked from the home and docs pages', async () => {
+  const { monogramSVG } = await import('../src/lib/monogram.mjs');
+  assert.equal(readFileSync(join(dist, 'favicon.svg'), 'utf8'), monogramSVG(32));
+  for (const [f, px] of [['favicon-16.png', 16], ['favicon-32.png', 32], ['apple-touch-icon.png', 180]]) {
+    const b = readFileSync(join(dist, f));
+    assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [px, px], f);
+  }
+  for (const page of ['index.html', 'docs/index.html']) {
+    const html = readFileSync(join(dist, page), 'utf8');
+    assert.match(html, /<link[^>]+href="\/favicon.svg"/, page);
+    assert.match(html, /<link[^>]+href="\/favicon-32.png"/, page);
+    assert.match(html, /<link[^>]+rel="apple-touch-icon"/, page);
+  }
+  assert.ok(!readFileSync(join(dist, 'index.html'), 'utf8').includes('href="data:,"'));
+});

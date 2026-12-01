@@ -33,9 +33,13 @@ export default defineConfig({
       title: 'lazyaria',
       description: 'A download manager for the terminal, powered by aria2.',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/Pranjal-SB/lazyaria' }],
+      favicon: '/favicon.svg',
       // Dark by default: seed the choice Starlight reads before it paints. The
       // switcher still offers light and auto.
       head: [
+        { tag: 'link', attrs: { rel: 'icon', href: '/favicon-32.png', sizes: '32x32', type: 'image/png' } },
+        { tag: 'link', attrs: { rel: 'icon', href: '/favicon-16.png', sizes: '16x16', type: 'image/png' } },
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
         {
           tag: 'script',
           content:

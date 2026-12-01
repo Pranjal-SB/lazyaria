@@ -25,7 +25,10 @@ const waiting = await Promise.all(features.filter((f) => f.status === 'waiting')
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
+    <link rel="icon" id="favicon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>lazyaria, a download manager for the terminal</title>
     <meta name="description" content="A download manager for the terminal, built on aria2. A live terminal interface and a command line work on the same downloads." />

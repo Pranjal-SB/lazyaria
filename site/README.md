@@ -18,3 +18,5 @@ CHROMIUM=/usr/bin/chromium npm test   # builds the wasm (needs Go, brotli, netwo
 `go generate .`. Do not edit it. JetBrains Mono (OFL) is self-hosted from `public/fonts`. Azeret Mono and
 Hanken Grotesk (both OFL) come from fontsource packages and are bundled into
 the build.
+
+The icons come from `node scripts/monogram.mjs` (glyph outlines) and `CHROMIUM=/usr/bin/chromium node scripts/icons.mjs` (the files in `public/`).
