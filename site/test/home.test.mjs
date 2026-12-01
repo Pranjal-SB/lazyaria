@@ -13,6 +13,7 @@ const features = JSON.parse(readFileSync(join(site, 'src/data/features.json'), '
 const released = features.filter((f) => f.status === 'released').sort((a, b) => a.order - b.order);
 const waiting = features.filter((f) => f.status === 'waiting');
 import { INSTALL } from '../src/data/site.mjs';
+import { pieces, monogramSVG } from '../src/lib/monogram.mjs';
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
 
 let server, browser, base;
@@ -283,4 +284,42 @@ test('the command never clips', async () => {
       }
     });
   }
+});
+
+const fav = (page) => page.evaluate(() => decodeURIComponent(document.getElementById('favicon').href));
+const inkCount = (svg) => svg.split('fill="#f4f1f8"').length - 1;
+
+test('the favicon downloads the page as you scroll', async () => {
+  await open({}, async (page) => {
+    await page.waitForFunction(() => document.getElementById('favicon').href.startsWith('data:image/svg+xml'));
+    assert.match(await fav(page), /class="caret"/);
+    await page.evaluate(() => {
+      window.__fav = 0;
+      new MutationObserver((m) => { window.__fav += m.length; }).observe(document.getElementById('favicon'), { attributes: true });
+    });
+    for (let i = 1; i <= 300; i++) {
+      await page.evaluate((f) => { const d = document.documentElement; scrollTo(0, f * (d.scrollHeight - innerHeight)); }, i / 300);
+      await page.waitForTimeout(16);
+    }
+    await page.waitForTimeout(100);
+    const n = await page.evaluate(() => window.__fav);
+    assert.ok(n >= 4 && n <= pieces(32, 0).n + 1, `${n} changes`);
+    assert.doesNotMatch(await fav(page), /class="caret"/);
+  });
+});
+
+test('arriving at #install, the favicon is already filled', async () => {
+  await open({}, async (page) => {
+    await page.goto(base + '#install');
+    await page.waitForFunction(() => document.getElementById('favicon').href.startsWith('data:image/svg+xml'));
+    assert.ok(inkCount(await fav(page)) > inkCount(monogramSVG(32, 0.5)));
+  });
+});
+
+test('reduced motion: the favicon stays static', async () => {
+  await open({ reducedMotion: 'reduce' }, async (page) => {
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('#favicon').getAttribute('href'), '/favicon.svg');
+  });
 });

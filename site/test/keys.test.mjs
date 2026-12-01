@@ -57,6 +57,14 @@ test('docs pages have no key bar, no keys dialog and no toast', async () => {
   });
 });
 
+test('docs pages keep the static favicon', async () => {
+  await open('/docs/', async (page) => {
+    await page.evaluate(() => scrollTo(0, 2000));
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('link[rel$="icon"][type="image/svg+xml"]').getAttribute('href'), '/favicon.svg');
+  });
+});
+
 test('typing a q r ? and space in the Starlight search box does nothing to the page', async () => {
   await open('/docs/guides/terminal-interface/', async (page) => {
     await page.evaluate(() => scrollTo(0, 300));

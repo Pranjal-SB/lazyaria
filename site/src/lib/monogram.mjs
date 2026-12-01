@@ -24,6 +24,7 @@ export function pieces(size, p) {
   return { n, done: Math.round(n * (p ?? 0.45)), now: p === null ? Math.round(n * 0.15) : p < 1 ? Math.max(1, Math.round(n * 0.12)) : 0 };
 }
 
+/** @param {number} size @param {number | null} [p] */
 export function monogramSVG(size, p = null) {
   const L = layout(size);
   const { l, a, s, x0, base, ax, aTop, legend, cell, cols, rows, k } = L;

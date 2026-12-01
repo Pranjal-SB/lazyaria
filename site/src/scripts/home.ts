@@ -3,6 +3,7 @@
 import { createField } from './piecefield';
 import { initPane } from './pane';
 import { initLive } from './live';
+import { initFavicon } from './favicon';
 import { initKeys, toast } from './keys';
 import { watchIdle } from './idle';
 import { beatState } from './beats';
@@ -35,6 +36,7 @@ const field = createField({
 });
 const pane = initPane(reduced, () => field.progress());
 initLive(reduced);
+initFavicon(reduced);
 
 addEventListener('pane:progress', (e) => {
   const { file: f, p } = (e as CustomEvent).detail;
