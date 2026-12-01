@@ -5,7 +5,7 @@
 // Only changed cells repaint.
 import { B4, seeded, SEED } from '../lib/hero-art.mjs';
 import { ORIGIN } from '../data/site.mjs';
-let P = 7, SQ = 6; // pitch and drawn size in CSS px; finer on phones so the headline keeps its letter shapes
+let P = 7, SQ = 6; // pitch and drawn size in CSS px; the pitch follows the headline's font size (about 14 pieces per em)
 const K = 12; // connections
 const QA = [1, 0.7, 0.48, 0.3, 0.16, 0.06]; // calm levels behind text
 const CMD = 'laria ' + ORIGIN;
@@ -47,12 +47,12 @@ export function createField(o: FieldOptions): Field {
   let conns: Conn[] = [], active: number[] = [], flashes: number[] = [];
   let phase: 'type' | 'fill' | 'done' = 'type';
   let sim = 0, phaseT = 0, doneCount = 0;
-  let dirty = true, visible = true, paused = false, raf = 0, last = 0, lastTick = 0;
+  let glyphOk = false, dirty = true, visible = true, paused = false, raf = 0, last = 0, lastTick = 0;
   let ptr: { x: number; y: number } | null = null, prevPtr = -1;
 
   function layout() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    P = innerWidth < 520 ? 4 : 7; SQ = P - 1;
+    P = Math.round(clamp(parseFloat(getComputedStyle(h1).fontSize) / 14, 3, 7)); SQ = P - 1;
     const r = hero.getBoundingClientRect();
     W = r.width; H = r.height;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -86,6 +86,7 @@ export function createField(o: FieldOptions): Field {
     });
     const gx0 = Math.max(0, Math.floor(hx0) - 1), gx1 = Math.min(cols, Math.ceil(hx1) + 1), gy0 = Math.max(0, Math.floor(hy0) - 1), gy1 = Math.min(rows, Math.ceil(hy1) + 1);
     const id = m.getImageData(0, 0, oc.width, oc.height).data;
+    let glyphN = 0;
     for (let y = gy0; y < gy1; y++) for (let x = gx0; x < gx1; x++) {
       let a = 0, n = 0;
       for (let yy = 0; yy < P; yy++) for (let xx = 0; xx < P; xx++) {
@@ -93,9 +94,13 @@ export function createField(o: FieldOptions): Field {
         if (px >= oc.width || py >= oc.height) continue;
         a += id[(py * oc.width + px) * 4 + 3]; n++;
       }
-      if (n && a / n > 255 * 0.5) { glyph[y * cols + x] = 1; }
+      if (n && a / n > 255 * 0.5) { glyph[y * cols + x] = 1; glyphN++; }
     }
-    h1.classList.add('drawn');
+    // A mask that is blank or noisy (canvas readback blocked) leaves the real text visible.
+    const box = (gx1 - gx0) * (gy1 - gy0), share = box > 0 ? glyphN / box : 0;
+    glyphOk = share > 0.12 && share < 0.4;
+    if (!glyphOk) glyph.fill(0);
+    h1.classList.toggle('nomask', !glyphOk);
     // calm the art behind text, fading out from each text block
     hero.querySelectorAll('.quiet').forEach((el) => {
       const q = el.getBoundingClientRect(), x0 = q.left - r.left, y0 = q.top - r.top, x1 = x0 + q.width, y1 = y0 + q.height;
@@ -125,7 +130,7 @@ export function createField(o: FieldOptions): Field {
     }
     cx.fillRect(x, y, SQ, SQ);
   }
-  const drawAll = () => { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); cx.setTransform(dpr, 0, 0, dpr, 0, 0); for (let i = 0; i < N; i++) drawCell(i); };
+  const drawAll = () => { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); cx.setTransform(dpr, 0, 0, dpr, 0, 0); for (let i = 0; i < N; i++) drawCell(i); if (glyphOk) h1.classList.add('drawn'); };
 
   const finish = () => { phase = 'done'; h1.classList.add('formed'); tick(true); };
   const take = (i: number, d: number) => { st[i] = 1; tDone[i] = sim + d; active.push(i); };
@@ -179,7 +184,7 @@ export function createField(o: FieldOptions): Field {
         if (x < 0 || y < 0 || x >= cols || y >= rows || (x - x0) ** 2 + (y - y0) ** 2 > R * R) continue;
         const i = y * cols + x;
         if (st[i] === 0 && rng() < 0.35) take(i, 60 + rng() * 200);
-        else if (st[i] === 2 && phase === 'done' && flash[i] <= sim && rng() < 0.04) { flash[i] = sim + 120 + rng() * 260; flashes.push(i); }
+        else if (st[i] === 2 && phase === 'done' && !glyph[i] && flash[i] <= sim && rng() < 0.04) { flash[i] = sim + 120 + rng() * 260; flashes.push(i); }
       }
     }
   }

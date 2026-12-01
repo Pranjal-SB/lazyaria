@@ -102,6 +102,43 @@ test('the headline stays as pieces after the fill; the real text is in the page 
   });
 });
 
+test('the real headline text shows when the canvas readback is blank', async () => {
+  const stub = () => { CanvasRenderingContext2D.prototype.getImageData = function (x, y, w, h) { return new ImageData(w, h); }; };
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(stub);
+  const page = await ctx.newPage();
+  await page.goto(base);
+  await page.waitForTimeout(1500);
+  assert.notEqual(await page.locator('h1').evaluate((e) => getComputedStyle(e).color), 'rgba(0, 0, 0, 0)');
+  await ctx.close();
+});
+
+test('the real headline text shows after 8 s when animation frames never run', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(() => { window.requestAnimationFrame = () => 0; });
+  const page = await ctx.newPage();
+  await page.goto(base);
+  await page.waitForTimeout(9000);
+  assert.notEqual(await page.locator('h1').evaluate((e) => getComputedStyle(e).color), 'rgba(0, 0, 0, 0)');
+  await ctx.close();
+});
+
+test('on phones the headline wraps onto four lines that fit the screen', async () => {
+  for (const w of [320, 375, 430, 599]) {
+    await open({ viewport: { width: w, height: 800 } }, async (page) => {
+      await page.waitForSelector('h1.formed', { timeout: 30000 });
+      const tops = await page.locator('h1 .w').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+      assert.equal(new Set(tops).size, 4, `${w}: ${tops}`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), String(w));
+      assert.ok((await headlinePieces(page)) > 1500, String(w));
+    });
+  }
+  await open({ viewport: { width: 1440, height: 900 } }, async (page) => {
+    const tops = await page.locator('h1 .w').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    assert.equal(new Set(tops).size, 2);
+  });
+});
+
 test('the headline pieces are drawn at once with reduced motion', async () => {
   await open({ reducedMotion: 'reduce' }, async (page) => {
     await page.waitForSelector('h1.formed');

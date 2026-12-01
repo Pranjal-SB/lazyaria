@@ -49,11 +49,12 @@ code,kbd{font-family:var(--font-mono)}
 .cmd-out{color:var(--dim);min-height:1.7em}
 h1{font-family:var(--font-display);font-weight:600;font-size:min(100px,calc((100vw - 32px)/11.2));line-height:.98;letter-spacing:var(--head-track);margin:0 0 30px;color:var(--fg)}
 h1 .ln{display:block;width:max-content;white-space:nowrap}
-@media (max-width:519px){h1{font-size:calc((100vw - 32px)/6.3)}h1 .w{display:block}} /* four short lines keep the letters big enough for the pieces */
+@media (max-width:599px){h1{font-size:calc((100vw - 32px)/6.3)}h1 .w{display:block}} /* four short lines keep the letters big enough for the pieces */
 /* the real text stays in the page for readers and search; the pieces are the visible headline.
-   If the art never draws, the text shows after 8 s. */
+   If the art cannot draw (blocked canvas readback, no animation frames), the text shows: at once for a bad mask, else after 8 s. */
 .js h1{color:transparent;animation:reveal 0s 8s forwards}
 .js h1.drawn{animation:none}
+.js h1.nomask{animation:none;color:var(--fg)}
 @keyframes reveal{to{color:var(--fg)}}
 .lede{font-size:19px;line-height:1.55;color:var(--fg-2);margin:0 0 30px;width:max-content;max-width:min(34em,100%)}
 .install{display:flex;align-items:stretch;max-width:640px;border:1px solid var(--line-2);background:color-mix(in srgb,var(--panel) 92%,transparent);font:400 14px/1 var(--font-mono)}
