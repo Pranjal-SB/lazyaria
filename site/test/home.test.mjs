@@ -375,6 +375,8 @@ test('the caret blinks; with reduced motion it holds still and hover is instant'
   const snap = (page) => page.evaluate(() => document.getElementById('wm').toDataURL());
   await open({}, async (page) => {
     await page.waitForSelector('.brand.drawn');
+    // Sample only once the arrival is over, so a change can only come from the blink.
+    await page.waitForFunction(() => document.getElementById('brand').dataset.wm === 'stalled', null, { timeout: 5000 });
     const seen = new Set();
     for (let i = 0; i < 15; i++) { seen.add(await snap(page)); await page.waitForTimeout(100); }
     assert.ok(seen.size >= 2, `distinct snapshots: ${seen.size}`);
@@ -404,6 +406,24 @@ test('hovering the wordmark before its font loads is harmless and completes once
     await page.waitForFunction(() => document.getElementById('brand').dataset.wm === 'done', null, { timeout: 2000 });
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
+});
+
+test('waiting chips are not the done colour, done chips are, with and without scripts', async () => {
+  const chip = (page, file) => page.locator(`section[data-file="${file}"] .st`);
+  const col = (page, file) => chip(page, file).evaluate((e) => getComputedStyle(e).color);
+  const doneColor = (page) => page.evaluate(() => { const d = document.createElement('i'); d.style.color = 'var(--done)'; document.body.append(d); return getComputedStyle(d).color; });
+  const last = released.at(-1).file;
+  await open({}, async (page) => {
+    const done = await doneColor(page);
+    assert.equal((await chip(page, last).innerText()).trim(), 'waiting');
+    assert.notEqual(await col(page, last), done);
+    await jumpTo(page, last, 0.9);
+    await page.waitForFunction((f) => /done/.test(document.querySelector(`section[data-file="${f}"] .st`).textContent), last);
+    assert.equal(await col(page, last), done);
+  });
+  await open({ javaScriptEnabled: false }, async (page) => {
+    assert.equal(await col(page, last), await doneColor(page));
+  });
 });
 
 for (const rm of [undefined, 'reduce']) test(`the scripts chip waits until its section is reached${rm ? ' (reduced motion)' : ''}`, async () => {

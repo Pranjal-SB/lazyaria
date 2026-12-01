@@ -77,7 +77,7 @@ h1 .ln{display:block;width:max-content;white-space:nowrap}
 .sec .rule .fn{color:var(--fg-2)}
 .sec .rule .ln{flex:1 1 0;width:0;min-width:24px;overflow:hidden;color:var(--line-2)}
 .sec .rule .ln::before{content:'────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────'}
-.sec .rule .st{color:var(--done)}
+.sec .rule .st{color:var(--dim)} html:not(.js) .sec .rule .st{color:var(--done)}
 .sec .rule .st.done{color:var(--done)} .sec .rule .st.dl{color:var(--accent-ink)} .sec .rule .st.warn{color:var(--warn)}
 .sec h2{font:var(--head-w) clamp(32px,4vw,48px)/1.06 var(--font-display);letter-spacing:var(--head-track);margin:0 0 24px;text-wrap:balance}
 .sec p{color:var(--fg-2);margin:0 0 18px}
@@ -190,7 +190,7 @@ dialog.keys::backdrop{background:color-mix(in srgb,var(--bg) 75%,transparent);ba
 .ico:hover{color:var(--fg)}
 .ico[aria-pressed="true"]{color:var(--accent);background:var(--accent-deep)}
 .ico:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.chip{font:500 10.5px/1.4 var(--font-mono);border:1px solid var(--line-2);padding:2px 6px;text-transform:none;letter-spacing:0}
+.chip{font:500 10.5px/1.4 var(--font-mono);border:1px solid var(--line-2);padding:2px 6px;min-width:9ch;text-align:center;text-transform:none;letter-spacing:0}
 .tip{display:none;position:absolute;top:100%;right:8px;z-index:5;max-width:32ch;white-space:normal;padding:8px 10px;background:var(--panel-2);border:1px solid var(--line-2);color:var(--fg-2);font:400 12px/1.4 var(--font-body);letter-spacing:0;text-transform:none}
 .ico:is(:hover,:focus-visible)+.tip{display:block}
 .pane-ctl [hidden]{display:none}
