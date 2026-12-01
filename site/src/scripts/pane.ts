@@ -3,13 +3,14 @@
 // Scroll drives the pane, never the reverse. Each update is announced as a
 // `pane:progress` event on window with { file, p }.
 import { beatState, frameFor } from './beats';
+import { pageProgress } from './progress';
 
 interface Item { el: HTMLElement; file: string; beat: string; st: HTMLElement | null }
 
 export function initPane(reduced: boolean, heroProgress: () => number) {
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const pane = $('pane'), view = $('paneView'), strip = $('stripBar');
-  const hero = $('hero');
+  const hero = $('hero'), bar = $('paneBar');
   const frames = new Map<string, HTMLElement>();
   view.querySelectorAll<HTMLElement>('.fr').forEach((f) => frames.set(f.dataset.key!, f));
   const items: Item[] = [{ el: hero, file: 'hero.webp', beat: 'hero', st: null }];
@@ -56,6 +57,8 @@ export function initPane(reduced: boolean, heroProgress: () => number) {
       shown = key;
       scale();
     }
+    const w = Math.round(pageProgress() * 100) + '%';
+    if (bar.style.width !== w) bar.style.width = w;
     const pd = p.toFixed(3);
     if (pane.dataset.file !== cur.file) pane.dataset.file = cur.file;
     if (pane.dataset.progress !== pd) pane.dataset.progress = pd;

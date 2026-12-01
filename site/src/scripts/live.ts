@@ -34,10 +34,10 @@ export function initLive(reduced: boolean): void {
   const active = () => state === 'ready' && onScreen && last.file !== 'hero.webp';
   const words = () => {
     // Written only on a change: the label is a live region for mode changes, not for scrolling.
-    const l = interactive ? 'interactive · ctrl+] to leave' : state === 'ready' ? 'live' : 'recorded';
-    const w = interactive ? 'Give back the keys' : 'Take the wheel';
+    const l = interactive ? 'typing ^]' : state === 'ready' ? 'live' : 'rec';
     if (label.textContent !== l) label.textContent = l;
-    if (wheel.textContent !== w) wheel.textContent = w;
+    const pressed = String(interactive);
+    if (wheel.getAttribute('aria-pressed') !== pressed) wheel.setAttribute('aria-pressed', pressed);
   };
 
   function scale() {

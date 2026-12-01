@@ -11,7 +11,19 @@ const top = features.filter((f) => f.status === 'released').sort((a, b) => a.ord
 const first = `${top.file}@s${(beats.beats as Record<string, { segs: unknown[] }>)[top.beat].segs.length - 1}`;
 ---
 <aside class="pane" id="pane" data-file="index.html" data-progress="0" data-frame={first} aria-label="The lazyaria terminal interface, downloading this page">
-  <div class="pane-title lab"><span>lazyaria · downloading this page</span><span class="pane-ctl"><button type="button" id="paneWheel" hidden>Take the wheel</button><button type="button" id="paneReplay" hidden>Replay</button><button type="button" id="paneRestart" hidden>Restart</button><span id="paneLive" aria-live="polite">recorded</span></span></div>
+  <div class="pane-title lab">
+    <span class="pane-name">lazyaria<span class="pane-x"> · this page</span></span>
+    <span class="pane-bar" aria-hidden="true"><i id="paneBar"></i></span>
+    <span class="pane-ctl">
+      <button type="button" class="ico" id="paneWheel" aria-label="Take the wheel" aria-pressed="false" aria-describedby="tipWheel" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8" rx="1"/><path d="M4 6.8h.01M6.7 6.8h.01M9.3 6.8h.01M12 6.8h.01M5 9.5h6"/></svg></button>
+      <span class="tip" role="tooltip" id="tipWheel">Type into lazyaria. ctrl+] or a click outside gives the keys back.</span>
+      <button type="button" class="ico" id="paneReplay" aria-label="Replay" aria-describedby="tipReplay" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1"/><path d="M2.5 2.5v3h3"/></svg></button>
+      <span class="tip" role="tooltip" id="tipReplay">Play the page's downloads again.</span>
+      <button type="button" class="ico" id="paneRestart" aria-label="Restart" aria-describedby="tipRestart" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M8 1.5v6"/><path d="M4.5 3.9a5.5 5.5 0 1 0 7 0"/></svg></button>
+      <span class="tip" role="tooltip" id="tipRestart">Start lazyaria again in the pane.</span>
+      <span class="chip" id="paneLive" aria-live="polite">rec</span>
+    </span>
+  </div>
   <div class="pane-view" id="paneView">
     {keys.map((k) => <div class="fr" data-key={k} hidden={k !== first}><Fragment set:html={html[`../frames/${index.frames[k]}`]} /></div>)}
     <div class="pane-term" id="paneTerm" aria-hidden="true"></div>

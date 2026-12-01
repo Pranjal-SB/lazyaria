@@ -111,7 +111,8 @@ test('Take the wheel: add a download, Esc closes the form inside the TUI, ctrl+]
     await settle(page, 'refresh.html');
     const wheel = page.getByRole('button', { name: /take the wheel/i });
     await wheel.click();
-    await page.getByRole('button', { name: /give back the keys/i }).waitFor();
+    await page.locator('#paneWheel[aria-pressed="true"]').waitFor();
+    assert.equal((await page.locator('#paneLive').innerText()).trim(), 'typing ^]');
     await page.keyboard.press('a');
     await until(page, /paste one or more links/);
     await page.keyboard.type('https://example.com/files/ubuntu-24.04.iso');
@@ -131,6 +132,7 @@ test('Take the wheel: add a download, Esc closes the form inside the TUI, ctrl+]
     await page.keyboard.press('Control+]');
     assert.equal(await page.locator('#paneTerm.on').count(), 0);
     assert.ok(await page.evaluate(() => document.activeElement.id === 'paneWheel'));
+    assert.equal(await page.locator('#paneWheel').getAttribute('aria-pressed'), 'false');
     assert.match(await page.locator('#paneLive').innerText(), /live/i);
     await page.keyboard.press('q');
     await page.waitForFunction(() => scrollY < 5, null, { timeout: 5000 });
@@ -314,5 +316,65 @@ test('the terminal cursor is hidden unless the visitor is typing', async () => {
     await page.waitForTimeout(300);
     assert.equal(await page.locator('#paneTerm.on').count(), 0);
     assert.notEqual(await cursor(), 'visible');
+  });
+});
+
+// Every visible part of the title bar sits on one row: the vertical centres agree (the parts differ in height).
+const oneLine = (page) => page.evaluate(() => {
+  const bar = document.querySelector('.pane-title');
+  const kids = [...bar.children, ...bar.querySelectorAll('.pane-ctl > *')]
+    .filter((e) => !e.matches('.tip') && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0);
+  const tops = kids.map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; });
+  return { spread: Math.max(...tops) - Math.min(...tops), height: bar.offsetHeight };
+});
+const assertOneLine = async (page, label) => {
+  const { spread, height } = await oneLine(page);
+  assert.ok(spread <= 3, `${label}: items differ by ${spread}px in vertical centre`);
+  assert.ok(height <= 34, `${label}: title bar is ${height}px high`);
+};
+
+test('the pane title bar is one line in every state', async () => {
+  for (const width of [1024, 1180, 1440]) {
+    await open({ viewport: { width, height: 900 } }, async (page) => {
+      const at = `${width}px`;
+      assert.match(await page.locator('#paneLive').innerText(), /rec/);
+      await assertOneLine(page, `recorded at ${at}`);
+      await ready(page);
+      await jumpTo(page, 'refresh.html', 0.3);
+      await settle(page, 'refresh.html');
+      await page.locator('#paneWheel:not([hidden])').waitFor();
+      await assertOneLine(page, `live at ${at}`);
+      await page.locator('#paneWheel').click();
+      await page.locator('#paneWheel[aria-pressed="true"]').waitFor();
+      await assertOneLine(page, `interactive at ${at}`);
+      await page.keyboard.press('q');
+      await page.locator('#paneRestart:not([hidden])').waitFor();
+      await assertOneLine(page, `stopped at ${at}`);
+    });
+  }
+});
+
+test('pane tooltips show on hover and keyboard focus', async () => {
+  await open({}, async (page) => {
+    await ready(page);
+    await jumpTo(page, 'refresh.html', 0.3);
+    await settle(page, 'refresh.html');
+    await page.locator('#paneWheel:not([hidden])').waitFor();
+    assert.equal(await page.locator('#tipWheel').isVisible(), false);
+    await page.keyboard.press('Tab'); // a key press first, so focus() counts as keyboard focus
+    await page.focus('#paneWheel');
+    assert.equal(await page.locator('#tipWheel').isVisible(), true);
+    await page.locator('#paneReplay').hover();
+    assert.equal(await page.locator('#tipReplay').isVisible(), true);
+  });
+});
+
+test('the pane bar shows how much of the page has arrived', async () => {
+  await open({}, async (page) => {
+    const width = () => page.locator('#paneBar').evaluate((e) => e.style.width);
+    assert.equal(await width(), '0%');
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await page.waitForFunction(() => parseFloat(document.querySelector('#paneBar').style.width) >= 99);
+    assert.ok(parseFloat(await width()) >= 99);
   });
 });

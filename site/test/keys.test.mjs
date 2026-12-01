@@ -79,7 +79,7 @@ test('typing a q r ? and space in the interactive pane does nothing to the page'
     });
     await page.waitForFunction(() => document.querySelector('#pane').dataset.file === 'refresh.html');
     await page.getByRole('button', { name: /take the wheel/i }).click();
-    await page.getByRole('button', { name: /give back the keys/i }).waitFor();
+    await page.locator('#paneWheel[aria-pressed="true"]').waitFor();
     const y = await page.evaluate(() => scrollY);
     await page.keyboard.press('a'); // the add form opens inside the terminal; the rest is typed into it
     await page.waitForFunction(() => /paste one or more links/.test(document.querySelector('#paneTerm .xterm-rows').innerText));
