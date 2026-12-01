@@ -378,3 +378,11 @@ test('the pane bar shows how much of the page has arrived', async () => {
     assert.ok(parseFloat(await width()) >= 99);
   });
 });
+
+test('the pane title bar is one line with JavaScript off', async () => {
+  for (const width of [390, 800, 1280]) {
+    await open({ javaScriptEnabled: false, viewport: { width, height: 900 } }, async (page) => {
+      await assertOneLine(page, `no script at ${width}px`);
+    });
+  }
+});

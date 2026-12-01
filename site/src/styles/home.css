@@ -167,7 +167,8 @@ dialog.keys::backdrop{background:color-mix(in srgb,var(--bg) 75%,transparent);ba
   .js body.in-hero .pane{transform:translateY(120%)}
   /* no JavaScript: the pane stays in the page, scrolls inside itself */
   html:not(.js) .pane{position:static;margin:0 0 24px}
-  html:not(.js) .pane-title,html:not(.js) .pane-view{display:block}
+  html:not(.js) .pane-title{display:flex}
+  html:not(.js) .pane-view{display:block}
   html:not(.js) .pane-view{overflow-x:auto}
   .foot{padding-bottom:150px}
 }
