@@ -15,6 +15,6 @@ CHROMIUM=/usr/bin/chromium npm test   # builds the wasm (needs Go, brotli, netwo
 ```
 
 `public/install.sh` is a copy of the root `install.sh`, written by
-`go generate .`. Do not edit it. Fonts (Bricolage Grotesque, JetBrains Mono,
-both OFL) are self-hosted from `public/fonts`; the other families come from
-fontsource packages and are bundled into the build.
+`go generate .`. Do not edit it. JetBrains Mono (OFL) is self-hosted from `public/fonts`. Azeret Mono and
+Hanken Grotesk (both OFL) come from fontsource packages and are bundled into
+the build.

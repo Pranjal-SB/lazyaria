@@ -15,8 +15,9 @@
 }
 
 /* Brand tokens shared by the homepage and the docs. Green means done,
-   violet is the brand. The mono face is self-hosted above; the other
-   faces come from fontsource packages, bundled into the build. */
+   violet is the brand. JetBrains Mono (self-hosted above) sets code and
+   frames, Azeret Mono the headings and Hanken Grotesk the body; the last two
+   come from fontsource packages, bundled into the build. */
 :root {
   color-scheme: dark;
   --bg: #121016;
@@ -36,8 +37,10 @@
   --done: #3fca86;
   --warn: #f0b35a;
 
-  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-body: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Azeret Mono Variable', var(--font-mono);
+  --font-body: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --head-w: 500;
+  --head-track: -0.035em;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   --gutter-l: max(16px, env(safe-area-inset-left, 0px));

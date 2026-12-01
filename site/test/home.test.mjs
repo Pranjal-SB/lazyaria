@@ -78,6 +78,34 @@ test('reduced motion: no animation frames, finished hero, last-stretch frame of 
   });
 });
 
+test('headings are Azeret Mono, body is Hanken Grotesk, code stays JetBrains Mono, on home and docs', async () => {
+  await open({}, async (page, ctx) => {
+    const fontOf = (pg) => (sel) => pg.locator(sel).first().evaluate((e) => {
+      const c = getComputedStyle(e);
+      return { fontFamily: c.fontFamily, fontWeight: c.fontWeight, letterSpacing: c.letterSpacing, fontSize: c.fontSize };
+    });
+    const font = fontOf(page);
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.evaluate(() => document.fonts.check('500 40px "Azeret Mono Variable"')), true);
+    assert.equal(await page.evaluate(() => document.fonts.check('400 17px "Hanken Grotesk Variable"')), true);
+    assert.ok((await font('h1')).fontFamily.startsWith('"Azeret Mono Variable"'));
+    const h2 = await font('section[data-file="refresh.html"] h2');
+    assert.ok(h2.fontFamily.startsWith('"Azeret Mono Variable"'));
+    assert.equal(h2.fontWeight, '500');
+    assert.ok(Math.abs(parseFloat(h2.letterSpacing) / parseFloat(h2.fontSize) + 0.035) < 0.002, h2.letterSpacing);
+    assert.ok((await font('body')).fontFamily.startsWith('"Hanken Grotesk Variable"'));
+    assert.ok((await font('.install code')).fontFamily.startsWith('"JetBrains Mono"'));
+    // A separate page: Starlight's default favicon 404s here and open() fails on console errors.
+    const docs = await ctx.newPage();
+    await docs.goto(base + 'docs/');
+    const dfont = fontOf(docs);
+    const d1 = await dfont('h1');
+    assert.ok(d1.fontFamily.startsWith('"Azeret Mono Variable"'));
+    assert.equal(d1.fontWeight, '500');
+    assert.ok((await dfont('body')).fontFamily.startsWith('"Hanken Grotesk Variable"'));
+  });
+});
+
 test('the pane follows the scroll through the section frames', async () => {
   await open({}, async (page) => {
     const sec = page.locator('section[data-file="crash-safe.html"]');

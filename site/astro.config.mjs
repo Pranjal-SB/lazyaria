@@ -43,7 +43,8 @@ export default defineConfig({
         },
       ],
       customCss: [
-        '@fontsource-variable/bricolage-grotesque',
+        '@fontsource-variable/azeret-mono',
+        '@fontsource-variable/hanken-grotesk',
         './src/styles/tokens.css',
         './src/styles/starlight.css',
       ],

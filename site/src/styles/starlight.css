@@ -50,7 +50,8 @@ body::before {
 
 h1, h2, h3, h4 {
   font-family: var(--font-display);
-  letter-spacing: -0.01em;
+  font-weight: var(--head-w);
+  letter-spacing: var(--head-track);
 }
 /* Mono labels: sidebar group names, the table of contents title, table heads. */
 .sidebar-content summary .large,

@@ -83,9 +83,21 @@ test('every released feature docs link resolves to a built page', () => {
   }
 });
 
-test('specimen page is built and noindex', () => {
-  const html = readFileSync(join(dist, 'specimen/index.html'), 'utf8');
-  assert.match(html, /<meta name="robots" content="noindex"/);
+test('only the T1 fonts are installed, and there is no specimen page', () => {
+  const pkg = JSON.parse(readFileSync(join(site, 'package.json'), 'utf8'));
+  const deps = Object.keys(pkg.dependencies);
+  for (const gone of ['@fontsource-variable/bricolage-grotesque', '@fontsource-variable/geist', '@fontsource-variable/geist-mono', '@fontsource-variable/inter', '@fontsource/commit-mono', '@fontsource/instrument-serif'])
+    assert.ok(!deps.includes(gone), gone);
+  for (const want of ['@fontsource-variable/azeret-mono', '@fontsource-variable/hanken-grotesk']) assert.ok(deps.includes(want), want);
+  assert.ok(!existsSync(join(dist, 'specimen')));
+  assert.ok(!existsSync(join(site, 'src/pages/specimen.astro')));
+});
+
+test('the built CSS carries Azeret Mono and Hanken Grotesk, not Bricolage', () => {
+  const css = files(join(dist, '_astro')).filter((f) => f.endsWith('.css')).map((f) => readFileSync(f, 'utf8')).join('\n');
+  assert.match(css, /Azeret Mono Variable/);
+  assert.match(css, /Hanken Grotesk Variable/);
+  assert.doesNotMatch(css, /Bricolage|Geist|Commit Mono|Instrument Serif/);
 });
 
 test('frames.css defines every class the frame writer can emit', () => {
