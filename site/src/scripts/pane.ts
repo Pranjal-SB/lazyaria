@@ -63,9 +63,10 @@ export function initPane(reduced: boolean, heroProgress: () => number) {
     if (pane.dataset.file !== cur.file) pane.dataset.file = cur.file;
     if (pane.dataset.progress !== pd) pane.dataset.progress = pd;
     if (pane.dataset.frame !== shown) pane.dataset.frame = shown;
+    const ci = items.indexOf(cur);
     items.forEach((it, i) => {
       if (!it.st) return;
-      const b = beatState(it.beat, ps[i], false, reduced), sig = b.kind + b.label;
+      const b = i > ci && ps[i] <= 0 ? { kind: 'wait', label: 'waiting' } : beatState(it.beat, ps[i], false, reduced), sig = b.kind + b.label;
       if (seen.get(it) === sig) return;
       cls(it.st, 'st ' + b.kind);
       text(it.st, b.kind === 'wait' ? 'waiting' : b.label);

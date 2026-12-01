@@ -22,6 +22,7 @@ code,kbd{font-family:var(--font-mono)}
 .hbar i{position:absolute;inset:0 auto 0 0;width:0;background:var(--accent);transition:width .25s linear}
 .up{color:var(--faint)}
 .eta{flex:1;text-align:right;color:var(--dim);overflow:hidden;text-overflow:ellipsis}
+.eng{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .eng i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--done);margin-right:7px;vertical-align:1px}
 .eng.bad,.eng.warn{color:var(--warn)} .eng.bad i,.eng.warn i{background:var(--warn)}
 .eng.off{color:var(--dim)} .eng.off i{background:transparent;box-shadow:inset 0 0 0 1px var(--dim)}
@@ -36,7 +37,7 @@ code,kbd{font-family:var(--font-mono)}
 #field{position:absolute;inset:0;z-index:-1;display:block}
 .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;z-index:-1;background:linear-gradient(transparent,var(--bg));pointer-events:none}
 .hero-in{max-width:1320px;width:100%;margin:0 auto}
-.cmd,.cmd-out{font:400 15px/1.7 var(--font-mono);margin:0;color:var(--fg)}
+.cmd,.cmd-out{overflow-wrap:anywhere;font:400 15px/1.7 var(--font-mono);margin:0;color:var(--fg)}
 .cmd .ps{color:var(--accent)}
 .js .typed:not(.on){visibility:hidden}
 .caret{display:inline-block;width:.6em;height:1.15em;vertical-align:-.2em;background:var(--fg);margin-left:2px;animation:blink 1s steps(1) infinite}

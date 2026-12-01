@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { onRequest } from '../functions/_middleware.js';
+import { ORIGIN } from '../src/data/site.mjs';
 import { render, INSTALL } from '../scripts/ansi-art.mjs';
 
 const art = render();
 const ctx = (path, ua, method = 'GET') => ({
-  request: new Request('https://lazyaria.psbhatnagar.in' + path, { method, headers: ua ? { 'User-Agent': ua } : {} }),
+  request: new Request(ORIGIN + path, { method, headers: ua ? { 'User-Agent': ua } : {} }),
   env: { ASSETS: { fetch: async (u) => (new URL(u).pathname === '/art.ansi' ? new Response(art) : new Response('no', { status: 404 })) } },
   next: async () => 'NEXT',
 });

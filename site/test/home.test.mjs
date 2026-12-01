@@ -148,15 +148,15 @@ test('pane:progress events carry the file and progress', async () => {
   });
 });
 
-test('400 px: no horizontal scroll, strip hidden over the hero and shown mid-page', async () => {
-  await open({ viewport: { width: 400, height: 800 }, hasTouch: true }, async (page) => {
+for (const W of [400, 375, 320]) test(`${W} px: no horizontal scroll, strip hidden over the hero and shown mid-page`, async () => {
+  await open({ viewport: { width: W, height: 800 }, hasTouch: true }, async (page) => {
     const w = () => page.evaluate(() => document.documentElement.scrollWidth);
-    assert.equal(await w(), 400);
+    assert.equal(await w(), W);
     await page.waitForTimeout(500);
     assert.equal(await page.locator('#strip').isVisible() && (await page.locator('#strip').boundingBox()).y < 800, false);
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight / 2));
     await page.waitForTimeout(600);
-    assert.equal(await w(), 400);
+    assert.equal(await w(), W);
     const b = await page.locator('#strip').boundingBox();
     assert.ok(b && b.y + b.height <= 800 && b.y > 600, JSON.stringify(b));
     assert.match(await page.locator('#strip').innerText(), /\.html/);
@@ -215,15 +215,16 @@ test('reduced motion: a jump shows one final frame and the end state in chips an
   });
 });
 
-test('400 px: the crash beat keeps the page within the width and Docs in the header', async () => {
-  await open({ viewport: { width: 400, height: 800 }, hasTouch: true }, async (page) => {
+for (const W of [400, 375, 320]) test(`${W} px: the crash beat keeps the page within the width and Docs in the header`, async () => {
+  await open({ viewport: { width: W, height: 800 }, hasTouch: true }, async (page) => {
     await jumpTo(page, 'crash-safe.html', 0.4);
     await page.waitForFunction(() => document.querySelector('#pane').dataset.file === 'crash-safe.html');
     assert.match(await page.locator('#hEng').innerText(), /restarting/);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 400);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), W);
     assert.ok(await page.locator('.top nav a[href="/docs/"]').isVisible());
+    assert.ok(await page.evaluate((W) => document.querySelector('h1').getBoundingClientRect().right <= W, W));
     const eng = await page.locator('#hEng').boundingBox(), nav = await page.locator('.top nav').boundingBox();
-    assert.ok(eng.x + eng.width <= nav.x && nav.x + nav.width <= 400, JSON.stringify({ eng, nav }));
+    assert.ok(eng.x + eng.width <= nav.x && nav.x + nav.width <= W, JSON.stringify({ eng, nav }));
   });
 });
 
@@ -403,4 +404,18 @@ test('hovering the wordmark before its font loads is harmless and completes once
     await page.waitForFunction(() => document.getElementById('brand').dataset.wm === 'done', null, { timeout: 2000 });
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
+});
+
+for (const rm of [undefined, 'reduce']) test(`the scripts chip waits until its section is reached${rm ? ' (reduced motion)' : ''}`, async () => {
+  await open(rm ? { reducedMotion: rm } : {}, async (page) => {
+    const st = () => page.locator('section[data-file="scripts.html"] .st').innerText();
+    assert.equal(await st(), 'waiting');
+    if (rm) return;
+    await jumpTo(page, 'refresh.html', 0.5);
+    await page.waitForFunction(() => document.querySelector('#pane').dataset.file === 'refresh.html');
+    assert.equal(await st(), 'waiting');
+    await jumpTo(page, 'scripts.html', 0.5);
+    await page.waitForFunction(() => document.querySelector('#pane').dataset.file === 'scripts.html');
+    assert.match(await st(), /done/);
+  });
 });
