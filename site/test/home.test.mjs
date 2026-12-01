@@ -139,6 +139,20 @@ test('on phones the headline wraps onto four lines that fit the screen', async (
   });
 });
 
+test('the pointer glow fades on its own and the draw loop settles', async () => {
+  await open({}, async (page) => {
+    await page.waitForSelector('h1.formed', { timeout: 30000 });
+    await page.waitForTimeout(1000);
+    await page.evaluate(() => { window.__raf = 0; const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (cb) => { window.__raf++; return raf(cb); }; });
+    for (let i = 0; i < 10; i++) { await page.mouse.move(900 + i * 20, 300 + i * 5); await page.waitForTimeout(30); }
+    assert.ok(await page.evaluate(() => window.__raf) > 0, 'moving lights the glow');
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => { window.__raf = 0; });
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => window.__raf), 0);
+  });
+});
+
 test('the headline pieces are drawn at once with reduced motion', async () => {
   await open({ reducedMotion: 'reduce' }, async (page) => {
     await page.waitForSelector('h1.formed');

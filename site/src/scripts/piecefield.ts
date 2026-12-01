@@ -7,6 +7,7 @@ import { B4, seeded, SEED } from '../lib/hero-art.mjs';
 import { ORIGIN } from '../data/site.mjs';
 let P = 7, SQ = 6; // pitch and drawn size in CSS px; the pitch follows the headline's font size (about 14 pieces per em)
 const K = 12; // connections
+const GLOW = 750; // ms the pointer glow lasts after the pointer stops
 const QA = [1, 0.7, 0.48, 0.3, 0.16, 0.06]; // calm levels behind text
 const CMD = 'laria ' + ORIGIN;
 const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
@@ -48,7 +49,7 @@ export function createField(o: FieldOptions): Field {
   let phase: 'type' | 'fill' | 'done' = 'type';
   let sim = 0, phaseT = 0, doneCount = 0;
   let glyphOk = false, dirty = true, visible = true, paused = false, raf = 0, last = 0, lastTick = 0;
-  let ptr: { x: number; y: number } | null = null, prevPtr = -1;
+  let ptr: { x: number; y: number } | null = null, prevPtr = -1, ptrLife = 0; // ptrLife: ms of glow left after the last pointer move
 
   function layout() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -178,13 +179,15 @@ export function createField(o: FieldOptions): Field {
         while (n-- > 0 && c.h < c.b) { const i = c.h++; if (st[i] === 0) take(i, 40 + rng() * 170); }
       }
     }
+    if (ptr && (ptrLife -= dt * 1000) <= 0) ptr = null; // the glow fades on its own while the pointer rests
     if (ptr) {
+      const f = ptrLife / GLOW;
       const R = Math.round(63 / P), x0 = Math.floor(ptr.x / P), y0 = Math.floor(ptr.y / P);
       for (let y = y0 - R; y <= y0 + R; y++) for (let x = x0 - R; x <= x0 + R; x++) {
         if (x < 0 || y < 0 || x >= cols || y >= rows || (x - x0) ** 2 + (y - y0) ** 2 > R * R) continue;
         const i = y * cols + x;
-        if (st[i] === 0 && rng() < 0.35) take(i, 60 + rng() * 200);
-        else if (st[i] === 2 && phase === 'done' && !glyph[i] && flash[i] <= sim && rng() < 0.04) { flash[i] = sim + 120 + rng() * 260; flashes.push(i); }
+        if (st[i] === 0 && rng() < 0.35 * f) take(i, 60 + rng() * 200);
+        else if (st[i] === 2 && phase === 'done' && !glyph[i] && flash[i] <= sim && rng() < 0.04 * f) { flash[i] = sim + 120 + rng() * 260; flashes.push(i); }
       }
     }
   }
@@ -224,7 +227,7 @@ export function createField(o: FieldOptions): Field {
   }
 
   if (!reduced) {
-    hero.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const r = hero.getBoundingClientRect(); ptr = { x: e.clientX - r.left, y: e.clientY - r.top }; kick(); });
+    hero.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const r = hero.getBoundingClientRect(); ptr = { x: e.clientX - r.left, y: e.clientY - r.top }; ptrLife = GLOW; kick(); });
     hero.addEventListener('pointerleave', () => { ptr = null; dirty = true; kick(); });
     new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) { dirty = true; kick(); } }).observe(hero);
     document.addEventListener('visibilitychange', () => kick());
