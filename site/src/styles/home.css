@@ -33,7 +33,11 @@ code,kbd{font-family:var(--font-mono)}
 /* hero */
 .hero{position:relative;min-height:100vh;min-height:100svh;padding:calc(var(--head) + 40px) var(--gutter-r) 84px var(--gutter-l);
   display:grid;grid-template-columns:minmax(0,1fr);align-content:end;overflow:hidden;isolation:isolate}
-.hero-in>.cmd,.hero-in>.cmd-out,.hero-in>.meta{width:max-content;max-width:100%}
+.hero-in>.cmdblk,.hero-in>.meta{width:max-content;max-width:100%}
+/* one feathered scrim behind both command lines: no box edges, no per-line steps */
+.cmdblk{position:relative;margin:0 0 26px}
+.cmdblk::before{content:"";position:absolute;inset:-64px -110px -22px;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--bg) 92%,transparent) 0,color-mix(in srgb,var(--bg) 84%,transparent) 35%,color-mix(in srgb,var(--bg) 52%,transparent) 62%,color-mix(in srgb,var(--bg) 16%,transparent) 84%,transparent 100%)}
 #field{position:absolute;inset:0;z-index:-1;display:block}
 .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;z-index:-1;background:linear-gradient(transparent,var(--bg));pointer-events:none}
 .hero-in{max-width:1320px;width:100%;margin:0 auto}
@@ -42,12 +46,13 @@ code,kbd{font-family:var(--font-mono)}
 .js .typed:not(.on){visibility:hidden}
 .caret{display:inline-block;width:.6em;height:1.15em;vertical-align:-.2em;background:var(--fg);margin-left:2px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
-.cmd-out{margin:0 0 26px;color:var(--dim);min-height:1.7em}
+.cmd-out{color:var(--dim);min-height:1.7em}
 h1{font-family:var(--font-display);font-weight:600;font-size:min(100px,calc((100vw - 32px)/11.2));line-height:.98;letter-spacing:var(--head-track);margin:0 0 30px;color:var(--fg)}
 h1 .ln{display:block;width:max-content;white-space:nowrap}
-/* the real text is in the page; while the art forms it, the pieces draw over it */
-.js h1:not(.formed){color:transparent;animation:reveal 0s 8s forwards}
-.js h1{transition:color .5s ease}
+/* the real text stays in the page for readers and search; the pieces are the visible headline.
+   If the art never draws, the text shows after 8 s. */
+.js h1{color:transparent;animation:reveal 0s 8s forwards}
+.js h1.drawn{animation:none}
 @keyframes reveal{to{color:var(--fg)}}
 .lede{font-size:19px;line-height:1.55;color:var(--fg-2);margin:0 0 30px;width:max-content;max-width:min(34em,100%)}
 .install{display:flex;align-items:stretch;max-width:640px;border:1px solid var(--line-2);background:color-mix(in srgb,var(--panel) 92%,transparent);font:400 14px/1 var(--font-mono)}

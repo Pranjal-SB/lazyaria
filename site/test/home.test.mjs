@@ -47,6 +47,7 @@ test('without JavaScript the headline, every feature and the install command are
   await open({ javaScriptEnabled: false }, async (page) => {
     await page.locator('h1').waitFor({ state: 'visible' });
     assert.match(await page.locator('h1').innerText(), /A download manager\s+for the terminal\./);
+    assert.notEqual(await page.locator('h1').evaluate((e) => getComputedStyle(e).color), 'rgba(0, 0, 0, 0)');
     for (const f of released) {
       const sec = page.locator(`section[data-file="${f.file}"]`);
       await sec.locator('h2').waitFor({ state: 'visible' });
@@ -76,6 +77,36 @@ async function checkSections(page, chipText) {
 test('feature sections: rule label, short body, command, docs link', async () => {
   await open({ javaScriptEnabled: false }, (page) => checkSections(page, true));
   await open({}, (page) => checkSections(page, false));
+});
+
+// Counts light pixels of the hero canvas inside the h1's box (headline pieces are the only ones there).
+const headlinePieces = (page) => page.evaluate(() => {
+  const cv = document.getElementById('field'), h = document.getElementById('h1').getBoundingClientRect(), hr = cv.getBoundingClientRect();
+  const k = cv.width / hr.width, d = cv.getContext('2d').getImageData(Math.round((h.left - hr.left) * k), Math.round((h.top - hr.top) * k), Math.round(h.width * k), Math.round(h.height * k)).data;
+  let n = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] > 200 && d[i + 2] > 200) n++;
+  return n;
+});
+
+test('the headline stays as pieces after the fill; the real text is in the page but unseen', async () => {
+  await open({}, async (page) => {
+    await page.waitForSelector('h1.formed', { timeout: 30000 });
+    await page.waitForTimeout(1500);
+    const n = await headlinePieces(page);
+    assert.ok(n > 5000, `headline pieces drawn after settling: ${n}`);
+    assert.match(await page.locator('h1').textContent(), /A download manager\s+for the terminal\./);
+    assert.equal(await page.locator('h1').evaluate((e) => getComputedStyle(e).color), 'rgba(0, 0, 0, 0)');
+    await page.waitForTimeout(8500); // the no-art fallback must not bring the font text back
+    assert.equal(await page.locator('h1').evaluate((e) => getComputedStyle(e).color), 'rgba(0, 0, 0, 0)');
+    assert.ok((await headlinePieces(page)) > 5000);
+  });
+});
+
+test('the headline pieces are drawn at once with reduced motion', async () => {
+  await open({ reducedMotion: 'reduce' }, async (page) => {
+    await page.waitForSelector('h1.formed');
+    assert.ok((await headlinePieces(page)) > 5000);
+  });
 });
 
 test('reduced motion: no animation frames, finished hero, last-stretch frame of the section in view', async () => {
