@@ -337,3 +337,53 @@ test('reduced motion: the favicon stays static', async () => {
     assert.equal(await page.locator('#favicon').getAttribute('href'), '/favicon.svg');
   });
 });
+
+test('the wordmark is a link named lazyaria to the top', async () => {
+  await open({}, async (page) => {
+    const link = page.locator('.top').getByRole('link', { name: 'lazyaria', exact: true });
+    assert.equal(await link.count(), 1);
+    assert.equal(await link.getAttribute('href'), '#hero');
+    await page.waitForSelector('.brand.drawn');
+    assert.ok(await page.locator('#wm').isVisible());
+    assert.ok((await page.locator('#wm').boundingBox()).width > 60);
+    assert.equal(await page.locator('#brand').getAttribute('data-wm'), 'stalled');
+  });
+  await open({ javaScriptEnabled: false }, async (page) => {
+    const link = page.locator('.top').getByRole('link', { name: 'lazyaria', exact: true });
+    assert.equal((await link.innerText()).trim(), 'lazyaria');
+    assert.ok(!(await page.locator('#wm').isVisible()));
+  });
+});
+
+test('hover and focus complete the word; leaving restores the stall', async () => {
+  await open({}, async (page) => {
+    await page.waitForSelector('.brand.drawn');
+    const wm = () => page.locator('#brand').getAttribute('data-wm');
+    await page.hover('#brand');
+    await page.waitForFunction(() => document.getElementById('brand').dataset.wm === 'done', null, { timeout: 2000 });
+    await page.mouse.move(700, 600);
+    assert.equal(await wm(), 'stalled');
+    for (let i = 0; i < 20 && !(await page.evaluate(() => document.activeElement.id === 'brand')); i++) await page.keyboard.press('Tab');
+    await page.waitForFunction(() => document.getElementById('brand').dataset.wm === 'done', null, { timeout: 2000 });
+    await page.keyboard.press('Tab');
+    assert.equal(await wm(), 'stalled');
+  });
+});
+
+test('the caret blinks; with reduced motion it holds still and hover is instant', async () => {
+  const snap = (page) => page.evaluate(() => document.getElementById('wm').toDataURL());
+  await open({}, async (page) => {
+    await page.waitForSelector('.brand.drawn');
+    const seen = new Set();
+    for (let i = 0; i < 15; i++) { seen.add(await snap(page)); await page.waitForTimeout(100); }
+    assert.ok(seen.size >= 2, `distinct snapshots: ${seen.size}`);
+  });
+  await open({ reducedMotion: 'reduce' }, async (page) => {
+    await page.waitForSelector('.brand.drawn');
+    const a = await snap(page);
+    await page.waitForTimeout(1300);
+    assert.equal(await snap(page), a);
+    await page.hover('#brand');
+    assert.equal(await page.evaluate(() => document.getElementById('brand').dataset.wm), 'done');
+  });
+});
