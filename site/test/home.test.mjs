@@ -387,3 +387,20 @@ test('the caret blinks; with reduced motion it holds still and hover is instant'
     assert.equal(await page.evaluate(() => document.getElementById('brand').dataset.wm), 'done');
   });
 });
+
+test('hovering the wordmark before its font loads is harmless and completes once it arrives', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.route('**/JetBrainsMono-Bold.woff2', async (route) => { await new Promise((r) => setTimeout(r, 2000)); await route.continue(); });
+  try {
+    await page.goto(base, { waitUntil: 'commit' });
+    await page.waitForSelector('#brand');
+    await page.hover('#brand');
+    assert.ok(!(await page.locator('.brand.drawn').count()));
+    await page.waitForSelector('.brand.drawn', { timeout: 6000 });
+    await page.waitForFunction(() => document.getElementById('brand').dataset.wm === 'done', null, { timeout: 2000 });
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});

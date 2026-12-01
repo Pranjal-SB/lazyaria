@@ -78,8 +78,9 @@ export function initWordmark(reduced: boolean): void {
   const link = document.getElementById('brand'), cv = document.getElementById('wm') as HTMLCanvasElement | null;
   if (!link || !cv) return;
   const T0 = performance.now();
-  let g: G, hovered = false, focused = false, hover = false, hT = 0;
+  let g: G | undefined, hovered = false, focused = false, hover = false, hT = 0;
   const paint = () => {
+    if (!g) return; // hover or focus before the font has loaded
     const now = performance.now();
     draw(g, state(g, reduced ? 1e9 : now - T0, now, hover, hT, reduced), link);
   };
