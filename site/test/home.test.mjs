@@ -227,3 +227,62 @@ test('400 px: the crash beat keeps the page within the width and Docs in the hea
     assert.ok(eng.x + eng.width <= nav.x && nav.x + nav.width <= 400, JSON.stringify({ eng, nav }));
   });
 });
+
+test('the install box copies the one-line command and turns into a check', async () => {
+  await open({ permissions: ['clipboard-read', 'clipboard-write'] }, async (page) => {
+    assert.equal(await page.locator('#hero .install code').evaluate((c) => c.textContent), INSTALL);
+    const btn = page.locator('#hero [data-copy]');
+    assert.equal(await btn.getAttribute('aria-label'), 'Copy install command');
+    assert.equal((await btn.evaluate((b) => b.innerText)).trim(), '');
+    await btn.click();
+    await page.waitForFunction(() => document.querySelector('#hero [data-copy]').classList.contains('done'));
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), INSTALL);
+    assert.equal(await btn.getAttribute('aria-label'), 'Copied');
+    assert.match(await page.locator('#toast').innerText(), /Copied/);
+    await page.waitForTimeout(1900);
+    assert.equal(await btn.getAttribute('aria-label'), 'Copy install command');
+    assert.equal(await btn.evaluate((b) => b.classList.contains('done')), false);
+    await page.evaluate(() => navigator.clipboard.writeText('x'));
+    await page.locator('#install [data-copy]').click();
+    await page.waitForFunction(() => document.querySelector('#install [data-copy]').classList.contains('done'));
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), INSTALL);
+  });
+});
+
+test('clipboard refused: the fallback selects exactly the command', async () => {
+  await open({}, async (page) => {
+    await page.addInitScript(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); });
+    await page.reload();
+    await page.locator('#hero [data-copy]').click();
+    await page.waitForFunction(() => document.querySelector('#toast').textContent.length > 0);
+    assert.equal(await page.evaluate(() => getSelection().toString()), INSTALL);
+    assert.match(await page.locator('#toast').innerText(), /Selected/);
+  });
+});
+
+test('the command never clips', async () => {
+  for (const [width, height, hasTouch] of [[1440, 900, false], [520, 800, false], [375, 800, true], [320, 700, true]]) {
+    await open({ viewport: { width, height }, hasTouch }, async (page) => {
+      for (const sel of ['#hero .install', '#install .install']) {
+        await page.locator(sel).scrollIntoViewIfNeeded();
+        const m = await page.locator(sel).evaluate((box) => {
+          const code = box.querySelector('code');
+          const cs = getComputedStyle(code);
+                    return {
+            clipped: code.scrollWidth > code.clientWidth,
+            right: box.getBoundingClientRect().right,
+            vw: innerWidth,
+            ratio: code.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom),
+            lh: parseFloat(cs.lineHeight),
+          };
+        });
+        const tag = `${width} ${sel} ${JSON.stringify(m)}`;
+        assert.equal(m.clipped, false, tag);
+        assert.ok(m.right <= m.vw, tag);
+        if (width === 1440 && sel.startsWith('#hero')) assert.ok(m.ratio < m.lh * 1.6, tag);
+        // too narrow for one line: it wraps instead of scrolling
+        if (width === 520) assert.ok(m.ratio > m.lh * 1.6, tag);
+      }
+    });
+  }
+});

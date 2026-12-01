@@ -21,8 +21,16 @@ export function copyInstall(from?: Element | null): void {
     s.addRange(r);
     toast('Selected. Press ctrl+c to copy.');
   };
-  const install = document.querySelector('.install code')!.textContent!.trim(); // the one place the command is defined is the page
-  try { navigator.clipboard.writeText(install).then(() => toast('Copied the install command'), select); } catch { select(); }
+  const btn = from?.closest<HTMLElement>('[data-copy]');
+  const install = (btn ?? document.querySelector<HTMLElement>('[data-copy]')!).dataset.copy!; // the command is written once, in site.mjs
+  const done = () => {
+    toast('Copied the install command');
+    if (!btn) return;
+    btn.classList.add('done');
+    btn.setAttribute('aria-label', 'Copied');
+    window.setTimeout(() => { btn.classList.remove('done'); btn.setAttribute('aria-label', 'Copy install command'); }, 1600);
+  };
+  try { navigator.clipboard.writeText(install).then(done, select); } catch { select(); }
 }
 
 const typing = (a: Element | null) => !!a && ((a as HTMLElement).isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));

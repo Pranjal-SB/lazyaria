@@ -13,7 +13,7 @@ import Pane from '../components/Pane.astro';
 import KeyBar from '../components/KeyBar.astro';
 
 import { SECTIONS } from '../scripts/beats';
-import { INSTALL } from '../data/site.mjs';
+import Install from '../components/Install.astro';
 // The version shown follows the data: the highest milestone among released features.
 const num = (m: string) => m.replace(/^v/, '').split('.').map(Number);
 const cmp = (x: number[], y: number[]) => x[0] - y[0] || x[1] - y[1] || (x[2] ?? 0) - (y[2] ?? 0);
@@ -48,7 +48,7 @@ const waiting = await Promise.all(features.filter((f) => f.status === 'waiting')
         </section>
         <section class="end" id="install" data-file={SECTIONS.install} data-beat="finished">
           <h2>Install it.</h2>
-          <div class="install"><span class="ps">$</span><code>{INSTALL}</code><button type="button" data-copy>Copy</button></div>
+          <Install />
           <p>It installs <code>lazyaria</code> and the short name <code>laria</code> to <code>~/.local/bin</code>, checks the checksum, and offers to install aria2.</p>
           <div class="links"><a href="/docs/">Read the docs</a><a href="https://github.com/Pranjal-SB/lazyaria">GitHub</a></div>
         </section>

@@ -1,5 +1,6 @@
 ---
-import { INSTALL, ORIGIN } from '../data/site.mjs';
+import Install from './Install.astro';
+import { ORIGIN } from '../data/site.mjs';
 const { version } = Astro.props;
 ---
 <section class="hero" id="hero" aria-label="lazyaria">
@@ -9,7 +10,7 @@ const { version } = Astro.props;
     <p class="cmd-out quiet" id="cmdout">added #1 hero.webp</p>
     <h1 id="h1"><span class="ln">A download manager</span> <span class="ln">for the terminal.</span></h1>
     <p class="lede quiet">aria2 underneath, a live terminal interface on top, and every job kept in a database.</p>
-    <div class="install quiet"><span class="ps">$</span><code>{INSTALL}</code><button type="button" data-copy>Copy</button></div>
+    <Install class="quiet" />
     <p class="meta lab quiet"><span>{version}</span><span>Linux · macOS · FreeBSD</span><span>Apache 2.0</span></p>
   </div>
   <p class="hero-stat lab" id="heroStat"></p>
