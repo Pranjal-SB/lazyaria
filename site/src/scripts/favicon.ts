@@ -10,6 +10,8 @@ export function initFavicon(reduced: boolean): void {
   if (reduced) return;
   const link = document.getElementById('favicon') as HTMLLinkElement | null;
   if (!link) return;
+  // Only the live icon may stay: a browser could otherwise pick a static PNG for the tab.
+  document.querySelectorAll('link[rel~="icon"]').forEach((l) => { if (l !== link) l.remove(); });
   let last = '', queued = false;
   const draw = () => {
     const p = pageProgress(), { done, now } = pieces(SIZE, p), key = done + '/' + now;
@@ -24,4 +26,7 @@ export function initFavicon(reduced: boolean): void {
     requestAnimationFrame(() => { queued = false; draw(); });
   }, { passive: true });
   addEventListener('resize', draw);
+  // The anchor jump or scroll restore can land after init.
+  addEventListener('load', draw);
+  addEventListener('pageshow', draw);
 }

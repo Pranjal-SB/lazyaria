@@ -309,10 +309,24 @@ test('the favicon downloads the page as you scroll', async () => {
 });
 
 test('arriving at #install, the favicon is already filled', async () => {
-  await open({}, async (page) => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  try {
+    const page = await ctx.newPage();
     await page.goto(base + '#install');
-    await page.waitForFunction(() => document.getElementById('favicon').href.startsWith('data:image/svg+xml'));
-    assert.ok(inkCount(await fav(page)) > inkCount(monogramSVG(32, 0.5)));
+    const half = inkCount(monogramSVG(32, 0.5));
+    await page.waitForFunction((half) => decodeURIComponent(document.getElementById('favicon').href).split('fill="#f4f1f8"').length - 1 > half, half, { timeout: 5000 });
+    assert.ok(inkCount(await fav(page)) > half);
+  } finally { await ctx.close(); }
+});
+
+test('the live favicon is the only icon link; reduced motion keeps the PNG links', async () => {
+  await open({}, async (page) => {
+    await page.waitForFunction(() => document.getElementById('favicon').href.startsWith('data:'));
+    assert.equal(await page.locator('head link[rel~="icon"]').count(), 1);
+    assert.equal(await page.locator('head link#favicon').count(), 1);
+  });
+  await open({ reducedMotion: 'reduce' }, async (page) => {
+    assert.ok(await page.locator('head link[rel~="icon"]').count() >= 3);
   });
 });
 
