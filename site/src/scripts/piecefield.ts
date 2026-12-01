@@ -79,7 +79,7 @@ export function createField(o: FieldOptions): Field {
     m.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
     try { m.letterSpacing = cs.letterSpacing; } catch { /* older engines draw without tracking */ }
     m.fillStyle = '#fff'; m.textBaseline = 'alphabetic';
-    h1.querySelectorAll('.ln').forEach((ln) => {
+    h1.querySelectorAll('.w').forEach((ln) => { // one run per visual line: two on desktop, four on phones
       const lr = ln.getBoundingClientRect(), tm = m.measureText(ln.textContent!);
       const asc = tm.fontBoundingBoxAscent || parseFloat(cs.fontSize) * 0.9, des = tm.fontBoundingBoxDescent || parseFloat(cs.fontSize) * 0.25;
       m.fillText(ln.textContent!, lr.left - r.left, lr.top - r.top + (lr.height - (asc + des)) / 2 + asc);
