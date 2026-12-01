@@ -49,7 +49,7 @@ const waiting = await Promise.all(features.filter((f) => f.status === 'waiting')
         <section class="end" id="install" data-file={SECTIONS.install} data-beat="finished">
           <h2>Install it.</h2>
           <div class="install"><span class="ps">$</span><code>{INSTALL}</code><button type="button" data-copy>Copy</button></div>
-          <p>The script installs <code>lazyaria</code> and the short name <code>laria</code> to <code>~/.local/bin</code>, checks the download's checksum, and offers to install aria2 if it is missing. Then run <code>lazyaria</code> and paste a link.</p>
+          <p>It installs <code>lazyaria</code> and the short name <code>laria</code> to <code>~/.local/bin</code>, checks the checksum, and offers to install aria2.</p>
           <div class="links"><a href="/docs/">Read the docs</a><a href="https://github.com/Pranjal-SB/lazyaria">GitHub</a></div>
         </section>
         <footer class="foot lab"><span>lazyaria {version} · commands may change before 1.0</span><span>Apache License 2.0</span></footer>

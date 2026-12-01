@@ -57,6 +57,26 @@ test('without JavaScript the headline, every feature and the install command are
   });
 });
 
+async function checkSections(page, chipText) {
+  for (const [i, f] of released.entries()) {
+    const sec = page.locator(`section[data-file="${f.file}"]`);
+    assert.equal((await sec.locator('.rule .no').innerText()).trim(), String(i + 2).padStart(2, '0'));
+    assert.equal((await sec.locator('.rule .fn').innerText()).trim(), f.file);
+    assert.equal(await sec.locator('.rule .st').count(), 1, f.file);
+    if (chipText) assert.equal((await sec.locator('.rule .st').innerText()).trim(), '✓ ' + f.milestone, f.file);
+    const words = (await sec.locator('.body').innerText()).split(/\s+/).filter(Boolean).length;
+    assert.ok(words >= 15 && words <= 25, `${f.file}: ${words} words`);
+    if (f.cmd) assert.equal((await sec.locator('.fcmd').innerText()).trim(), '$ ' + f.cmd, f.file);
+    else assert.equal(await sec.locator('.fcmd').count(), 0, f.file);
+    assert.equal(await sec.locator('.more a').getAttribute('href'), f.docs, f.file);
+  }
+}
+
+test('feature sections: rule label, short body, command, docs link', async () => {
+  await open({ javaScriptEnabled: false }, (page) => checkSections(page, true));
+  await open({}, (page) => checkSections(page, false));
+});
+
 test('reduced motion: no animation frames, finished hero, last-stretch frame of the section in view', async () => {
   await open({ reducedMotion: 'reduce' }, async (page) => {
     await page.addInitScript(() => {

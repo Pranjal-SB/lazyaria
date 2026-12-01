@@ -63,16 +63,25 @@ h1 .ln{display:block;width:max-content;white-space:nowrap}
 .sec{min-height:78vh;padding:12vh 0 8vh;max-width:540px}
 .sec.tall{min-height:150vh;padding-top:0}
 .sec.tall>.in{position:sticky;top:calc(var(--head) + 14vh);padding-top:2vh}
-.sec .lab{display:flex;gap:12px;align-items:center;margin:0 0 22px}
-.sec .lab .no{color:var(--accent)}
-.sec .lab .fn{color:var(--fg-2);text-transform:none;letter-spacing:.04em}
-.sec .lab .st{margin-left:auto;text-transform:none;letter-spacing:.04em}
-.sec .lab .st.done{color:var(--done)} .sec .lab .st.dl{color:var(--accent-ink)} .sec .lab .st.warn{color:var(--warn)}
+.sec .rule{display:flex;align-items:center;gap:10px;font:400 11.5px/1 var(--font-mono);color:var(--dim);margin:0 0 26px;white-space:nowrap}
+.sec .rule .no{color:var(--accent)}
+.sec .rule .fn{color:var(--fg-2)}
+.sec .rule .ln{flex:1 1 0;width:0;min-width:24px;overflow:hidden;color:var(--line-2)}
+.sec .rule .ln::before{content:'────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────'}
+.sec .rule .st{color:var(--done)}
+.sec .rule .st.done{color:var(--done)} .sec .rule .st.dl{color:var(--accent-ink)} .sec .rule .st.warn{color:var(--warn)}
 .sec h2{font:var(--head-w) clamp(32px,4vw,48px)/1.06 var(--font-display);letter-spacing:var(--head-track);margin:0 0 24px;text-wrap:balance}
 .sec p{color:var(--fg-2);margin:0 0 18px}
 .sec p code{font-size:.84em;color:var(--fg);background:var(--panel-2);border:1px solid var(--line);padding:1px 6px;border-radius:3px;overflow-wrap:anywhere}
-.sec .more{font:500 12px/1 var(--font-mono);letter-spacing:.08em;margin-top:26px}
-.sec .more a{color:var(--accent-ink);text-underline-offset:4px}
+.sec .body{margin:0 0 20px;font:400 18px/1.6 var(--font-body);color:var(--fg-2);max-width:30em}
+.sec .body code{font-family:var(--font-mono)}
+.sec .fcmd{font:400 13px/1.5 var(--font-mono);color:var(--fg-2);margin:0 0 18px;overflow-wrap:anywhere}
+.sec .fcmd .ps{color:var(--accent)}
+.sec .fcmd code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.sec .more{margin:26px 0 0}
+.sec .more a{font:400 12px/1 var(--font-mono);color:var(--dim);text-decoration:none}
+.sec .more a:hover{color:var(--fg)}
+.sec .more a::after{content:' →'}
 .sec.landing h2{animation:ink .7s ease-out}
 @keyframes ink{0%{color:var(--accent)}100%{color:var(--fg)}}
 

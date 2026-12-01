@@ -6,6 +6,7 @@
     "status": "released",
     "milestone": "v0.1",
     "docs": "/docs/guides/terminal-interface/",
+    "cmd": "lazyaria",
     "size": 31744,
     "order": 1
   },
@@ -16,6 +17,7 @@
     "status": "released",
     "milestone": "v0.1",
     "docs": "/docs/concepts/the-engine/",
+    "cmd": "laria add 'magnet:?xt=urn:btih:…'",
     "size": 24576,
     "order": 2
   },
@@ -26,6 +28,7 @@
     "status": "released",
     "milestone": "v0.1",
     "docs": "/docs/guides/refresh-an-expired-link/",
+    "cmd": "laria refresh 4 'https://…/refresh.html?sig=new'",
     "size": 18432,
     "order": 3
   },
@@ -56,6 +59,7 @@
     "status": "released",
     "milestone": "v0.1",
     "docs": "/docs/guides/use-from-scripts/",
+    "cmd": "laria add --wait - < links.txt",
     "size": 29696,
     "order": 6
   },

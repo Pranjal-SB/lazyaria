@@ -30,10 +30,22 @@ test('every entry has a body of the right length without banned words', () => {
   for (const f of features) {
     const text = body(f);
     const n = text.split(/(?<=[.!?])\s+/).filter(Boolean).length;
-    if (f.status === 'released') assert.ok(n >= 2 && n <= 3, `${f.file}: ${n} sentences`);
-    else assert.equal(n, 1, `${f.file}: ${n} sentences`);
+    const words = text.split(/\s+/).filter(Boolean).length;
+    if (f.status === 'released') {
+      assert.ok(n >= 1 && n <= 2, `${f.file}: ${n} sentences`);
+      assert.ok(words >= 15 && words <= 25, `${f.file}: ${words} words`);
+    } else assert.equal(n, 1, `${f.file}: ${n} sentences`);
     for (const bad of ['fastest', 'faster than', 'blazing', 'never overwrites', '!', '—']) {
       assert.ok(!text.toLowerCase().includes(bad), `${f.file} contains ${bad}`);
     }
+  }
+});
+
+test('cmd is one line starting with laria or equal to lazyaria, and only on released entries', () => {
+  for (const f of features) {
+    if (f.cmd === undefined) continue;
+    assert.equal(f.status, 'released', `${f.file}: waiting entry has a cmd`);
+    assert.ok(typeof f.cmd === 'string' && f.cmd.length > 0 && !/\n/.test(f.cmd), f.file);
+    assert.ok(f.cmd.startsWith('laria ') || f.cmd === 'lazyaria', `${f.file}: ${f.cmd}`);
   }
 });
