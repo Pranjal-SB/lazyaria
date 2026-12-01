@@ -83,7 +83,7 @@ test('every released feature docs link resolves to a built page', () => {
   }
 });
 
-test('only the T1 fonts are installed, and there is no specimen page', () => {
+test('only Azeret Mono and Hanken Grotesk are installed, and there is no specimen page', () => {
   const pkg = JSON.parse(readFileSync(join(site, 'package.json'), 'utf8'));
   const deps = Object.keys(pkg.dependencies);
   for (const gone of ['@fontsource-variable/bricolage-grotesque', '@fontsource-variable/geist', '@fontsource-variable/geist-mono', '@fontsource-variable/inter', '@fontsource/commit-mono', '@fontsource/instrument-serif'])
