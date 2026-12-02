@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"io"
 	"strings"
 	"testing"
@@ -92,5 +93,37 @@ func TestEngineStateFollowsEvents(t *testing.T) {
 	m = update(m, eventMsg{ev: daemon.Event{Type: "engine.state", Data: map[string]any{"phase": "failed"}}})
 	if bar := m.topBar(120); !strings.Contains(bar, "aria2 failed") {
 		t.Fatalf("top bar %q after the engine failed", bar)
+	}
+}
+
+// After `daemon stop` the TUI stays stopped: no retry, no new daemon, until
+// a key is pressed. The quit key still quits.
+func TestStoppedDaemonIsNotRestarted(t *testing.T) {
+	o := options(t, newFakeDaemon(), newFakeDaemon())
+	dials := 0
+	dial := o.Dial
+	o.Dial = func(ctx context.Context) (Daemon, error) { dials++; return dial(ctx) }
+	var tm tea.Model = New(o)
+	tm, _ = tm.Update(tea.WindowSizeMsg{Width: 200, Height: 30})
+	tm, _ = tm.Update(connectedMsg{d: newFakeDaemon()})
+	tm, _ = tm.Update(eventMsg{ev: daemon.Event{Type: daemon.EvStopping}})
+	tm, _ = tm.Update(disconnectedMsg{})
+	m := tm.(Model)
+	if !m.stopped || dials != 0 || m.failures != 0 || m.backoff != 0 { // a retry needs a backoff
+		t.Fatalf("stopped %v, dials %d, failures %d", m.stopped, dials, m.failures)
+	}
+	v := m.View().Content
+	if !strings.Contains(v, "lazyaria was stopped. Press any key to start it again, or q to quit.") || !strings.Contains(v, textStopped) {
+		t.Fatalf("view lacks the stopped note:\n%s", v)
+	}
+	if _, c := m.Update(tea.KeyPressMsg{Code: 'q', Text: "q"}); c == nil || c() != tea.Quit() {
+		t.Fatal("the quit key did not quit")
+	}
+	tm, cmd := m.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
+	if cmd == nil {
+		t.Fatal("a key did not reconnect")
+	}
+	if _, ok := cmd().(connectedMsg); !ok || dials != 1 || tm.(Model).stopped {
+		t.Fatalf("dials %d, stopped %v", dials, tm.(Model).stopped)
 	}
 }

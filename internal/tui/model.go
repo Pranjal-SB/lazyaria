@@ -27,7 +27,8 @@ type Model struct {
 	ev       <-chan daemon.Event
 	fr       <-chan daemon.Frame
 	everUp   bool
-	failures int // connects failed in a row
+	failures int  // connects failed in a row
+	stopped  bool // the daemon said it was stopping: no reconnect until a key
 	lastErr  error
 	backoff  time.Duration
 	pending  bool // a debounced re-fetch is scheduled
@@ -157,7 +158,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			return m, m.closeCmd(msg.d)
 		}
 		m.d, m.ev, m.fr, m.status = msg.d, msg.ev, msg.fr, msg.status
-		m.everUp, m.failures, m.lastErr, m.backoff = true, 0, nil, 0
+		m.everUp, m.failures, m.lastErr, m.backoff, m.stopped = true, 0, nil, 0, false
 		m.detID = "" // fetch the details again from the new connection
 		m.setSnapshot(msg.snap)
 		m.speeds = nil
@@ -178,6 +179,9 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		m.gen++
 		m.d, m.ev, m.fr, m.pending, m.loadingMore = nil, nil, nil, false, false
 		m.detBusy, m.detAgain = false, false // a call on the old connection ends no call of the new one
+		if m.stopped {
+			return m, tea.Batch(cmds...)
+		}
 		m.failures++
 		if msg.err != nil {
 			m.lastErr = msg.err
@@ -196,6 +200,9 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			return m, nil
 		}
 		m.evSeq = msg.ev.Seq
+		if msg.ev.Type == daemon.EvStopping {
+			m.stopped = true
+		}
 		if p, ok := msg.ev.Data["phase"].(string); ok && msg.ev.Type == "engine.state" {
 			m.status.EngineState = p
 		}
@@ -285,6 +292,10 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			m.toast = toast{}
 		}
 	case tea.KeyPressMsg:
+		if m.stopped && m.d == nil && m.actionFor(msg.String()) != actQuit && msg.String() != "ctrl+c" {
+			m.stopped = false
+			return m, m.connect()
+		}
 		return m.key(msg)
 	case tea.MouseMsg:
 		return m.mouse(msg)

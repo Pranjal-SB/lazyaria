@@ -127,6 +127,8 @@ func (m Model) hintView(h hint) string {
 func (m Model) footerLeft(l layout) (s string, undoX, undoW int) {
 	t := m.theme
 	switch {
+	case m.stopped:
+		return t.warn.Render(fmt.Sprintf(fmtStoppedNote, m.keyFor(actQuit))), -1, 0
 	case m.failures >= failuresShown && m.lastErr != nil:
 		msg := m.lastErr.Error()
 		if !strings.Contains(msg, "doctor") {

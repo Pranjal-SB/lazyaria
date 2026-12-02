@@ -50,6 +50,8 @@ func (m Model) topBar(w int) string {
 func (m Model) engineDot() string {
 	t := m.theme
 	switch {
+	case m.stopped && m.d == nil:
+		return t.warn.Render(t.G.dotWait) + " " + textStopped
 	case m.d == nil && m.everUp:
 		return t.warn.Render(t.G.dotWait) + " " + textReconnecting
 	case m.d == nil:
