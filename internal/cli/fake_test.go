@@ -29,6 +29,7 @@ type fake struct {
 	noNums     bool // a daemon older than job numbers: ignores Nums, every Num is 0
 	adds       []daemon.AddParams
 	addErr     error
+	addState   store.State // when set, Add answers a job in this state
 	paused     []string
 	removed    []string
 	deleted    bool
@@ -117,6 +118,9 @@ func (f *fake) Add(ctx context.Context, p daemon.AddParams) (*store.Job, error) 
 		return nil, f.addErr
 	}
 	j := &store.Job{ID: store.NewID(), Num: int64(len(f.adds)), Kind: "http", State: store.Queued, URIs: p.URIs, Name: "file", Dir: p.Dir}
+	if f.addState != "" {
+		j.State = f.addState
+	}
 	if !f.dropAdded {
 		f.jobs = append(f.jobs, j)
 	}

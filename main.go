@@ -31,27 +31,28 @@ import (
 // The help text is static on purpose: a help handler that ranged over this map
 // would be an initialization cycle.
 var commands = map[string]func(ctx context.Context, args []string, out, errOut io.Writer) int{
-	"version": cmdVersion,
-	"help":    cmdHelp,
-	"daemon":  cli.Daemon,
-	"add":     cli.Add,
-	"list":    cli.List,
-	"show":    cli.Show,
-	"status":  cli.Status,
-	"pause":   cli.Pause,
-	"resume":  cli.Resume,
-	"remove":  cli.Remove,
-	"refresh": cli.Refresh,
-	"undo":    cli.Undo,
-	"config":  cli.Config,
-	"doctor":  cli.Doctor,
-	"logs":    cli.Logs,
-	"service": cli.Service,
-	"setup":   cli.Setup,
-	"update":  cli.Update,
-	"browser": cli.Browser,
-	"desktop": cli.Desktop,
-	"nm-host": cli.NMHost, // started by a browser; not in the usage text
+	"version":   cmdVersion,
+	"help":      cmdHelp,
+	"daemon":    cli.Daemon,
+	"add":       cli.Add,
+	"list":      cli.List,
+	"show":      cli.Show,
+	"status":    cli.Status,
+	"pause":     cli.Pause,
+	"resume":    cli.Resume,
+	"remove":    cli.Remove,
+	"refresh":   cli.Refresh,
+	"undo":      cli.Undo,
+	"config":    cli.Config,
+	"doctor":    cli.Doctor,
+	"logs":      cli.Logs,
+	"service":   cli.Service,
+	"setup":     cli.Setup,
+	"update":    cli.Update,
+	"browser":   cli.Browser,
+	"desktop":   cli.Desktop,
+	"open-link": cli.OpenLink, // started by the desktop's links entry; not in the usage text
+	"nm-host":   cli.NMHost,   // started by a browser; not in the usage text
 }
 
 const usage = `usage: lazyaria <command> [args]

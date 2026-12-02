@@ -413,3 +413,26 @@ func TestAddRejectsUnparseableLinkBeforeStoring(t *testing.T) {
 		t.Fatalf("a row was stored: %+v", js[0].URIs)
 	}
 }
+
+func TestAddConfirm(t *testing.T) {
+	for _, c := range []struct {
+		name, confirm string
+		startPaused   bool
+		arg, want     bool
+	}{
+		{"ask and confirm", "ask", false, true, true},
+		{"ask without confirm", "ask", false, false, false},
+		{"never and confirm", "never", false, true, false},
+		{"never, start paused", "never", true, true, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			r := newRig(t)
+			r.m.s.Load().Capture.Confirm = c.confirm
+			r.m.s.Load().Downloads.StartPaused = c.startPaused
+			j := r.add(t, AddParams{URIs: []string{"http://example.com/c.iso"}, Confirm: c.arg})
+			if got := r.get(t, j.ID).State == store.Paused; got != c.want {
+				t.Fatalf("paused = %v, want %v", got, c.want)
+			}
+		})
+	}
+}

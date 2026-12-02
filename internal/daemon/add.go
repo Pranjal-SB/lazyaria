@@ -28,6 +28,8 @@ type AddParams struct {
 	StartPaused bool              `json:"start_paused,omitempty"`
 	Force       bool              `json:"force,omitempty"` // skip the duplicate check
 	Total       int64             `json:"total,omitempty"` // size when the caller already knows it; 0 = unknown
+	// Confirm applies capture.confirm: with "ask" the job is added paused, as a browser capture is.
+	Confirm bool `json:"confirm,omitempty"`
 }
 
 // Add stores the job, with its gid, first and only then hands it to the
@@ -122,7 +124,8 @@ func (m *Manager) add(ctx context.Context, p AddParams, x addExtra) (*store.Job,
 	if ns := m.noSpace(dir, p.Total, 0); ns != nil {
 		return nil, ns
 	}
-	paused := p.StartPaused || m.s.Load().Downloads.StartPaused
+	s := m.s.Load()
+	paused := p.StartPaused || s.Downloads.StartPaused || p.Confirm && s.Capture.Confirm == "ask"
 	j := m.newJob(dir, p, paused)
 	if x.token != "" {
 		j.CaptureToken, j.CaptureFrom = &x.token, &x.from
