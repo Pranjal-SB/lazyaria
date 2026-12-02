@@ -86,10 +86,12 @@ trust.
 
 Some things are never captured: downloads in a private (incognito)
 window, and downloads that are not an HTTP, HTTPS or FTP link, such as
-a `blob:` link. Downloads that a page starts by submitting a form (POST)
-are not supported either: lazyaria asks the site again with a plain
-request, which usually fails. Use "Never capture from <host>" for such a
-site.
+a `blob:` link.
+
+Downloads that a page starts by submitting a form (POST) stay in the
+browser and work there as usual. lazyaria would have to ask the site
+again with a plain GET request, which loses the form data, so it does
+not take them.
 
 ## One-time links
 
