@@ -119,9 +119,10 @@ jobs:
           # later releases never overwrite edits made on AMO.
           meta=""
           code=$(curl -s -o /dev/null -w '%{http_code}' "https://addons.mozilla.org/api/v5/addons/addon/lazyaria@psbhatnagar.in/")
+          # 401 or 403: it exists but is not public yet (still in review).
           if [ "$code" = 404 ]; then
             meta="--amo-metadata extension/amo-metadata.json"
-          elif [ "$code" != 200 ]; then
+          elif [ "$code" != 200 ] && [ "$code" != 401 ] && [ "$code" != 403 ]; then
             echo "::error::AMO answered $code when looking for the add-on"
             exit 1
           fi
