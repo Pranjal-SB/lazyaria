@@ -80,7 +80,11 @@ gh secret set AMO_JWT_ISSUER
 gh secret set AMO_JWT_SECRET
 ```
 
-Without them the release skips the submission, prints a notice and still
+The submission is its own job, `amo`, which runs after the release job
+succeeded. The first time, when AMO does not know the add-on yet, it also
+sends the listing from `extension/amo-metadata.json`, which creates the
+listed add-on; later releases send only the new version, so edits made
+on AMO stay. Without the secrets the job prints a notice and still
 succeeds. AMO reviews each listed version, so it appears on the add-on
 page only after review; the workflow does not wait for that. A version
 number can be uploaded to AMO only once: to submit a tag again, bump the

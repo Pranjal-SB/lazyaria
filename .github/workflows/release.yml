@@ -21,9 +21,6 @@ jobs:
     timeout-minutes: 40
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
-      # Optional. Without both, the Firefox add-on is not submitted.
-      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -63,19 +60,6 @@ jobs:
           unset CRX_PRIVATE_KEY
           go run ./tools/extbuild -version "${TAG#v}" -key "$key" -out dist-ext
 
-      - name: Submit the Firefox add-on to addons.mozilla.org
-        if: env.AMO_JWT_ISSUER != '' && env.AMO_JWT_SECRET != ''
-        env:
-          WEB_EXT_API_KEY: ${{ env.AMO_JWT_ISSUER }}
-          WEB_EXT_API_SECRET: ${{ env.AMO_JWT_SECRET }}
-        # The listed channel is reviewed by AMO, so do not wait for the
-        # signed file: the step succeeds once the upload is accepted.
-        run: npx --yes web-ext@9.4.0 sign --channel listed --approval-timeout 0 --source-dir dist-ext/firefox
-
-      - name: Note that the Firefox add-on was not submitted
-        if: env.AMO_JWT_ISSUER == '' || env.AMO_JWT_SECRET == ''
-        run: echo "::notice::AMO_JWT_ISSUER or AMO_JWT_SECRET is not set; the Firefox add-on was not submitted to addons.mozilla.org"
-
       - uses: goreleaser/goreleaser-action@v7
         with:
           distribution: goreleaser
@@ -88,3 +72,59 @@ jobs:
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
           AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
           GORELEASER_CURRENT_TAG: ${{ env.TAG }}
+
+  # Submits the Firefox add-on after the release succeeded. AMO reviews each
+  # listed version, so this does not wait for approval.
+  amo:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+      WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+    steps:
+      - name: Check for the AMO secrets
+        id: keys
+        run: |
+          if [ -z "$WEB_EXT_API_KEY" ] || [ -z "$WEB_EXT_API_SECRET" ]; then
+            echo "::notice::AMO_JWT_ISSUER or AMO_JWT_SECRET is not set; the Firefox add-on was not submitted to addons.mozilla.org"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.keys.outputs.skip != 'true'
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+
+      - uses: actions/setup-go@v7
+        if: steps.keys.outputs.skip != 'true'
+        with:
+          go-version-file: go.mod
+          check-latest: true
+
+      - uses: actions/setup-node@v7
+        if: steps.keys.outputs.skip != 'true'
+        with:
+          node-version: "22"
+
+      - name: Build the add-on
+        if: steps.keys.outputs.skip != 'true'
+        run: go run ./tools/extbuild -version "${TAG#v}" -out dist-ext
+
+      - name: Submit to addons.mozilla.org
+        if: steps.keys.outputs.skip != 'true'
+        run: |
+          # The listing is only sent while the add-on does not exist yet, so
+          # later releases never overwrite edits made on AMO.
+          meta=""
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://addons.mozilla.org/api/v5/addons/addon/lazyaria@psbhatnagar.in/")
+          if [ "$code" = 404 ]; then
+            meta="--amo-metadata extension/amo-metadata.json"
+          elif [ "$code" != 200 ]; then
+            echo "::error::AMO answered $code when looking for the add-on"
+            exit 1
+          fi
+          # shellcheck disable=SC2086
+          npx --yes web-ext@9.4.0 sign --channel listed --approval-timeout 0 \
+            --source-dir dist-ext/firefox $meta

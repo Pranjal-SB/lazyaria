@@ -1,0 +1,24 @@
+{
+  "slug": "lazyaria",
+  "categories": {
+    "firefox": [
+      "download-management"
+    ]
+  },
+  "summary": {
+    "en-US": "Sends the downloads you start in Firefox to lazyaria, a download manager for the terminal built on aria2. Needs the lazyaria app installed on your computer."
+  },
+  "description": {
+    "en-US": "lazyaria is a download manager for the terminal, built on aria2. This add-on hands the downloads you start in Firefox to lazyaria, with the cookies the site needs, so downloads behind a login keep working.\n\n- \"Download in the browser instead\" gives any download back to Firefox.\n- \"Never capture from <site>\" leaves a site to Firefox for good.\n- Private windows and downloads from a form submit always stay in Firefox.\n- Ask mode (capture.confirm = ask in lazyaria) waits until you press Start.\n\nThe add-on talks only to the lazyaria app on your own computer, through native messaging. Nothing is sent anywhere else.\n\nRequires lazyaria 0.2.1 or newer. Install it, then run: laria browser install\nHome page and docs: https://lazyaria.psbhatnagar.in"
+  },
+  "homepage": {
+    "en-US": "https://lazyaria.psbhatnagar.in"
+  },
+  "support_url": {
+    "en-US": "https://github.com/Pranjal-SB/lazyaria/issues"
+  },
+  "version": {
+    "license": "Apache-2.0",
+    "approval_notes": "Plain JavaScript, no build step, no minification: the uploaded files are the source (https://github.com/Pranjal-SB/lazyaria/tree/master/extension). It needs the native app lazyaria (native messaging host \"in.psbhatnagar.lazyaria\"); without it the popup says lazyaria is not installed. Install: curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh, then: lazyaria browser install firefox."
+  }
+}
