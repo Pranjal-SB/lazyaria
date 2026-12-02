@@ -75,6 +75,8 @@ func Doctor(ctx context.Context, args []string, out, errOut io.Writer) int {
 		mark := "✓"
 		if !r.OK {
 			mark = "✗"
+		} else if r.Idle {
+			mark = "○"
 		}
 		fmt.Fprintf(tw, "%s %s\t%s\n", mark, r.Check, r.Detail)
 		if r.Fix != "" {

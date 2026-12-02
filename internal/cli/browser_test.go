@@ -116,6 +116,9 @@ func TestDoctorBrowserRows(t *testing.T) {
 	if !row.OK || !strings.Contains(row.Fix, "browser install") {
 		t.Fatalf("not connected row = %+v (exit %d)", row, code)
 	}
+	if _, out, _ := run(t, Doctor, ""); !strings.Contains(out, "○ browser: Chromium") {
+		t.Errorf("a browser never connected should get the hollow mark:\n%s", out)
+	}
 	run(t, Browser, "", "install", "--crx", crxFile)
 	os.Remove(browser.CRXPath(browser.EnvFromOS()))
 	code, m = doctorJSON(t)

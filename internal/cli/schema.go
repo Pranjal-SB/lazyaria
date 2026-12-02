@@ -47,6 +47,9 @@ type checkDoc struct {
 	OK     bool   `json:"ok"`
 	Detail string `json:"detail"`
 	Fix    string `json:"fix"`
+	// Idle marks a row that is fine but not set up, such as a browser never
+	// connected; the text output shows it with a hollow mark instead of a tick.
+	Idle bool `json:"-"`
 }
 
 // schemaByKey is the built-in schema, for the type and default of a key.

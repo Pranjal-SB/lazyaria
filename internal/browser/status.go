@@ -73,6 +73,9 @@ func (e Env) state(b Browser) (st State, detail, fix string) {
 	hostThere := merr == nil
 	if b.Kind == Firefox {
 		if !hostThere {
+			if AMOURL == "" {
+				return AddonPending, "the Firefox add-on is not published yet", ""
+			}
 			return NotConnected, "not connected", "run `laria browser install`"
 		}
 		if why := e.hostBroken(manifest); why != "" {
