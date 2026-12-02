@@ -179,8 +179,8 @@ func TestInstallFirefoxHostOnly(t *testing.T) {
 	if a := m["allowed_extensions"].([]any); len(a) != 1 || a[0] != GeckoID {
 		t.Errorf("allowed_extensions = %v", a)
 	}
-	if started != 0 {
-		t.Error("a browser was started while AMOURL is empty")
+	if started != 1 {
+		t.Errorf("browser started %d times, want 1 (the add-on page)", started)
 	}
 	if len(st) != 1 || st[0].State != AddonPending {
 		t.Errorf("status = %+v", st)

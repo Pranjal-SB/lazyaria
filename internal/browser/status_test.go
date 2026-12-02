@@ -170,7 +170,7 @@ func TestStatusFirefoxStates(t *testing.T) {
 		files func(t *testing.T, e Env, b Browser, prof string)
 		want  State
 	}{
-		{"no manifest, add-on not published", func(t *testing.T, e Env, b Browser, prof string) {}, AddonPending},
+		{"no manifest", func(t *testing.T, e Env, b Browser, prof string) {}, NotConnected},
 		{"absent", func(t *testing.T, e Env, b Browser, prof string) {
 			writeOurFiles(t, e, b)
 			mustWrite(t, filepath.Join(prof, "extensions.json"), ext(`{"id":"other@x","active":true}`))
@@ -195,8 +195,8 @@ func TestStatusFirefoxStates(t *testing.T) {
 			if s.State != c.want {
 				t.Fatalf("state = %s (%s), want %s", s.State, s.Detail, c.want)
 			}
-			if c.want == AddonPending && !strings.Contains(s.Detail, "not published yet") {
-				t.Errorf("detail = %q", s.Detail)
+			if c.want == AddonPending && !strings.Contains(s.Fix, AMOURL) {
+				t.Errorf("fix = %q", s.Fix)
 			}
 		})
 	}

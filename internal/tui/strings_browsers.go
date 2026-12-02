@@ -16,7 +16,7 @@ const (
 	stateDisabled     = "turned off"
 	stateRemoved      = "removed by you"
 	stateNotConnected = "not connected"
-	statePending      = "add-on not published yet"
+	statePending      = "add-on not added yet"
 	stateBroken       = "broken"
 	stateUnsupported  = "not supported (Flatpak/Snap)"
 

@@ -22,8 +22,8 @@ const (
 	CaptureProtocol = 1
 	DocsURL         = "https://lazyaria.psbhatnagar.in/docs/guides/browser-capture/"
 	IssuesURL       = "https://github.com/Pranjal-SB/lazyaria/issues"
-	// AMOURL is the add-on page; empty until the add-on is published.
-	AMOURL = ""
+	// AMOURL is the add-on page on addons.mozilla.org (Firefox and Zen).
+	AMOURL = "https://addons.mozilla.org/firefox/addon/lazyaria/"
 )
 
 // ChromiumID is the extension ID that ChromiumKey gives.

@@ -436,11 +436,19 @@ user_pref("browser.startup.homepage_override.mstone", "ignore");
 		t.Fatal(err)
 	}
 	bindir := t.TempDir()
-	if err := os.Symlink(bin, filepath.Join(bindir, binName)); err != nil {
+	// install opens the add-on page in the browser it finds; give it a stub
+	// that does nothing, then put the real binary in its place.
+	if err := os.WriteFile(filepath.Join(bindir, binName), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	e.vars[0] = "PATH=" + bindir + ":" + os.Getenv("PATH")
-	e.run("browser", "install", map[string]string{"firefox": "firefox", "zen-browser": "zen"}[binName]) // the host manifest; the add-on is not published
+	e.run("browser", "install", map[string]string{"firefox": "firefox", "zen-browser": "zen"}[binName]) // the host manifest; the add-on page opens in the stub
+	if err := os.Remove(filepath.Join(bindir, binName)); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(bin, filepath.Join(bindir, binName)); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := os.Stat(filepath.Join(e.root, ".mozilla", "native-messaging-hosts", browser.HostName+".json")); err != nil {
 		t.Fatalf("no host manifest: %v", err)
 	}

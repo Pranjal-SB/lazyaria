@@ -144,10 +144,8 @@ func Install(ctx context.Context, e Env, o InstallOptions, ids ...string) ([]Sta
 			}); err != nil {
 				return out, err
 			}
-			if AMOURL != "" {
-				if bin := e.binary(b); bin != "" {
-					_ = startBrowser(bin, AMOURL) // best effort: status still says what is missing
-				}
+			if bin := e.binary(b); bin != "" {
+				_ = startBrowser(bin, AMOURL) // best effort: status still says what is missing
 			}
 		}
 		out = append(out, StatusOf(e, b))

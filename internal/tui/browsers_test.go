@@ -91,7 +91,7 @@ func sampleBrowsers() *fakeBrowsers {
 	return &fakeBrowsers{rows: []browser.Status{
 		{ID: "chromium", Name: "Chromium", State: browser.NotConnected, Offer: true, Tested: true, Detail: "not connected", Fix: "run `laria browser install`"},
 		{ID: "helium", Name: "Helium", State: browser.Connected, Tested: true, Detail: "connected"},
-		{ID: "firefox", Name: "Firefox", State: browser.AddonPending, Tested: true, Detail: "the Firefox add-on is not published yet"},
+		{ID: "firefox", Name: "Firefox", State: browser.AddonPending, Tested: true, Detail: "the add-on is not installed yet"},
 		{ID: "brave", Name: "Brave", State: browser.Unsupported, Detail: "native messaging is blocked for Flatpak and Snap browsers; install the browser from your distribution's packages (untested)"},
 	}}
 }
@@ -133,7 +133,7 @@ func TestBrowsersTabRows(t *testing.T) {
 		t.Fatalf("tabs %v, want browsers last", got)
 	}
 	v := ansi.Strip(m.View().Content)
-	for _, want := range []string{"Chromium  not connected", "Helium    connected", "Firefox   add-on not published yet",
+	for _, want := range []string{"Chromium  not connected", "Helium    connected", "Firefox   add-on not added yet",
 		"Brave     not supported (Flatpak/Snap) (untested)"} {
 		if !strings.Contains(v, want) {
 			t.Errorf("missing %q in:\n%s", want, v)

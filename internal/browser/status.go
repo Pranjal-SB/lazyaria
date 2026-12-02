@@ -49,7 +49,7 @@ func StatusAll(e Env) []Status {
 func StatusOf(e Env, b Browser) Status {
 	s := Status{ID: b.ID, Name: b.Name, Tested: b.Tested}
 	s.State, s.Detail, s.Fix = e.state(b)
-	s.Offer = (s.State == NotConnected || s.State == Broken) && !(b.Kind == Firefox && AMOURL == "")
+	s.Offer = (s.State == NotConnected || s.State == Broken)
 	if !b.Tested {
 		if s.Detail == "" {
 			s.Detail = "(untested)"
@@ -73,9 +73,6 @@ func (e Env) state(b Browser) (st State, detail, fix string) {
 	hostThere := merr == nil
 	if b.Kind == Firefox {
 		if !hostThere {
-			if AMOURL == "" {
-				return AddonPending, "the Firefox add-on is not published yet", ""
-			}
 			return NotConnected, "not connected", "run `laria browser install`"
 		}
 		if why := e.hostBroken(manifest); why != "" {
@@ -87,8 +84,6 @@ func (e Env) state(b Browser) (st State, detail, fix string) {
 			return Connected, "connected", ""
 		case f.present:
 			return Disabled, "the add-on is turned off", "turn it on in " + b.Name + "'s add-ons page"
-		case AMOURL == "":
-			return AddonPending, "the Firefox add-on is not published yet", ""
 		}
 		return AddonPending, "the add-on is not installed yet", "open " + AMOURL + " in " + b.Name + " and add it"
 	}
