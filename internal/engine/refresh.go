@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/Pranjal-SB/lazyaria/internal/aria2"
 )
@@ -73,7 +74,9 @@ func (e *aria2Engine) ChangeURI(ctx context.Context, ref EngineRef, uri string, 
 			return e.readd(ctx, ref, &s, clean, auth, opts)
 		case "active", "waiting":
 			if drops {
-				if err := e.call(ctx, "aria2.pause", nil, string(ref)); err != nil {
+				if err := e.pause(ctx, ref); errors.Is(err, errStopped) {
+					continue // it stopped on its own first: reread
+				} else if err != nil {
 					return "", "", fmt.Errorf("refresh %s: %w", ref, err)
 				}
 				if _, err := e.waitState(ctx, ref, "paused", "complete", "error", "removed"); err != nil {
@@ -108,9 +111,36 @@ func (e *aria2Engine) ChangeURI(ctx context.Context, ref EngineRef, uri string, 
 	}
 }
 
+// pause pauses a download that was running a moment ago. aria2 refuses with
+// "cannot be paused now" while a download is just starting or finishing, so
+// it asks again; errStopped if the download left active and waiting meanwhile.
+func (e *aria2Engine) pause(ctx context.Context, ref EngineRef) error {
+	for try := 0; ; try++ {
+		err := e.call(ctx, "aria2.pause", nil, string(ref))
+		if err == nil {
+			return nil
+		}
+		var s aria2.Status
+		if e.call(ctx, "aria2.tellStatus", &s, string(ref), []string{"status"}) != nil {
+			return err
+		}
+		if s.Status != "active" && s.Status != "waiting" {
+			return errStopped
+		}
+		if try == 40 {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return err
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+}
+
 // swapURI does pause, changeUri, unpause on a running download.
 func (e *aria2Engine) swapURI(ctx context.Context, ref EngineRef, uri string, auth map[string]string) (err error) {
-	if err := e.call(ctx, "aria2.pause", nil, string(ref)); err != nil {
+	if err := e.pause(ctx, ref); err != nil {
 		return err
 	}
 	// Never leave a download we paused stuck paused, even on failure.
