@@ -124,6 +124,9 @@ func (e *aria2Engine) pause(ctx context.Context, ref EngineRef) error {
 		if e.call(ctx, "aria2.tellStatus", &s, string(ref), []string{"status"}) != nil {
 			return err
 		}
+		if s.Status == "paused" { // the pause applied although the call failed
+			return nil
+		}
 		if s.Status != "active" && s.Status != "waiting" {
 			return errStopped
 		}
