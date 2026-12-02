@@ -84,7 +84,7 @@ func Eligible(source, exe, receipt string) string {
 }
 
 // InstallScript is the command that installs or updates lazyaria.
-const InstallScript = "curl -fsSL https://pranjal-sb.github.io/lazyaria/install.sh | sh"
+const InstallScript = "curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh"
 
 // Hint is the command that updates a lazyaria that does not update itself,
 // guessed from how it was built and where it lives. A wrong guess only

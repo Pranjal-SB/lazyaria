@@ -66,6 +66,9 @@ Put the printed public key into `ChromiumKey`, run `go generate .`, and
 commit both before you tag. On macOS, use `base64 | tr -d '\n'` in place
 of `base64 -w0`. A local build with the dev key (the default for
 `go run ./tools/extbuild`) has a different extension ID from a release.
+A local CRX needs a signing key that matches `ChromiumKey`; without one,
+extbuild skips the CRX. A release tag must look like `vX.Y.Z`: extbuild
+rejects a suffix such as `-rc.1`.
 
 To switch on Homebrew:
 
@@ -103,12 +106,11 @@ go run github.com/goreleaser/goreleaser/v2@latest release --snapshot --clean
 
 ## The documentation site
 
-The pages in `docs/` are published with GitHub Pages and the built-in
-Jekyll, at https://pranjal-sb.github.io/lazyaria/. There is no build step
-and no workflow. To turn it on once, open the repository's Settings, then
-Pages, and choose Deploy from a branch, branch `master`, folder `/docs`.
-
-Every page needs front matter (`title`, and `parent` and `nav_order` for
-pages inside a section). The generated reference pages get theirs from
-`go generate .`. Do not use `{{` or `{%` in a page: Jekyll reads them as
-template code. `docs/install.sh` is published as it is.
+The pages in `docs/` are built into the website in `site/` (Astro and
+Starlight) and served at https://lazyaria.psbhatnagar.in/docs/. Pushing a
+`v*` tag runs `.github/workflows/site.yml`, which builds and deploys it.
+A new page also needs an entry in the sidebar in `site/astro.config.mjs`
+and a run of `node site/scripts/old-paths.mjs`. See `site/README.md` to
+build the site locally. The install script is served at
+https://lazyaria.psbhatnagar.in/install.sh from a copy that
+`go generate .` writes.

@@ -38,7 +38,7 @@ A download manager for the terminal, built on aria2.
 ## Install
 
 ```sh
-curl -fsSL https://pranjal-sb.github.io/lazyaria/install.sh | sh
+curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh
 ```
 
 The script installs `lazyaria` and the short name `laria` to

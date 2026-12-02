@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs lazyaria from its GitHub release:
 #
-#   curl -fsSL https://pranjal-sb.github.io/lazyaria/install.sh | sh
+#   curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh
 #
 # Run it with --help for the options. The whole script is one function that
 # runs on the last line, so a download cut short does nothing.
