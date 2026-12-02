@@ -41,9 +41,31 @@ gh workflow run release.yml -f tag=v0.1.0
 ```
 
 A release always publishes the tarballs and `checksums.txt` to GitHub.
+It also publishes `lazyaria.crx`, the Chromium extension, which is in
+every tarball and in `checksums.txt` too. `laria browser install` falls
+back to downloading it from the release.
 The Homebrew cask and the AUR package are configured in `.goreleaser.yaml`
 but stay off until their secret exists. Without the secret the release
 skips that upload and still succeeds.
+
+The release fails when the Actions secret `CRX_PRIVATE_KEY` is empty,
+because a release without the extension would break `laria browser
+install`. It holds the PEM text of the extension's signing key. The key
+fixes the extension's ID for good, so keep a copy in a password manager.
+The release builds the extension with `tools/extbuild`, which refuses a
+key that does not match `ChromiumKey` in `internal/browser/names.go`.
+To make a key and set it:
+
+```sh
+openssl genrsa -out crx.pem 2048
+openssl rsa -in crx.pem -pubout -outform DER | base64 -w0   # the new ChromiumKey
+gh secret set CRX_PRIVATE_KEY < crx.pem
+```
+
+Put the printed public key into `ChromiumKey`, run `go generate .`, and
+commit both before you tag. On macOS, use `base64 | tr -d '\n'` in place
+of `base64 -w0`. A local build with the dev key (the default for
+`go run ./tools/extbuild`) has a different extension ID from a release.
 
 To switch on Homebrew:
 

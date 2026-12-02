@@ -28,10 +28,23 @@ archives:
       - LICENSE
       - NOTICE
       - README.md
+      # Built by tools/extbuild before goreleaser runs; FindCRX looks for it
+      # next to the binary.
+      - src: dist-ext/lazyaria.crx
+        dst: .
+        strip_parent: true
 
 checksum:
   name_template: checksums.txt
   algorithm: sha256
+  # The CRX is also a release asset on its own: `browser install` downloads
+  # it and checks it against checksums.txt.
+  extra_files:
+    - glob: dist-ext/lazyaria.crx
+
+release:
+  extra_files:
+    - glob: dist-ext/lazyaria.crx
 
 # The Homebrew cask and the AUR package are published only when their
 # secret is set, so a release without them still goes to GitHub. See
@@ -77,6 +90,7 @@ aurs:
     package: |-
       install -Dm755 ./lazyaria "${pkgdir}/usr/bin/lazyaria"
       ln -s lazyaria "${pkgdir}/usr/bin/laria"
+      install -Dm644 ./lazyaria.crx "${pkgdir}/usr/share/lazyaria/lazyaria.crx"
       install -Dm644 ./LICENSE "${pkgdir}/usr/share/licenses/lazyaria-bin/LICENSE"
       install -Dm644 ./NOTICE "${pkgdir}/usr/share/licenses/lazyaria-bin/NOTICE"
 

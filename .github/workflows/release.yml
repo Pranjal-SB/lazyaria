@@ -45,6 +45,20 @@ jobs:
       - name: Test
         run: go test -race ./...
 
+      - name: Build the browser extension
+        env:
+          CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
+        run: |
+          if [ -z "$CRX_PRIVATE_KEY" ]; then
+            echo "::error::CRX_PRIVATE_KEY is not set; see CONTRIBUTING.md"
+            exit 1
+          fi
+          umask 077
+          key="$RUNNER_TEMP/crx.pem"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$CRX_PRIVATE_KEY" > "$key"
+          go run ./tools/extbuild -version "${TAG#v}" -key "$key" -out dist-ext
+
       - uses: goreleaser/goreleaser-action@v7
         with:
           distribution: goreleaser
