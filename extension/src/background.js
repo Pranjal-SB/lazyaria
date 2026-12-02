@@ -22,7 +22,7 @@ const posts = createPostLog({ ttlMs: 60_000, max: 200 });
 // Top level, so the event wakes a sleeping worker. HEAD is no form submit.
 api.webRequest.onBeforeRequest.addListener(
   (d) => { if (d.method !== "GET" && d.method !== "HEAD") posts.note(d.url, Date.now()); },
-  { urls: ["<all_urls>"], types: ["main_frame", "sub_frame", "other"] },
+  { urls: ["<all_urls>"], types: ["main_frame", "sub_frame"] },
 );
 
 // Settings and the in-flight set are cached, so an event handler decides

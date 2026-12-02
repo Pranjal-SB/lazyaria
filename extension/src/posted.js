@@ -5,11 +5,13 @@ export function createPostLog({ ttlMs, max }) {
   const seen = new Map(); // url -> time noted; Map order is oldest first
   return {
     note(url, now) {
+      url = url.split("#")[0];
       seen.delete(url);
       seen.set(url, now);
       while (seen.size > max) seen.delete(seen.keys().next().value);
     },
     has(url, now) {
+      url = url.split("#")[0];
       const t = seen.get(url);
       return t !== undefined && now - t <= ttlMs;
     },

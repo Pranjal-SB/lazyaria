@@ -35,8 +35,8 @@ export function skipReason(item, ctx) {
   const started = Date.parse(item.startTime);
   if (ctx.checkAge && Number.isFinite(started) && ctx.now - started > MAX_AGE_MS) return "old";
   if (siteListed(u.hostname.toLowerCase(), ctx.neverSites)) return "site";
-  if (ctx.inflight.has(inflightKey(item))) return "inflight";
   if (ctx.posted && (ctx.posted(item.url) || ctx.posted(item.finalUrl))) return "post";
+  if (ctx.inflight.has(inflightKey(item))) return "inflight";
   return null;
 }
 

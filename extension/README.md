@@ -39,7 +39,7 @@ pick `extension/dist/firefox/manifest.json`.
 
 ## Known limits
 
-- A download that follows a form submit (any method but GET) stays in the browser, because
+- A download that follows a form submit (any method but GET or HEAD) stays in the browser, because
   lazyaria would re-request it with GET and lose the form body. The extension learns this from
   `webRequest` (observe only) and remembers it for 60 s, in memory. If the worker is killed
   between the submit and the download, the download is captured and fails; this is rare.

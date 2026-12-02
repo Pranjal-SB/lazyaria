@@ -83,3 +83,7 @@ test("without a posted predicate nothing is skipped as a post", () => {
   assert.equal(skipReason(item(), ctx()), null);
   assert.equal(skipReason(item(), ctx({ posted: () => false })), null);
 });
+test("post wins over inflight", () => {
+  const u = "https://dl.example.com/f.iso";
+  assert.equal(skipReason(item(), ctx({ posted: () => true, inflight: new Set([u]) })), "post");
+});

@@ -27,3 +27,9 @@ test("noting a url again refreshes it", () => {
   assert.equal(l.has("a", 1500), true);
   assert.equal(l.has("b", 1500), false);
 });
+test("a #fragment does not matter", () => {
+  const l = createPostLog({ ttlMs: 1000, max: 10 });
+  l.note("https://a/x#top", 0);
+  assert.equal(l.has("https://a/x", 1), true);
+  assert.equal(l.has("https://a/x#other", 1), true);
+});
