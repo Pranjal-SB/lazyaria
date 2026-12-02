@@ -26,7 +26,7 @@ func TestParamsRefusesOddFiles(t *testing.T) {
 	if err := os.WriteFile(big, make([]byte, MaxTorrent+1), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range []string{fifo, zero, big} {
+	for _, p := range []string{fifo, zero, big, "file://" + fifo} {
 		done := make(chan error, 1)
 		go func() { _, err := Params(p); done <- err }()
 		select {
@@ -37,5 +37,22 @@ func TestParamsRefusesOddFiles(t *testing.T) {
 		case <-time.After(5 * time.Second):
 			t.Fatalf("Params(%s) hangs", p)
 		}
+	}
+}
+
+func TestFileRefusesFIFO(t *testing.T) {
+	fifo := filepath.Join(t.TempDir(), "pipe")
+	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
+		t.Skip("no FIFOs here:", err)
+	}
+	done := make(chan error, 1)
+	go func() { _, err := File(fifo); done <- err }()
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Error("File read a FIFO")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("File hangs on a FIFO")
 	}
 }

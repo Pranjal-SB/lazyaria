@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"strings"
 
@@ -25,18 +26,37 @@ const MaxTorrent = 16 << 20
 // daemon may not see the same files. Reading may block on a slow disk, so
 // interactive callers run it off their input loop.
 func Params(link string) (daemon.AddParams, error) {
-	path := strings.TrimPrefix(link, "file://")
-	if strings.HasSuffix(strings.ToLower(path), ".torrent") {
-		if b, err := readTorrent(path); err == nil {
+	if len(link) >= 7 && strings.EqualFold(link[:7], "file://") {
+		path := link[7:] // a link url.Parse rejects (a bare % in a name) is taken literally
+		if u, err := url.Parse(link); err == nil {
+			if u.Host != "" && u.Host != "localhost" {
+				return daemon.AddParams{}, fmt.Errorf("%q is not a file on this machine", link)
+			}
+			path = u.Path
+		}
+		return File(path)
+	}
+	if strings.HasSuffix(strings.ToLower(link), ".torrent") {
+		if b, err := readTorrent(link); err == nil {
 			return daemon.AddParams{Torrent: b}, nil
-		} else if !strings.Contains(link, "://") || strings.HasPrefix(link, "file://") {
-			return daemon.AddParams{}, fmt.Errorf("read %s: %w", path, err)
+		} else if !strings.Contains(link, "://") {
+			return daemon.AddParams{}, fmt.Errorf("read %s: %w", link, err)
 		}
 	}
 	if !strings.Contains(link, "://") && !strings.HasPrefix(strings.ToLower(link), "magnet:") {
 		return daemon.AddParams{}, fmt.Errorf("%q: %w", link, ErrNotLink)
 	}
 	return daemon.AddParams{URIs: []string{link}}, nil
+}
+
+// File reads a local torrent file whatever its name, with the same checks
+// as Params: a regular file of at most MaxTorrent bytes.
+func File(path string) (daemon.AddParams, error) {
+	b, err := readTorrent(path)
+	if err != nil {
+		return daemon.AddParams{}, err
+	}
+	return daemon.AddParams{Torrent: b}, nil
 }
 
 // readTorrent reads a regular file of at most MaxTorrent bytes. A FIFO or
