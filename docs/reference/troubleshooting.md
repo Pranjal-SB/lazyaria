@@ -239,7 +239,21 @@ browser completely and start it again.
 
 **`not connected`**
 
-Run `laria browser install`, then restart the browser.
+Run `laria browser install`, then restart the browser. For Firefox and
+Zen, add the add-on from the page that opens; they need no restart.
+
+**`the add-on is not installed yet`** (Firefox, Zen)
+
+The helper file is in place but the add-on is not. Open
+<https://addons.mozilla.org/firefox/addon/lazyaria/> in that browser and
+add it. If no page opened, run `laria browser install firefox` (or
+`zen`) again.
+
+**The popup says Firefox needs your permission**
+
+Firefox keeps the add-on from reading your sites until you allow it.
+Open the toolbar popup and press "Allow lazyaria on all sites". Without
+it, captures fail.
 
 **`you removed the extension`**
 
@@ -249,7 +263,8 @@ mode, and drop the file that `status` names onto it.
 
 **`the extension is turned off`**
 
-Turn it on in the browser's extensions page.
+Turn it on in the browser's extensions page. In Firefox and Zen, the
+state reads `the add-on is turned off`; turn it on at `about:addons`.
 
 **`the host manifest is missing`, `the extension file is missing`, or
 another broken state**

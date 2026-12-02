@@ -70,6 +70,22 @@ A local CRX needs a signing key that matches `ChromiumKey`; without one,
 extbuild skips the CRX. A release tag must look like `vX.Y.Z`: extbuild
 rejects a suffix such as `-rc.1`.
 
+Each release also submits the Firefox add-on, the same for Zen, to
+addons.mozilla.org (AMO) as a new version of the listed add-on, when the
+Actions secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` are set. Create them
+at <https://addons.mozilla.org/developers/addon/api/key/>:
+
+```sh
+gh secret set AMO_JWT_ISSUER
+gh secret set AMO_JWT_SECRET
+```
+
+Without them the release skips the submission, prints a notice and still
+succeeds. AMO reviews each listed version, so it appears on the add-on
+page only after review; the workflow does not wait for that. A version
+number can be uploaded to AMO only once: to submit a tag again, bump the
+version. The tag's version is what extbuild writes into the manifest.
+
 To switch on Homebrew:
 
 1. Create the public repository `Pranjal-SB/homebrew-tap`, with a first

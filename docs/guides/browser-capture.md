@@ -21,6 +21,16 @@ each one. Then restart the browser: it loads the extension when it
 starts. To connect only one, name it, for example
 `laria browser install chromium`.
 
+Firefox and Zen get their extension from the add-on page on
+addons.mozilla.org instead: `laria browser install firefox` (or `zen`)
+writes the helper file and opens
+<https://addons.mozilla.org/firefox/addon/lazyaria/> in that browser.
+Add the add-on there; no restart is needed. The first time you open the
+toolbar popup, Firefox has not yet let the add-on read your sites. The
+popup says "Firefox needs your permission to read cookies, so lazyaria
+can fetch what your browser may download." Press "Allow lazyaria on all
+sites".
+
 The extension talks to lazyaria through a small helper that the browser
 starts itself (`lazyaria nm-host`). The helper has a few narrow
 commands and cannot do anything else with your downloads. The install
@@ -107,7 +117,7 @@ works, but it is global.
 | Chromium | tested |
 | Helium | tested |
 | Chrome, Brave, Vivaldi | not tested; they use the same mechanism |
-| Firefox, Zen | coming in a later release |
+| Firefox, Zen | tested only with the add-on loaded in a headless browser; the add-on page comes from addons.mozilla.org |
 
 The browser must come from your distribution's packages or an installer.
 Flatpak and Snap browsers are not supported: they block native
@@ -122,9 +132,8 @@ laria browser status
 lists each browser with its state and what to do about it: connected,
 restart needed, turned off, removed, broken (a file `install` wrote is
 missing or points nowhere), not connected, or unsupported (Flatpak and
-Snap). Firefox and Zen show "the Firefox add-on is not published yet":
-`install` writes their host file when it finds them, but there is no
-add-on to connect yet. To disconnect:
+Snap). Firefox and Zen show "the add-on is not installed yet" until you
+add it from the add-on page. To disconnect:
 
 ```sh
 laria browser uninstall

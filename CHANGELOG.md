@@ -5,6 +5,19 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Firefox and Zen support for browser capture, as a listed add-on on
+  addons.mozilla.org. `laria browser install firefox` (or `zen`) connects
+  the browser and opens the add-on page.
+
+### Fixed
+
+- `laria doctor` shows a hollow mark for browsers that are not connected,
+  and no longer suggests a connect that Firefox could not finish.
+- A finished job's stored credentials are dropped in the same write that
+  marks it done.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

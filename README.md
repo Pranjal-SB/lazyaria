@@ -23,9 +23,9 @@ Home page and docs: [lazyaria.psbhatnagar.in](https://lazyaria.psbhatnagar.in).
 - **Refresh an expired link.** When a download link stops working halfway,
   `lazyaria refresh` gives the download a new link and keeps the part it
   already has.
-- **Capture downloads from your browser.** An extension for Chromium and
-  Helium sends the downloads you start there to lazyaria, with the
-  cookies the site needs. Firefox comes later.
+- **Capture downloads from your browser.** An extension for Chromium,
+  Helium and Firefox (and Zen) sends the downloads you start there to
+  lazyaria, with the cookies the site needs.
 - **Survives crashes and restarts.** The job list lives in a database. If
   aria2 crashes, the daemon starts it again and hands back the unfinished
   downloads; if the daemon stops, the next command picks them up.
@@ -99,7 +99,6 @@ More in [Your first download](docs/getting-started/first-download.md).
 
 ## Coming next
 
-- Firefox and Zen support for browser capture.
 - A queue you can reorder, themes, and torrent basics.
 - Video downloads through yt-dlp.
 
