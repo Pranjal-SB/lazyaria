@@ -82,7 +82,7 @@ trust.
 - The toolbar popup has a switch, "Capture on" or "Capture off", for all
   sites.
 - The options page lists the sites you added, each with a
-  "Remove <host>" button.
+  Remove button.
 
 Some things are never captured: downloads in a private (incognito)
 window, and downloads that are not an HTTP, HTTPS or FTP link, such as

@@ -22,7 +22,8 @@ async function render() {
     t.textContent = host;
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = "Remove " + host;
+    b.textContent = "Remove";
+    b.setAttribute("aria-label", "Remove " + host); // the host is already shown next to it
     b.addEventListener("click", async () => {
       await api.storage.local.set({ neverSites: neverSites.filter((h) => h !== host) });
       await render();
