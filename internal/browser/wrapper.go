@@ -28,11 +28,11 @@ func wrapperExe(path string) string {
 	return strings.ReplaceAll(q, `'\''`, "'")
 }
 
-// stableExe is the path the wrapper should run. os.Executable resolves
+// StableExe is the path the wrapper should run. os.Executable resolves
 // symlinks, so under mise or linuxbrew it is a versioned path that goes away
 // on cleanup. When the `lazyaria` on PATH is the same file, that unresolved
 // PATH entry survives an upgrade and is used instead.
-func stableExe(e Env, exe string) string {
+func StableExe(e Env, exe string) string {
 	if e.LookPath == nil {
 		return exe
 	}

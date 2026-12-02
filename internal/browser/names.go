@@ -8,12 +8,17 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/browser/crx"
 )
 
-// These names are not final. Each lives here once; extension/src/names.js is
+// These names are final. Each lives here once; extension/src/names.js is
 // generated from them by go generate, and every manifest is built from them
 // at run or build time.
 const (
 	HostName = "in.psbhatnagar.lazyaria"
-	GeckoID  = "lazyaria@psbhatnagar.in"
+	// DesktopAppID and DesktopLinksID are the desktop entry file names;
+	// IconName is the icon theme name of the app icon.
+	DesktopAppID   = HostName + ".desktop"
+	DesktopLinksID = HostName + ".links.desktop"
+	IconName       = HostName
+	GeckoID        = "lazyaria@psbhatnagar.in"
 	// ChromiumKey is the base64 DER public key of the extension's signing
 	// key. It fixes the Chromium extension ID.
 	ChromiumKey = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw/e/fersHlSrnMDmwekGOFot/cZM04APKBOFZIo9DTzXYzROJsUDDH+t1c7Csjli+jh8vzlgctW+gRLjWn/HUaGRk0vtlowNh2m+T1ntjg5wc6F+wG4ElLTc/zwK4PxjqqcOYZsjuhVTnlQbuXPaOcOq6XpuSBJ1MZnBJEtLwbgcdoLYqH9XkJ0Y1wFJ3qtCHZH6E4T6zbX+ZPUXwLiigwKGpUkAl7k+5QcyBhoCy0sKda9tizYjmRyZkfaKEFscbbtUJ2TW8Venh9l10IkU7hmLUegp13ez+U1gTBCincldrOzLsTPs8lhn3PsKOLav3IGFm5f3vy34RaTxEnC9lwIDAQAB"
