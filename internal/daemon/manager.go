@@ -211,14 +211,18 @@ func (m *Manager) to(ctx context.Context, j *store.Job, s store.State, detail st
 	if s != store.Active && s != store.Queued && s != store.Seeding {
 		m.prog.forget(j.ID)
 	}
+	had := s == store.Done && hasSecrets(j)
 	j = m.set(ctx, j, string(s), detail, func(x *store.Job) {
 		x.State = s
 		if fn != nil {
 			fn(x)
 		}
+		if s == store.Done {
+			dropSecrets(x)
+		}
 	})
 	if s == store.Done {
-		j = m.finished(ctx, j)
+		j = m.finished(ctx, j, had)
 	}
 	return j
 }

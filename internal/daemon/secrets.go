@@ -14,30 +14,34 @@ import (
 // redaction uses the same list.
 var SecretOptions = []string{"header", "http-passwd", "ftp-passwd"}
 
-// finished runs once a job is done: it stamps the origin, then drops the
-// secret options from the row (no event). A removed job keeps them while an
-// undo can still bring it back; purge scrubs those later.
-func (m *Manager) finished(ctx context.Context, j *store.Job) *store.Job {
+func hasSecrets(j *store.Job) bool {
+	return slices.ContainsFunc(SecretOptions, func(k string) bool { _, ok := j.Options[k]; return ok })
+}
+
+// dropSecrets removes the secret options from x. Callers run it in the same
+// write that marks the job done, so no reader ever sees a done job with them.
+// A removed job keeps them while an undo can still bring it back; purge
+// scrubs those later.
+func dropSecrets(x *store.Job) {
+	if !hasSecrets(x) {
+		return
+	}
+	x.Options = maps.Clone(x.Options)
+	for _, k := range SecretOptions {
+		delete(x.Options, k)
+	}
+}
+
+// finished runs once a job is done: it stamps the origin and, when the done
+// write dropped secrets, checkpoints the WAL so they leave the disk too.
+func (m *Manager) finished(ctx context.Context, j *store.Job, hadSecrets bool) *store.Job {
 	m.stampOrigin(ctx, j)
-	has := slices.ContainsFunc(SecretOptions, func(k string) bool { _, ok := j.Options[k]; return ok })
-	if !has {
-		return j
-	}
-	j2, err := m.st.UpdateJob(ctx, j.ID, func(x *store.Job) error {
-		x.Options = maps.Clone(x.Options)
-		for _, k := range SecretOptions {
-			delete(x.Options, k)
+	if hadSecrets {
+		if err := m.st.Checkpoint(ctx); err != nil {
+			m.log.Warn("checkpoint after dropping credentials", "err", err)
 		}
-		return nil
-	})
-	if err != nil {
-		m.log.Warn("drop stored credentials", "job", j.ID, "err", err)
-		return j
 	}
-	if err := m.st.Checkpoint(ctx); err != nil {
-		m.log.Warn("checkpoint after dropping credentials", "err", err)
-	}
-	return j2
+	return j
 }
 
 // scrubSecrets clears the secrets of finished jobs and of jobs removed

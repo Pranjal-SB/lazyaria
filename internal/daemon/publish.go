@@ -103,6 +103,7 @@ func (m *Manager) publish(ctx context.Context, j *store.Job) (*store.Job, error)
 	}
 	name, now := p.Name, m.now()
 	p.Temp, p.TempIno, p.TempDev, p.Building = "", 0, 0, ""
+	had := !p.Seed && hasSecrets(j)
 	j2, err := m.change(ctx, j.ID, "published", name, func(x *store.Job) {
 		x.State, x.Staged, x.Publish, x.Name = store.Done, false, p, name
 		if p.Seed {
@@ -112,6 +113,9 @@ func (m *Manager) publish(ctx context.Context, j *store.Job) (*store.Job, error)
 		}
 		x.FinishedAt, x.RetryCount, x.RetryAt = &now, 0, nil
 		x.ErrorKind, x.ErrorCode, x.ErrorMsg = nil, nil, nil
+		if x.State == store.Done {
+			dropSecrets(x)
+		}
 	})
 	if err != nil {
 		return m.publishFailed(ctx, j, err)
@@ -123,7 +127,7 @@ func (m *Manager) publish(ctx context.Context, j *store.Job) (*store.Job, error)
 	}
 	m.prog.forget(j.ID)
 	m.dropStaging(j)
-	return m.finished(ctx, j), nil
+	return m.finished(ctx, j, had), nil
 }
 
 // publishEntry moves entry i of p into j.Dir: rename, or copy where the
