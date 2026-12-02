@@ -442,3 +442,59 @@ func TestSecondSignalForcesExit(t *testing.T) {
 		t.Errorf("aria2c %d outlived a forced daemon exit", ariaPID)
 	}
 }
+
+func TestDaemonStopGraceful(t *testing.T) {
+	testutil.RequireAria2(t)
+	e := newEnv(t, "")
+	cmd := e.cmd("daemon")
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	waited := make(chan error, 1) // reaps the daemon, or stop would see a zombie
+	go func() { waited <- cmd.Wait() }()
+	c := e.dial()
+	evs, _, err := c.Subscribe(bg, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ariaPID := aria2Child(t, cmd.Process.Pid)
+	out, err := e.cmd("daemon", "stop").CombinedOutput()
+	if err != nil || !strings.Contains(string(out), "stopped") {
+		t.Fatalf("daemon stop: %v, %q", err, out)
+	}
+	sawStopping := false
+	timeout := time.After(5 * time.Second)
+	for open := true; open; {
+		select {
+		case ev, ok := <-evs:
+			if !ok {
+				open = false
+			} else if ev.Type == daemon.EvStopping {
+				sawStopping = true
+			}
+		case <-timeout:
+			t.Fatal("subscriber channel did not close")
+		}
+	}
+	if !sawStopping {
+		t.Error("no daemon.stopping event before the channel closed")
+	}
+	if err := <-waited; err != nil {
+		t.Fatalf("daemon exit: %v, want 0", err)
+	}
+	if ariaPID != 0 && alive(ariaPID) {
+		t.Errorf("aria2c %d outlived the daemon", ariaPID)
+	}
+	st, err := store.Open(e.p.DB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if err := st.SetSetting(bg, "ui.glyphs", "ascii"); err != nil {
+		t.Errorf("database still locked after shutdown: %v", err)
+	}
+	out, err = e.cmd("daemon", "stop").CombinedOutput()
+	if err != nil || !strings.Contains(string(out), "lazyaria is not running") {
+		t.Fatalf("second stop: %v, %q", err, out)
+	}
+}

@@ -105,6 +105,7 @@ type fakeHandler struct {
 	addErr     error
 	upgradeErr error
 	upgrades   int
+	stops      int
 	observers  []int
 	clients    []int
 	filters    []store.Filter // of each Snapshot
@@ -132,6 +133,13 @@ func (f *fakeHandler) Upgrade(context.Context) error {
 	defer f.mu.Unlock()
 	f.upgrades++
 	return f.upgradeErr
+}
+
+func (f *fakeHandler) Stop(context.Context) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.stops++
+	return nil
 }
 
 func (f *fakeHandler) RestartEngine(context.Context) error { return nil }

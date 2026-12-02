@@ -32,6 +32,7 @@ func (c *conn) methods() handler.Map {
 			r, err := h.Status(ctx)
 			return r, toWire(err)
 		}),
+		"daemon.stop":    handler.New(func(ctx context.Context) (empty, error) { return ok(h.Stop(ctx)) }),
 		"daemon.upgrade": handler.New(func(ctx context.Context) (empty, error) { return ok(h.Upgrade(ctx)) }),
 		"engine.restart": handler.New(func(ctx context.Context) (empty, error) { return ok(h.RestartEngine(ctx)) }),
 

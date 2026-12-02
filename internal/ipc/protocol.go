@@ -29,6 +29,8 @@ type Handler interface {
 	Hello(ctx context.Context, p HelloParams) (HelloResult, error)
 	Status(ctx context.Context) (Status, error)
 	Upgrade(ctx context.Context) error
+	// Stop queues a clean exit, as SIGTERM does; the reply goes out first.
+	Stop(ctx context.Context) error
 	RestartEngine(ctx context.Context) error
 
 	Add(ctx context.Context, p daemon.AddParams) (*store.Job, error)

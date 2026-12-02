@@ -39,6 +39,9 @@ func (h handler) Status(context.Context) (ipc.Status, error) {
 	}, nil
 }
 
+// Stop only queues the exit, so this call's reply goes out first.
+func (h handler) Stop(context.Context) error { h.d.requestStop(); return nil }
+
 // Upgrade only queues the upgrade, so this call's reply goes out first.
 func (h handler) Upgrade(ctx context.Context) error { return h.d.requestUpgrade(ctx) }
 

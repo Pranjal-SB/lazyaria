@@ -59,6 +59,7 @@ type daemonProc struct {
 	hup        chan os.Signal
 	wake       chan struct{}
 	upgradeReq chan struct{}
+	stopReq    chan struct{}
 }
 
 // run starts the daemon, calls ready once it serves, and blocks until it
@@ -69,7 +70,7 @@ func (d *daemonProc) run(ctx context.Context, ready func()) (int, error) {
 	signal.Notify(d.hup, syscall.SIGHUP)
 	defer signal.Stop(d.hup)
 	d.started, d.env = time.Now(), os.Environ()
-	d.wake, d.upgradeReq = make(chan struct{}, 1), make(chan struct{}, 1)
+	d.wake, d.upgradeReq, d.stopReq = make(chan struct{}, 1), make(chan struct{}, 1), make(chan struct{}, 1)
 	d.flags = map[string]string{}
 	if d.mode != "" {
 		d.flags["daemon.mode"] = d.mode

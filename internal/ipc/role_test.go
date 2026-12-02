@@ -195,3 +195,21 @@ func TestNoBuiltinRPCMethods(t *testing.T) {
 		t.Fatalf("err = %v, want method not found", err)
 	}
 }
+
+func TestCaptureRoleCannotStop(t *testing.T) {
+	f := newFake()
+	c, _ := serve(t, f)
+	c.Role = RoleCapture
+	ctx := context.Background()
+	if _, _, err := c.Hello(ctx, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Stop(ctx); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("err = %v, want forbidden", err)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.stops != 0 {
+		t.Fatalf("a forbidden stop reached the handler: %d", f.stops)
+	}
+}

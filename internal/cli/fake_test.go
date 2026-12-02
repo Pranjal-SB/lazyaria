@@ -44,6 +44,7 @@ type fake struct {
 	dropAdded    bool  // Add answers but keeps no row, as if removed at once
 	version      string
 	upgrades     int
+	stops        int
 	snapLimit    int            // limit of the last Snapshot
 	snapIDs      []string       // ids of the last Snapshot
 	snapPrefixes []string       // id prefixes of the last Snapshot
@@ -80,6 +81,18 @@ func (f *fake) Upgrade(context.Context) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.upgrades++
+	return nil
+}
+
+// Stop runs the test's stop hook, which may end a stand-in process.
+func (f *fake) Stop(context.Context) error {
+	f.mu.Lock()
+	f.stops++
+	fn := f.stop
+	f.mu.Unlock()
+	if fn != nil {
+		fn()
+	}
 	return nil
 }
 

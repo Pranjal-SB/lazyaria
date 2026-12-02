@@ -57,6 +57,10 @@ func (d *daemonProc) loop(ctx context.Context) (upgrade bool) {
 			} else {
 				d.log.Info("config reloaded")
 			}
+		case <-d.stopReq:
+			d.log.Info("stop requested, shutting down")
+			time.Sleep(stopGrace)
+			return false
 		case <-d.upgradeReq:
 			return true
 		case <-tick.C:
@@ -72,6 +76,10 @@ func (d *daemonProc) loop(ctx context.Context) (upgrade bool) {
 		}
 	}
 }
+
+// stopGrace lets the stopping event reach subscribers before stopServe
+// closes their connections.
+const stopGrace = 300 * time.Millisecond
 
 func idleExit(s *config.Settings) time.Duration {
 	d, err := config.ParseDuration(s.Daemon.IdleExit)

@@ -116,10 +116,15 @@ func stopRunningDaemon(ctx context.Context, out io.Writer) error {
 	}
 	fmt.Fprintln(out, "stopped the running daemon; running downloads continue under the service")
 	// The lock goes with the process, so wait for the process, not the socket.
-	deadline := time.Now().Add(stopTimeout)
-	for syscall.Kill(st.PID, 0) == nil {
+	return waitExit(st.PID, stopTimeout)
+}
+
+// waitExit polls until the process is gone or d has passed.
+func waitExit(pid int, d time.Duration) error {
+	deadline := time.Now().Add(d)
+	for syscall.Kill(pid, 0) == nil {
 		if time.Now().After(deadline) {
-			return fmt.Errorf("the running daemon (pid %d) did not exit within %s; stop it and try again", st.PID, stopTimeout)
+			return fmt.Errorf("the running daemon (pid %d) did not exit within %s; stop it and try again", pid, d)
 		}
 		time.Sleep(100 * time.Millisecond)
 	}

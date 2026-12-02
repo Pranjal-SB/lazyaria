@@ -113,6 +113,9 @@ func (c *Client) Status(ctx context.Context) (Status, error) {
 	return r, err
 }
 
+// Stop asks the daemon to exit cleanly; it is still shutting down when this returns.
+func (c *Client) Stop(ctx context.Context) error { return c.call(ctx, "daemon.stop", nil, nil) }
+
 func (c *Client) Upgrade(ctx context.Context) error { return c.call(ctx, "daemon.upgrade", nil, nil) }
 func (c *Client) RestartEngine(ctx context.Context) error {
 	return c.call(ctx, "engine.restart", nil, nil)

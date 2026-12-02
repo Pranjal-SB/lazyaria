@@ -125,6 +125,15 @@ func (d *daemonProc) requestUpgrade(ctx context.Context) error {
 	return nil
 }
 
+// requestStop queues a clean exit and tells subscribers it is coming.
+func (d *daemonProc) requestStop() {
+	d.bus.Publish(daemon.Event{Type: daemon.EvStopping})
+	select {
+	case d.stopReq <- struct{}{}:
+	default:
+	}
+}
+
 // updateInfo is what status reports about releases.
 func (d *daemonProc) updateInfo() ipc.Update {
 	st := update.LoadState(d.updateState())

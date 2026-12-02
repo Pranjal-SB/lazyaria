@@ -60,8 +60,9 @@ commands:
             connect lazyaria to your browsers
   update    install a newer lazyaria now if one is out, or print
             the command that updates this copy
-  daemon [--detach] [--mode on-demand|always]
-            run the daemon (normally started automatically)
+  daemon [--detach] [--mode on-demand|always] | stop
+            run the daemon (normally started automatically), or
+            stop the running one cleanly
   version   print the version and IPC protocol
   help      show this help
 
@@ -108,8 +109,9 @@ config list [--json] | get KEY | set KEY VALUE | reset KEY | edit | path | keys
 ## daemon
 
 ```text
-daemon [--detach] [--mode on-demand|always]
-          run the daemon (normally started automatically)
+daemon [--detach] [--mode on-demand|always] | stop
+          run the daemon (normally started automatically), or
+          stop the running one cleanly
 ```
 
 Flags:

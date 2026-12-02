@@ -287,5 +287,8 @@ func (m *Manager) Search(ctx context.Context, q string, limit, offset int) ([]*s
 // EvConfigChanged tells subscribers the settings changed; they re-read them.
 const EvConfigChanged = "config.changed"
 
+// EvStopping tells subscribers the daemon is shutting down on request.
+const EvStopping = "daemon.stopping"
+
 // ConfigChanged tells subscribers a settings change took effect.
 func (m *Manager) ConfigChanged() { m.bus.Publish(Event{Type: EvConfigChanged}) }
