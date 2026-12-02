@@ -1,8 +1,14 @@
+import { DOCS_URL } from "./names.js";
+
 const api = globalThis.browser ?? globalThis.chrome;
 const $ = (id) => document.getElementById(id);
+$("docs").href = DOCS_URL;
 
 async function render() {
-  const { enabled = true, neverSites = [] } = await api.storage.local.get({ enabled: true, neverSites: [] });
+  const { enabled = true, neverSites = [], hostState = null } = await api.storage.local.get({ enabled: true, neverSites: [], hostState: null });
+  // lazyaria's version is shown only when the host has already told the extension (hostState).
+  const host = hostState && hostState.reply && hostState.reply.version;
+  $("versions").textContent = "extension " + api.runtime.getManifest().version + (host ? " · lazyaria " + host : "");
   $("enabled").checked = enabled !== false;
   $("enabled-word").textContent = enabled !== false ? "Capture on" : "Capture off";
   $("none").hidden = neverSites.length > 0;

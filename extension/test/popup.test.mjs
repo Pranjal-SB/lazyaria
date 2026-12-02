@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recentRow, recentParts, neverFlags } from "../src/rows.js";
+import { recentRow, recentParts, neverFlags, stateLook } from "../src/rows.js";
 
 const entry = (over = {}) => ({ token: "t".repeat(32), name: "f.iso", outcome: "started", ...over });
 
@@ -53,4 +53,12 @@ test("the never-capture button is offered once per host, on its newest row", () 
 test("a host already on the never list gets no button", () => {
   const rows = [{ host: "a.com" }, { host: "b.com" }, { host: "a.com" }];
   assert.deepEqual(neverFlags(rows, ["a.com"]), [false, true, false]);
+});
+
+test("state words get a colour class and the percent for the piece bar", () => {
+  assert.deepEqual(stateLook("downloading 62%"), { cls: "now", pct: 62 });
+  assert.deepEqual(stateLook("downloading"), { cls: "now", pct: -1 });
+  assert.deepEqual(stateLook("done"), { cls: "done", pct: -1 });
+  assert.deepEqual(stateLook("waiting for you"), { cls: "wait", pct: -1 });
+  assert.deepEqual(stateLook("failed"), { cls: "", pct: -1 });
 });

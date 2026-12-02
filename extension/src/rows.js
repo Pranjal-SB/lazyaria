@@ -45,3 +45,12 @@ function word(entry, item) {
       return item.state || "queued";
   }
 }
+
+// How the popup draws a state word: its colour class, and the percent for the piece bar (-1: no bar).
+export function stateLook(text) {
+  const m = /^downloading (\d+)%$/.exec(text);
+  if (m) return { cls: "now", pct: Number(m[1]) };
+  if (text === "done") return { cls: "done", pct: -1 };
+  if (text === "waiting for you") return { cls: "wait", pct: -1 };
+  return { cls: text.startsWith("downloading") ? "now" : "", pct: -1 };
+}

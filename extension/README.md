@@ -13,6 +13,17 @@ The CRX needs the signing key: `-key FILE`, else `$LAZYARIA_CRX_KEY`, else
 `~/.local/share/lazyaria-dev/crx-key.pem`. Without a key the CRX is skipped.
 A key whose public half is not `browser.ChromiumKey` is refused.
 
+## Icons and wordmark
+
+`src/icons/*.png` come from the site's monogram (`site/src/lib/monogram.mjs`):
+
+    node tools/exticons/icons.mjs
+
+It needs `rsvg-convert`. The inline wordmark in `popup.html` and `options.html` is drawn from
+JetBrains Mono Bold outlines (`(cd site && npm ci)` first, then `node tools/exticons/wordmark.mjs`).
+Neither is part of `go generate .`; the outputs are committed. `src/fonts/` holds Hanken Grotesk
+(latin, variable) from `@fontsource-variable/hanken-grotesk` 5.3.0, with its OFL licence.
+
 ## Load for development
 
 Chromium family: open `chrome://extensions`, turn on developer mode, choose

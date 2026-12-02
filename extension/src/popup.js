@@ -1,7 +1,7 @@
 import { DOCS_URL, PROTOCOL } from "./names.js";
 import { sendHost, makePortClient } from "./host.js";
 import { createPoller, isLive, diffRows } from "./poll.js";
-import { recentParts, neverFlags } from "./rows.js";
+import { recentParts, neverFlags, stateLook } from "./rows.js";
 import { versionNote } from "./version.js";
 import { firstPending, removePending, startPending } from "./pending.js";
 
@@ -36,6 +36,26 @@ const poller = createPoller({
   live: isLive,
 });
 
+const CELLS = 32;
+// The state word and, while downloading with a known percent, the piece bar under the name.
+function paintState(li, text) {
+  const st = li.querySelector(".state");
+  const look = stateLook(text);
+  st.textContent = text;
+  st.className = ("state " + look.cls).trim();
+  let bar = li.querySelector(".bar");
+  if (look.pct < 0) return bar && bar.remove();
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.className = "bar";
+    bar.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < CELLS; i++) bar.append(document.createElement("i"));
+    li.querySelector(".line").after(bar);
+  }
+  const done = Math.floor((CELLS * look.pct) / 100);
+  [...bar.children].forEach((c, i) => { c.className = i < done ? "d" : i < done + 2 ? "n" : "p"; });
+}
+
 function makeRow(entry, state) {
   const li = document.createElement("li");
   const line = document.createElement("div");
@@ -46,9 +66,9 @@ function makeRow(entry, state) {
   name.title = entry.name; // the full name when the line is cut
   const st = document.createElement("span");
   st.className = "state";
-  st.textContent = state;
   line.append(name, st);
   li.append(line);
+  paintState(li, state);
   if (entry.never) {
     const b = document.createElement("button");
     b.type = "button";
@@ -68,6 +88,8 @@ async function render({ poll = true } = {}) {
 
   $("enabled").checked = local.enabled !== false;
   $("enabled-word").textContent = local.enabled !== false ? "Capture on" : "Capture off";
+  document.querySelector(".wm").classList.toggle("off", local.enabled === false);
+  $("recent").classList.toggle("off", local.enabled === false);
 
   const note = versionNote(VERSION, local.hostState && local.hostState.reply);
   $("note").hidden = !note;
@@ -86,7 +108,7 @@ async function render({ poll = true } = {}) {
     lis = entries.map((e, i) => makeRow(e, next[i].text));
     list.replaceChildren(...lis);
   } else {
-    for (const u of d.updates) lis[u.index].querySelector(".state").textContent = u.text; // in place: focus stays
+    for (const u of d.updates) paintState(lis[u.index], u.text); // in place: focus stays
   }
   shown = next;
   $("empty").hidden = local.recent.length > 0;
