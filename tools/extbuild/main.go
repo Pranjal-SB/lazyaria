@@ -126,7 +126,7 @@ func manifest(base []byte, target, version string) ([]byte, error) {
 		m["background"] = map[string]any{"service_worker": "background.js", "type": "module"}
 	case "firefox":
 		m["background"] = map[string]any{"scripts": []string{"background.js"}, "type": "module"}
-		m["browser_specific_settings"] = map[string]any{"gecko": map[string]any{"id": browser.GeckoID, "strict_min_version": "128.0", "data_collection_permissions": map[string]any{"required": []string{"none"}}}}
+		m["browser_specific_settings"] = map[string]any{"gecko": map[string]any{"id": browser.GeckoID, "strict_min_version": "140.0", "data_collection_permissions": map[string]any{"required": []string{"none"}}}}
 	}
 	return json.MarshalIndent(m, "", "  ")
 }

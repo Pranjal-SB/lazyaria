@@ -86,7 +86,7 @@ func TestManifestFirefox(t *testing.T) {
 		t.Error("firefox manifest has a key")
 	}
 	g := m["browser_specific_settings"].(map[string]any)["gecko"].(map[string]any)
-	if g["id"] != browser.GeckoID || g["strict_min_version"] != "128.0" {
+	if g["id"] != browser.GeckoID || g["strict_min_version"] != "140.0" {
 		t.Errorf("gecko %v", g)
 	}
 	dc, _ := g["data_collection_permissions"].(map[string]any)
