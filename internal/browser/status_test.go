@@ -248,9 +248,8 @@ func TestStatusOffer(t *testing.T) {
 	for _, s := range StatusAll(e) {
 		got[s.ID] = s.Offer
 	}
-	// Firefox cannot finish while there is no add-on to install.
-	if !got["chromium"] || got["firefox"] {
-		t.Fatalf("offer = %v, want chromium only", got)
+	if !got["chromium"] || !got["firefox"] {
+		t.Fatalf("offer = %v, want both", got)
 	}
 	writeOurFiles(t, e, mustB(t, "chromium"))
 	mustWrite(t, filepath.Join(e.configHome(), "chromium", "Default", "Preferences"),
