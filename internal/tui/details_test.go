@@ -1,7 +1,9 @@
 package tui
 
 import (
+	"context"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -180,19 +182,19 @@ func TestDetailsWrapsErrorHidesEngineEvent(t *testing.T) {
 	}
 }
 
-// A change while a details fetch runs is fetched again, a reply that comes
-// back after a newer one does not replace it, and the program reports
-// itself busy until the newest reply is in.
+// A change while a details call runs is fetched once that call ends, the
+// newest reply is the one kept, a reply from an older connection or for
+// another job replaces nothing, and the program reports itself busy until
+// the newest reply is in.
 func TestDetailsKeepNewestReply(t *testing.T) {
 	a := job(1, "a.iso", store.Active, daemon.ActPause)
 	d := newFakeDaemon(a)
 	m := connectedModel(t, 120, 32, d)
-	m = update(m, detailsTickMsg{m.detSeq}) // the first fetch starts
-	first := m.detN
-	m.detAt = m.detAt.Add(-detailsEvery) // the limit holds nothing back below
+	m = update(m, detailsTickMsg{m.detSeq}) // the first call starts
+	m.detAt = m.detAt.Add(-detailsEvery)    // the limit holds nothing back below
 	m = update(m, snapshotMsg{gen: m.gen, snap: d.snap, limit: m.limit()})
-	if m.detN == first {
-		t.Fatal("a change while a fetch runs was not fetched")
+	if !m.detAgain {
+		t.Fatal("a change while a call runs was not noted")
 	}
 	busy := func() bool {
 		reply := make(chan Probe, 1)
@@ -200,15 +202,68 @@ func TestDetailsKeepNewestReply(t *testing.T) {
 		return (<-reply).Busy
 	}
 	older, newer := daemon.Details{Job: a, Peers: 1}, daemon.Details{Job: a, Peers: 2}
-	m = update(m, detailsMsg{gen: m.gen, id: a.ID, n: first, d: older})
-	if !busy() {
-		t.Fatal("not busy while the newest fetch runs")
+	m = update(m, detailsMsg{gen: m.gen, id: a.ID, d: older})
+	if m.det.Peers != 1 || !m.detBusy || m.detAgain {
+		t.Fatalf("after the first reply: %d peers, busy %v, again %v; want 1, the second call running, nothing noted", m.det.Peers, m.detBusy, m.detAgain)
 	}
-	m = update(m, detailsMsg{gen: m.gen, id: a.ID, n: m.detN, d: newer}, detailsMsg{gen: m.gen, id: a.ID, n: first, d: older})
+	if !busy() {
+		t.Fatal("not busy while the second call runs")
+	}
+	m = update(m, detailsMsg{gen: m.gen, id: a.ID, d: newer},
+		detailsMsg{gen: m.gen - 1, id: a.ID, d: older}, detailsMsg{gen: m.gen, id: "other", d: older})
 	if m.det.Peers != 2 {
 		t.Fatalf("the pane holds the reply with %d peers, want the newest (2)", m.det.Peers)
 	}
 	if busy() {
 		t.Fatal("busy with the newest reply in")
 	}
+}
+
+// slowDetails answers Details slower than the job changes, counting the
+// calls in flight; each reply names its call in its peer count.
+type slowDetails struct {
+	*fakeDaemon
+	took             time.Duration
+	calls, now, most atomic.Int32
+}
+
+func (s *slowDetails) Details(ctx context.Context, id string, cells int) (daemon.Details, error) {
+	n := s.now.Add(1)
+	defer s.now.Add(-1)
+	for m := s.most.Load(); n > m && !s.most.CompareAndSwap(m, n); m = s.most.Load() {
+	}
+	time.Sleep(s.took)
+	d, err := s.fakeDaemon.Details(ctx, id, cells)
+	d.Peers = int(s.calls.Add(1))
+	return d, err
+}
+
+// A details call slower than the job's changes still updates the pane with
+// each reply, and only one call runs at a time.
+func TestDetailsSlowCallStillUpdates(t *testing.T) {
+	t.Parallel() // mostly sleeps
+	s := &slowDetails{fakeDaemon: newFakeDaemon(job(1, "a.iso", store.Active, daemon.ActPause)), took: detailsEvery + 200*time.Millisecond}
+	u := startTUI(t, options(t, s), 120, 32)
+	u.waitFor(t, "a.iso")
+	stop := make(chan struct{})
+	done := make(chan struct{})
+	go func() { // the job changes every 100 ms
+		defer close(done)
+		for i := int64(1); ; i++ {
+			select {
+			case <-stop:
+				return
+			case <-time.After(100 * time.Millisecond):
+				u.Send(frameMsg{f: daemon.Frame{Items: []daemon.ProgressItem{{ID: "a.iso", Done: i, Total: 1000}}}})
+			}
+		}
+	}()
+	u.waitFor(t, "2 peers")
+	u.waitFor(t, "3 peers")
+	close(stop)
+	<-done
+	if n := s.most.Load(); n != 1 {
+		t.Fatalf("%d details calls ran at once, want 1", n)
+	}
+	u.quit(t)
 }

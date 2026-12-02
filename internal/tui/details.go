@@ -27,7 +27,6 @@ const (
 type (
 	detailsMsg struct {
 		gen int
-		n   int // the fetch it answers
 		id  string
 		d   daemon.Details
 		err error
@@ -42,7 +41,7 @@ type (
 func (m *Model) watchDetails(msg tea.Msg) tea.Cmd {
 	j := m.selected()
 	if j == nil || m.d == nil || m.layout().details.w == 0 {
-		m.detID, m.detDue = "", false
+		m.detID, m.detDue, m.detAgain = "", false, false
 		return nil
 	}
 	if j.ID != m.detID {
@@ -63,15 +62,29 @@ func (m *Model) watchDetails(msg tea.Msg) tea.Cmd {
 		}
 	case snapshotMsg:
 		return m.refreshDetails()
+	case detailsMsg:
+		// The call that just ended may have read the job before a change
+		// that came while it ran: fetch once more, at once if the reply was
+		// for another job, else within the limit.
+		if m.detAgain {
+			m.detAgain = false
+			if msg.id != m.detID {
+				return m.fetchDetails()
+			}
+			return m.refreshDetails()
+		}
 	}
 	return nil
 }
 
 // refreshDetails fetches now when the last fetch is old enough, else once
-// it is. A fetch still running may have read the job before the change, so
-// it does not hold this one back; its reply is dropped (see gotDetails).
+// it is. While a call runs it only notes the change (see fetchDetails).
 func (m *Model) refreshDetails() tea.Cmd {
 	if m.detDue {
+		return nil
+	}
+	if m.detBusy {
+		m.detAgain = true
 		return nil
 	}
 	wait := detailsEvery - m.now().Sub(m.detAt)
@@ -83,26 +96,32 @@ func (m *Model) refreshDetails() tea.Cmd {
 	return tea.Tick(wait, func(time.Time) tea.Msg { return detailsTickMsg{seq} })
 }
 
+// fetchDetails starts a details call, one at a time: while one runs, a
+// slow daemon would otherwise pile calls up. The change is fetched once
+// that call ends.
 func (m *Model) fetchDetails() tea.Cmd {
-	m.detN++
+	if m.detBusy {
+		m.detAgain = true
+		return nil
+	}
 	m.detAt, m.detBusy = m.now(), true
-	gen, n, d, id, cells := m.gen, m.detN, m.d, m.detID, max(m.layout().details.w-4, 1)*pieceRows
+	gen, d, id, cells := m.gen, m.d, m.detID, max(m.layout().details.w-4, 1)*pieceRows
 	return m.cmd(func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
 		defer cancel()
 		r, err := d.Details(ctx, id, cells)
-		return detailsMsg{gen, n, id, r, err}
+		return detailsMsg{gen, id, r, err}
 	})
 }
 
-// gotDetails keeps the reply to the newest fetch, for the job still
-// selected: fetches can overlap, and an older reply may come in last.
+// gotDetails keeps a reply for the job still selected, from the current
+// connection; a reply from an older one ends no call of this one.
 func (m *Model) gotDetails(msg detailsMsg) {
-	if msg.n != m.detN {
+	if msg.gen != m.gen {
 		return
 	}
 	m.detBusy = false
-	if msg.gen == m.gen && msg.err == nil && msg.id == m.detID {
+	if msg.err == nil && msg.id == m.detID {
 		m.det = msg.d
 	}
 }
