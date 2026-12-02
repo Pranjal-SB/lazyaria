@@ -2,6 +2,8 @@ package tui
 
 import (
 	"context"
+	"errors"
+	"github.com/charmbracelet/x/ansi"
 	"slices"
 	"strings"
 	"testing"
@@ -128,4 +130,59 @@ func TestFirstRunDesktopGolden(t *testing.T) {
 			o.Desktop = sampleDesktop()
 		}}
 	t.Run(tc.name, func(t *testing.T) { runGolden(t, tc) })
+}
+
+// A part that fails does not hide the one that worked before it.
+func TestInstallDesktopKeepsEarlierSuccess(t *testing.T) {
+	f := &errOnLinks{fakeDesktop: sampleDesktop()}
+	text, bad := installDesktop(f, []desktop.Part{desktop.App, desktop.Links})
+	if want := textDeskAppOn + "; no xdg-mime"; text != want || !bad {
+		t.Fatalf("toast %q bad %v, want %q", text, bad, want)
+	}
+}
+
+type errOnLinks struct{ *fakeDesktop }
+
+func (e *errOnLinks) Install(ps ...desktop.Part) ([]desktop.Status, error) {
+	if ps[0] == desktop.Links {
+		return nil, errors.New("no xdg-mime")
+	}
+	return e.fakeDesktop.Install(ps...)
+}
+
+// The Start line, the error and the keys stay on a short screen with
+// every choice offered.
+func TestFirstRunDesktopFitsTightScreen(t *testing.T) {
+	b := sampleBrowsers()
+	f := sampleDesktop()
+	o := browserFirstRunOptions(t, b, newFakeDaemon())
+	o.Desktop = f
+	o.StartAtLogin = func(context.Context) error { return nil }
+	m := update(New(o), tea.WindowSizeMsg{Width: 80, Height: 24}, connectedMsg{d: newFakeDaemon()},
+		firstRunListMsg{toConnect: browsersToConnect(b), desk: f.Status()})
+	m.first.err = "config refused"
+	v := ansi.Strip(m.View().Content)
+	for _, w := range []string{"[ Start ]", "config refused", "enter start   tab next", labelDeskLinks, "Connect browsers"} {
+		if !strings.Contains(v, w) {
+			t.Fatalf("no %q:\n%s", w, v)
+		}
+	}
+}
+
+func TestFirstRunDesktopTightGolden(t *testing.T) {
+	refused := sampleDaemon()
+	refused.fail = map[string]error{"ConfigSet": errors.New("config refused")}
+	for _, tc := range []goldenCase{
+		{name: "firstrun_all_80x24_ansi", d: sampleDaemon(), wait: labelDeskApp},
+		{name: "firstrun_all_err_80x24_ansi", d: refused, keys: []tea.Msg{key("enter")}, wait: "config refused"},
+	} {
+		tc.w, tc.h, tc.profile = 80, 24, colorprofile.ANSI
+		tc.set = func(o *Options) {
+			o.Settings.UI.FirstRun = true
+			o.StartAtLogin = func(context.Context) error { return nil }
+			o.Browsers = sampleBrowsers()
+			o.Desktop = sampleDesktop()
+		}
+		t.Run(tc.name, func(t *testing.T) { runGolden(t, tc) })
+	}
 }

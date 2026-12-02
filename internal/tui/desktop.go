@@ -65,12 +65,13 @@ func (m Model) readTab() tea.Cmd {
 // deskOn says whether a state is a turned-on one, which enter turns off.
 func deskOn(s desktop.State) bool { return s == desktop.Installed || s == desktop.Default }
 
-// installDesktop turns parts on and says how it went, in one line.
+// installDesktop turns parts on and says how it went, in one line: what
+// worked, then the first error, after which it stops.
 func installDesktop(d DesktopSetup, parts []desktop.Part) (text string, bad bool) {
 	var out []string
 	for _, p := range parts {
 		if _, err := d.Install(p); err != nil {
-			return err.Error(), true
+			return strings.Join(append(out, err.Error()), "; "), true
 		}
 		out = append(out, deskToasts[p][0])
 	}

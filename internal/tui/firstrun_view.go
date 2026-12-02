@@ -39,13 +39,34 @@ func (m Model) glyphNote(i int) string {
 	return s
 }
 
-// firstRunView draws the screen at most maxW by maxH, with its clickable parts.
+// firstRunView draws the screen at most maxW by maxH, with its clickable
+// parts. When the height is tight it drops the "coming later" text, then
+// the blank lines, so the Start line, the error and the keys always show.
 func (m Model) firstRunView(maxW, maxH int) overlay {
-	t, f := m.theme, m.first
 	w := min(firstRunMaxW, maxW)
+	var lines []string
+	var hits []hitArea
+	for level := 0; level <= 2; level++ {
+		if lines, hits = m.firstRunLines(w, level); len(lines)+2 <= maxH {
+			break
+		}
+	}
+	t := m.theme
+	return overlay{pane(t, titleWelcome, strings.Join(lines, "\n"), w, min(len(lines)+2, maxH), true), clipHits(hits, w)}
+}
+
+// firstRunLines lays the screen out w wide. level 1 leaves out the
+// "coming later" text, level 2 also the blank lines.
+func (m Model) firstRunLines(w, level int) ([]string, []hitArea) {
+	t, f := m.theme, m.first
 	in := max(w-6, 1)
 	var lines []string
 	var hits []hitArea
+	spacer := func() {
+		if level < 2 {
+			lines = append(lines, "")
+		}
+	}
 	add := func(s string) { lines = append(lines, "  "+s) }
 	hit := func(stop int, opt string, x, w int) {
 		hits = append(hits, hitArea{layerModal + frIDs[stop] + opt, 3 + x, len(lines), w, 1})
@@ -59,7 +80,7 @@ func (m Model) firstRunView(maxW, maxH int) overlay {
 	for _, l := range strings.Split(ansi.Wordwrap(textWelcome, in, ""), "\n") {
 		add(l)
 	}
-	lines = append(lines, "")
+	spacer()
 	label := t.muted.Render(labelSaveTo)
 	if f.focus == frDir {
 		label = t.accent.Bold(true).Render(labelSaveTo)
@@ -68,7 +89,7 @@ func (m Model) firstRunView(maxW, maxH int) overlay {
 	hit(frDir, "", 0, in)
 	add(f.dir.View())
 	hit(frDir, "", 0, in)
-	lines = append(lines, "")
+	spacer()
 	for i, b := range f.boxes {
 		stop := frCheck + i
 		if !f.offered(stop) {
@@ -98,11 +119,13 @@ func (m Model) firstRunView(maxW, maxH int) overlay {
 	}
 	choice(frMouse, labelMouse, mouseChoices, mouseNotes[f.choice[0]])
 	choice(frGlyphs, labelGlyphs, glyphChoices, m.glyphNote(f.choice[1]))
-	lines = append(lines, "")
-	for _, l := range strings.Split(ansi.Wordwrap(textLater, in, ""), "\n") {
-		add(t.muted.Render(l))
+	if level == 0 {
+		spacer()
+		for _, l := range strings.Split(ansi.Wordwrap(textLater, in, ""), "\n") {
+			add(t.muted.Render(l))
+		}
+		spacer()
 	}
-	lines = append(lines, "")
 	btn := form.Buttons{Labels: []string{btnStart}, Focus: -1}
 	if f.focus == frStart {
 		btn.Focus = 0
@@ -122,8 +145,8 @@ func (m Model) firstRunView(maxW, maxH int) overlay {
 	if f.err != "" {
 		add(t.bad.Render(truncate(f.err, in, t.G.ellipsis)))
 	} else {
-		lines = append(lines, "")
+		spacer()
 	}
 	add(t.muted.Render(truncate(textFirstRunKeys, in, t.G.ellipsis)))
-	return overlay{pane(t, titleWelcome, strings.Join(lines, "\n"), w, min(len(lines)+2, maxH), true), clipHits(hits, w)}
+	return lines, hits
 }

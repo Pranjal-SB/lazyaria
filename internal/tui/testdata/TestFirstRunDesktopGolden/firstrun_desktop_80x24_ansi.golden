@@ -9,7 +9,7 @@
 [34m│[m [34m│[m  [x] Check for updates  [90monly the latest version number is fetched[m        [34m│[m [34m│[m
 [34m│[m [34m│[m  [x] Install updates automatically  [90monly for script installs[m             [34m│[m [34m│[m
 [34m│[m [34m│[m  [ ] Add lazyaria to your app list  [90mopens it in a terminal[m               [34m│[m [34m│[m
-[34m│[m [34m│[m  [ ] Open magnet links and .torrent files  [90mwith lazyaria; turning it o…[m  [34m│[m [34m│[m
+[34m│[m [34m│[m  [ ] Open magnet links and .torrent files  [90mturn off to give them back[m    [34m│[m [34m│[m
 [34m│[m [34m│[m  Mouse    [all]  cell   off    [90mclick, scroll and hover[m                   [34m│[m [34m│[m
 [34m│[m [34m│[m  Glyphs   [auto]  unicode   ascii   nerd    [90m↓ ‖ ✓  no local Nerd Font[m    [34m│[m [34m│[m
 [34m│[m [34m│[m                                                                          [34m│[m [34m│[m

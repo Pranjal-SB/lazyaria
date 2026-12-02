@@ -1,0 +1,24 @@
+ [1mlazyaria[m   [34m↓[m 12.1 MiB/s [34m  ▁▂▂▃▅▆▅▄▆█[m   [90m↑ 512.0 KiB/s[m                [32m●[m aria2 ok
+
+  [34m╭─[m [34;1mWelcome[m [34m────────────────────────────────────────────────────────────────╮[m
+  [34m│[m  Welcome to lazyaria. It works as it is; change anything first if you    [34m│[m
+[34m╭─│[m  like.                                                                   [34m│─╮[m
+[34m│▌│[m                                                                          [34m│[m [34m│[m
+[34m│▌│[m  [90mSave to[m                                                                 [34m│[m [34m│[m
+[34m│[m [34m│[m  /dl                                                                     [34m│[m [34m│[m
+[34m│[m [34m│[m                                                                          [34m│[m [34m│[m
+[34m│[m [34m│[m  [x] Check for updates  [90monly the latest version number is fetched[m        [34m│[m [34m│[m
+[34m│[m [34m│[m  [x] Install updates automatically  [90monly for script installs[m             [34m│[m [34m│[m
+[34m│[m [34m│[m  [ ] Start with login  [90mkeeps downloads going in the background[m           [34m│[m [34m│[m
+[34m│[m [34m│[m  [x] Connect browsers (Chromium)  [90msends the downloads you click to laz…[m  [34m│[m [34m│[m
+[34m│[m [34m│[m  [ ] Add lazyaria to your app list  [90mopens it in a terminal[m               [34m│[m [34m│[m
+[34m│[m [34m│[m  [ ] Open magnet links and .torrent files  [90mturn off to give them back[m    [34m│[m [34m│[m
+[34m│[m [34m│[m  Mouse    [all]  cell   off    [90mclick, scroll and hover[m                   [34m│[m [34m│[m
+[34m│[m [34m│[m  Glyphs   [auto]  unicode   ascii   nerd    [90m↓ ‖ ✓  no local Nerd Font[m    [34m│[m [34m│[m
+[34m│[m [34m│[m  [34;1;7m[ Start ][m  [90mchange any of this later: press , or run lazyaria setup[m      [34m│[m [34m│[m
+[34m│[m [34m│[m  [31mconfig refused[m                                                          [34m│[m [34m│[m
+[34m│[m [34m│[m  [90menter start   tab next   space change   esc skip[m                        [34m│[m [34m│[m
+[34m│[m [34m╰──────────────────────────────────────────────────────────────────────────╯[m [34m│[m
+[34m╰──────────────────────────────────────────────────────────────────────────────╯[m
+ [31m✗ [m1 failed, press 4 to see                                 [1ma[m [90madd[m   [1mspace[m [90mpause[m
+            [1mr[m [90mrefresh[m   [1mx[m [90mremove[m   [1menter[m [90mdetails[m   [1m,[m [90msettings[m   [1m?[m [90mkeys[m   [1mq[m [90mquit[m

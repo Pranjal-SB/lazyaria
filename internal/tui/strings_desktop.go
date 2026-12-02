@@ -25,7 +25,7 @@ const (
 	labelDeskApp   = "Add lazyaria to your app list"
 	noteDeskApp    = "opens it in a terminal"
 	labelDeskLinks = "Open magnet links and .torrent files"
-	noteDeskLinks  = "with lazyaria; turning it off gives them back"
+	noteDeskLinks  = "turn off to give them back"
 )
 
 // deskNames are the row names, by part.
