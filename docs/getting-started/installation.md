@@ -21,6 +21,13 @@ files: when `~/.local/bin` is not on your `PATH`, it prints the line to
 add. There are builds for Linux (amd64, arm64), macOS (amd64, arm64) and
 FreeBSD (amd64).
 
+When it finishes, and a terminal is there to ask on, the script asks
+whether to connect your browsers, so that downloads you start in them go
+to lazyaria. The default is no. See
+[Capture downloads from your browser](../guides/browser-capture.md).
+Without a terminal, it prints the command to run instead:
+`laria browser install`.
+
 Options go after `sh -s --`:
 
 ```sh

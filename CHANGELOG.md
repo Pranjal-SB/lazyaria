@@ -7,6 +7,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- Browser capture: `laria browser install` connects Chromium and Helium, and
+  downloads you start there go to lazyaria. Each release ships the extension
+  as `lazyaria.crx`. See the browser capture guide.
 - The settings screen has a Browsers tab. It lists the browsers lazyaria
   found, says whether each is connected and why not, and `enter` connects or
   disconnects the highlighted one, as `browser install` and

@@ -32,6 +32,8 @@ One task per page.
   download a new link and keep what it has.
 - [Speed limits](guides/speed-limits.md): limit one download, or all of
   them together.
+- [Capture downloads from your browser](guides/browser-capture.md): send
+  the downloads you start in Chromium or Helium to lazyaria.
 - [Use lazyaria from scripts](guides/use-from-scripts.md): exit codes,
   `--wait`, links on standard input, JSON output.
 

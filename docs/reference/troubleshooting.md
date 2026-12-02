@@ -227,6 +227,59 @@ time the daemon starts. `lazyaria config set` says so when it saves one.
 If you edited `config.toml` with your own editor, see
 [The daemon](../concepts/the-daemon.md#settings-and-the-daemon).
 
+## Browser capture
+
+See [Capture downloads from your browser](../guides/browser-capture.md).
+`laria browser status` shows which of these applies.
+
+**`restart <browser> to finish`**
+
+The extension is set up, but the browser has not loaded it yet. Quit the
+browser completely and start it again.
+
+**`not connected`**
+
+Run `laria browser install`, then restart the browser. `not installed
+here` means lazyaria did not find that browser.
+
+**`you removed the extension`**
+
+You removed the extension in the browser, so `install` does not add it
+again by itself. Open the browser's extensions page, turn on Developer
+mode, and drop the file that `status` names onto it.
+
+**`the extension is turned off`**
+
+Turn it on in the browser's extensions page.
+
+**`the host manifest is missing`, `the extension file is missing`, or
+another broken state**
+
+Something `install` wrote was moved or deleted, for example after
+you moved or reinstalled lazyaria. Run `laria browser install` again.
+
+**`native messaging is blocked for Flatpak and Snap browsers`**
+
+Those browsers cannot talk to lazyaria. Install the browser from your
+distribution's packages.
+
+**`this is a development build, which has no signed extension`**
+
+A build you made yourself has no extension file. Build one with
+`go run ./tools/extbuild` and pass it with `laria browser install --crx`.
+
+**A download in the browser does nothing in lazyaria**
+
+Check that the toolbar switch says "Capture on", that the site is not in
+the "Never capture from" list on the options page, and that the window
+is not a private one. Private windows are never captured.
+
+**A download fails with a 403 or a login page**
+
+The link works once, or only with something the browser has and
+lazyaria does not. Use "Never capture from <host>" to let the browser
+download it. See [One-time links](../guides/browser-capture.md#one-time-links).
+
 ## Other
 
 **A file named `<name>.laria` is in the download folder**

@@ -22,6 +22,9 @@ A download manager for the terminal, built on aria2.
 - **Refresh an expired link.** When a download link stops working halfway,
   `lazyaria refresh` gives the download a new link and keeps the part it
   already has.
+- **Capture downloads from your browser.** An extension for Chromium and
+  Helium sends the downloads you start there to lazyaria, with the
+  cookies the site needs. Firefox comes later.
 - **Survives crashes and restarts.** The job list lives in a database. If
   aria2 crashes, the daemon starts it again and hands back the unfinished
   downloads; if the daemon stops, the next command picks them up.
@@ -95,7 +98,6 @@ More in [Your first download](docs/getting-started/first-download.md).
 
 ## Coming next
 
-- browser capture;
 - video downloads through yt-dlp.
 
 ## Documentation
@@ -105,7 +107,7 @@ The [documentation](docs/README.md) has four parts:
 - [Getting started](docs/README.md#getting-started): installation and a
   first download.
 - [Guides](docs/README.md#guides): the terminal interface, refresh an
-  expired link, use lazyaria from scripts.
+  expired link, capture downloads from your browser, use lazyaria from scripts.
 - [Concepts](docs/README.md#concepts): the daemon, where files go, the
   engine, and [how lazyaria compares](docs/comparison.md) with other
   download managers.
