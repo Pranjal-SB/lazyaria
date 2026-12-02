@@ -1,5 +1,6 @@
 /lazyaria
 /dist/
+/dist-ext/
 *.aria2
 coverage.out
 .env
@@ -8,4 +9,5 @@ coverage.out
 *.crx
 *.xpi
 /extension/dist/
+/dist-ext/
 .wrangler/
