@@ -36,23 +36,28 @@ func readRecord(e browser.Env) map[string]string {
 	if b, err := os.ReadFile(recordPath(e)); err == nil {
 		_ = json.Unmarshal(b, &m) // a bad record means no previous handler
 	}
+	if m == nil { // the file held "null"
+		m = map[string]string{}
+	}
 	return m
 }
 
-// queryDefault returns the desktop ID that opens typ ("" if none).
-func queryDefault(e browser.Env, typ string) string {
+// queryDefault returns the desktop ID that opens typ ("" if none); the error
+// means the answer is unknown.
+func queryDefault(e browser.Env, typ string) (string, error) {
 	p, err := e.LookPath("xdg-mime")
 	if err != nil {
-		return ""
+		return "", err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, p, "query", "default", typ).Output()
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(string(out))
+	return strings.TrimSpace(string(out)), err
 }
+
+// pendingKey lists the types whose previous handler still has to go back,
+// after a release that failed part-way.
+const pendingKey = "pending"
 
 // claim records the current handlers and makes lazyaria the default.
 func claim(e browser.Env) error {
@@ -60,10 +65,11 @@ func claim(e browser.Env) error {
 		return ErrNoXdgMime
 	}
 	rec := readRecord(e)
+	delete(rec, pendingKey)
 	for _, t := range linkTypes {
-		// Keep the saved handler only while the default is still ours;
+		// Keep the saved handler while the default is still ours or unknown;
 		// otherwise the user chose something since, and that gets the link back.
-		if cur := queryDefault(e, t); cur != browser.DesktopLinksID {
+		if cur, err := queryDefault(e, t); err == nil && cur != browser.DesktopLinksID {
 			rec[t] = cur
 		}
 	}
@@ -79,12 +85,16 @@ func claim(e browser.Env) error {
 
 // release gives the links back: our lines leave mimeapps.list and the
 // recorded handler (if still installed and not already the default) returns.
+// A failed restore keeps the record, so a second release retries it.
 func release(e browser.Env) error {
 	_, err := e.LookPath("xdg-mime")
 	haveMime := err == nil
+	rec := readRecord(e)
+	pending := strings.Fields(rec[pendingKey])
 	var ours []string
 	for _, t := range linkTypes {
-		if !haveMime || queryDefault(e, t) == browser.DesktopLinksID {
+		cur, err := queryDefault(e, t)
+		if !haveMime || err != nil || cur == browser.DesktopLinksID {
 			ours = append(ours, t)
 		}
 	}
@@ -98,15 +108,33 @@ func release(e browser.Env) error {
 	} else if !os.IsNotExist(err) {
 		return err
 	}
+	var failed []string
+	var rerr error
 	if haveMime {
-		rec := readRecord(e)
-		for _, t := range ours {
-			if prev := rec[t]; prev != "" && desktopExists(e, prev) && queryDefault(e, t) != prev {
-				if err := run(e, "xdg-mime", "default", prev, t); err != nil {
-					return err
-				}
+		for _, t := range linkTypes {
+			if !contains(ours, t) && !contains(pending, t) {
+				continue
+			}
+			prev := rec[t]
+			if cur, err := queryDefault(e, t); prev == "" || !desktopExists(e, prev) || (err == nil && cur == prev) {
+				continue
+			}
+			if err := run(e, "xdg-mime", "default", prev, t); err != nil {
+				failed = append(failed, t)
+				rerr = err
 			}
 		}
+	}
+	if len(failed) > 0 {
+		rec[pendingKey] = strings.Join(failed, " ")
+		b, err := json.Marshal(rec)
+		if err != nil {
+			return err
+		}
+		if err := writeAtomic(recordPath(e), b); err != nil {
+			return err
+		}
+		return rerr
 	}
 	if err := os.Remove(recordPath(e)); err != nil && !os.IsNotExist(err) {
 		return err
@@ -151,15 +179,18 @@ func dropID(content, id string, types []string) string {
 			out = append(out, l)
 			continue
 		}
+		fields := strings.Split(v, ";")
+		if !contains(fields, id) {
+			out = append(out, l) // not ours: untouched
+			continue
+		}
 		var keep []string
-		for _, f := range strings.Split(v, ";") {
+		for _, f := range fields {
 			if f != "" && f != id {
 				keep = append(keep, f)
 			}
 		}
-		if len(keep) == len(strings.Split(strings.TrimSuffix(v, ";"), ";")) {
-			out = append(out, l) // not ours: untouched
-		} else if len(keep) > 0 {
+		if len(keep) > 0 {
 			out = append(out, k+"="+strings.Join(keep, ";")+";")
 		}
 	}

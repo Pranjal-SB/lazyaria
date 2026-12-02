@@ -9,10 +9,12 @@ import (
 
 // xdgMime answers `query default TYPE` and edits $XDG_CONFIG_HOME/mimeapps.list
 // for `default ID TYPE...`. Query reads the user file, then $FAKE_XDG_SYSTEM.
+// $FAKE_XDG_FAIL=query|default makes that subcommand exit 1.
 // It calls awk and mkdir by absolute path so it works with PATH set to the
 // fake dir only.
 const xdgMime = `#!/bin/sh
 echo "$*" >> '%LOG%'
+[ "$FAKE_XDG_FAIL" = "$1" ] && exit 1
 user="$XDG_CONFIG_HOME/mimeapps.list"
 case "$1" in
 query)

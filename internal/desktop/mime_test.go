@@ -90,6 +90,71 @@ func TestClaimRecordsPrevious(t *testing.T) {
 	}
 }
 
+func TestInstallReturnsPostClaimStatus(t *testing.T) {
+	e, exe := linksEnv(t, true)
+	st, err := Install(e, exe, testIcons(), Links)
+	if err != nil || len(st) != 1 || st[0].State != Default {
+		t.Errorf("status = %+v, err = %v", st, err)
+	}
+}
+
+func TestDropKeepsLinesNotOurs(t *testing.T) {
+	in := "[Default Applications]\n" + magnet + "=\n" + torr + "=a.desktop;;b.desktop;\n"
+	if got := dropID(in, "us.desktop", linkTypes); got != in {
+		t.Errorf("changed:\n%s", got)
+	}
+}
+
+func TestClaimNullRecord(t *testing.T) {
+	e, exe := linksEnv(t, true)
+	if err := os.MkdirAll(filepath.Dir(recordFile()), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(recordFile(), []byte("null"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	install(t, e, exe)
+	if got := record(t)[magnet]; got != qbit {
+		t.Errorf("record = %q", got)
+	}
+}
+
+func TestClaimQueryFailureKeepsRecord(t *testing.T) {
+	e, exe := linksEnv(t, true)
+	install(t, e, exe)
+	t.Setenv("FAKE_XDG_FAIL", "query")
+	install(t, e, exe)
+	for _, typ := range linkTypes {
+		if got := record(t)[typ]; got != qbit {
+			t.Errorf("record[%s] = %q", typ, got)
+		}
+	}
+}
+
+func TestUninstallRetriesFailedRestore(t *testing.T) {
+	e, exe := linksEnv(t, false)
+	if err := exec.Command("xdg-mime", "default", qbit, magnet, torr).Run(); err != nil {
+		t.Fatal(err)
+	}
+	install(t, e, exe)
+	t.Setenv("FAKE_XDG_FAIL", "default")
+	if _, err := Uninstall(e, Links); err == nil {
+		t.Fatal("want error from failing xdg-mime default")
+	}
+	t.Setenv("FAKE_XDG_FAIL", "")
+	if _, err := Uninstall(e, Links); err != nil {
+		t.Fatal(err)
+	}
+	for _, typ := range linkTypes {
+		if got := query(t, typ); got != qbit {
+			t.Errorf("%s = %q", typ, got)
+		}
+	}
+	if exists(recordFile()) {
+		t.Error("record not removed")
+	}
+}
+
 func TestReinstallKeepsRecord(t *testing.T) {
 	e, exe := linksEnv(t, true)
 	install(t, e, exe)

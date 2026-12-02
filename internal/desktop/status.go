@@ -47,7 +47,7 @@ func linksStatus(e browser.Env, s *Status) {
 		return
 	}
 	for _, t := range linkTypes {
-		if cur := queryDefault(e, t); cur != browser.DesktopLinksID {
+		if cur, _ := queryDefault(e, t); cur != browser.DesktopLinksID {
 			who := strings.TrimSuffix(cur, ".desktop")
 			if who == "" {
 				who = "no app"

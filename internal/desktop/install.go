@@ -38,7 +38,8 @@ func Install(e browser.Env, exe string, icons fs.FS, ps ...Part) ([]Status, erro
 	updateDatabase(e)
 	if has(ps, Links) {
 		// The files are in place either way; the error says the default is not set.
-		return StatusAll(e, ps...), claim(e)
+		err := claim(e)
+		return StatusAll(e, ps...), err
 	}
 	return StatusAll(e, ps...), nil
 }
