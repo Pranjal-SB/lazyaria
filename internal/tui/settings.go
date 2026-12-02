@@ -27,7 +27,8 @@ type settingsScreen struct {
 	err     string     // the daemon's answer to the last change of errKey
 	errKey  string
 
-	br browsersTab // the last tab, when Options.Browsers is set
+	br   browsersTab // the browsers tab, when Options.Browsers is set
+	desk desktopTab  // the desktop tab, after it, when Options.Desktop is set
 }
 
 type (
@@ -167,8 +168,12 @@ func (m Model) tabKey(action string) string {
 
 // move selects the setting delta rows away, within its section.
 func (s *settingsScreen) move(delta int) {
-	if s.br.on {
+	switch {
+	case s.br.on:
 		s.br.sel = min(max(s.br.sel+delta, 0), max(len(s.br.rows)-1, 0))
+		return
+	case s.desk.on:
+		s.desk.sel = min(max(s.desk.sel+delta, 0), max(len(s.desk.rows)-1, 0))
 		return
 	}
 	lo, hi := s.section()
@@ -176,7 +181,7 @@ func (s *settingsScreen) move(delta int) {
 }
 
 // sections are the sections shown, one tab each, in the daemon's order,
-// and the browsers last when they are offered.
+// and the browsers, then the desktop, last when they are offered.
 func (s settingsScreen) sections() []string {
 	var out []string
 	for _, e := range s.entries {
@@ -187,13 +192,19 @@ func (s settingsScreen) sections() []string {
 	if s.br.offered {
 		out = append(out, tabBrowsers)
 	}
+	if s.desk.offered {
+		out = append(out, tabDesktop)
+	}
 	return out
 }
 
 // tab is the tab of the selected setting's section.
 func (s settingsScreen) tab() int {
-	if s.br.on {
-		return len(s.sections()) - 1
+	switch {
+	case s.br.on:
+		return slices.Index(s.sections(), tabBrowsers)
+	case s.desk.on:
+		return slices.Index(s.sections(), tabDesktop)
 	}
 	return max(slices.Index(s.sections(), settingSection(s.cur().Key)), 0)
 }
@@ -219,9 +230,13 @@ func (s *settingsScreen) showTab(i int) {
 	if i < 0 || i >= len(secs) {
 		return
 	}
-	s.br.on = s.br.offered && i == len(secs)-1
-	if s.br.on {
+	s.br.on, s.desk.on = s.br.offered && secs[i] == tabBrowsers, s.desk.offered && secs[i] == tabDesktop
+	switch {
+	case s.br.on:
 		s.br.sel = 0
+		return
+	case s.desk.on:
+		s.desk.sel = 0
 		return
 	}
 	s.sel = slices.IndexFunc(s.entries, func(e ipc.ConfigEntry) bool { return settingSection(e.Key) == secs[i] })
@@ -324,9 +339,10 @@ func (m Model) openSettings() (Model, tea.Cmd) {
 	if m.d == nil {
 		return m, m.showToast(toast{text: textNotConnected})
 	}
-	m.set = settingsScreen{open: true, br: browsersTab{offered: m.o.Browsers != nil}} // keys typed before the list comes go to the screen
-	cmd := m.fetchSettings(true)                                                      // before m is returned: it counts the request
-	return m, tea.Batch(cmd, m.readBrowsers())
+	m.set = settingsScreen{open: true, br: browsersTab{offered: m.o.Browsers != nil},
+		desk: desktopTab{offered: m.o.Desktop != nil}} // keys typed before the list comes go to the screen
+	cmd := m.fetchSettings(true) // before m is returned: it counts the request
+	return m, tea.Batch(cmd, m.readBrowsers(), m.readDesktop())
 }
 
 func (m *Model) fetchSettings(show bool) tea.Cmd {
@@ -367,13 +383,14 @@ func (m Model) settingsInput(msg tea.Msg) (Model, tea.Cmd) {
 	if isKey {
 		act = m.actionFor(k.String())
 	}
-	if isKey && m.set.br.on {
+	switch {
+	case isKey && m.set.br.on:
 		return m.browsersInput(k, act)
+	case isKey && m.set.desk.on:
+		return m.desktopInput(k, act)
 	}
 	m.set, cmd = m.set.Update(msg, m.d, act)
 	m.fitSettings()
-	if m.set.br.on { // a tab key came here from another tab
-		return m, tea.Batch(m.cmd(cmd), m.readBrowsers())
-	}
-	return m, m.cmd(cmd)
+	// A tab key may have come here from another tab.
+	return m, tea.Batch(m.cmd(cmd), m.readTab())
 }

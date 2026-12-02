@@ -11,6 +11,7 @@ import (
 
 	"github.com/Pranjal-SB/lazyaria/internal/browser"
 	"github.com/Pranjal-SB/lazyaria/internal/config"
+	"github.com/Pranjal-SB/lazyaria/internal/desktop"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/textutil"
 )
@@ -174,7 +175,7 @@ func settingsBodyH(h int) int { return max(h-settingsTop-4, 1) }
 
 // fitSettings scrolls the selected setting into view and sizes the field.
 func (m *Model) fitSettings() {
-	if !m.set.open || m.set.br.on {
+	if !m.set.open || m.set.br.on || m.set.desk.on {
 		return
 	}
 	w, h := m.size()
@@ -198,8 +199,11 @@ func (m *Model) fitSettings() {
 func (m Model) settingsLayers() []*lipgloss.Layer {
 	w, h := m.size()
 	t, s := m.theme, m.set
-	if s.br.on {
+	switch {
+	case s.br.on:
 		return m.browsersLayers()
+	case s.desk.on:
+		return m.desktopLayers()
 	}
 	lines, spans, rows := s.settingsLines()
 	_, valX, valW := s.settingsCols(w - 2)
@@ -255,8 +259,15 @@ func (m Model) settingsClick(kind, id string) (Model, tea.Cmd) {
 		m.set.err, m.set.errKey = "", ""
 		m.set.showTab(i)
 		m.fitSettings()
-		if m.set.br.on {
-			return m, m.readBrowsers()
+		return m, m.readTab()
+	}
+	if kind == "desk" {
+		if i := slices.IndexFunc(m.set.desk.rows, func(r desktop.Status) bool { return string(r.Part) == id }); i >= 0 {
+			if i != m.set.desk.sel { // it writes files outside our folders, so a second click does that
+				m.set.desk.sel = i
+				return m, nil
+			}
+			return m.toggleDesktop()
 		}
 		return m, nil
 	}

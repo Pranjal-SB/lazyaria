@@ -13,6 +13,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/Pranjal-SB/lazyaria/internal/browser"
+	"github.com/Pranjal-SB/lazyaria/internal/desktop"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/tui/form"
 )
@@ -24,6 +25,8 @@ const (
 	frAuto
 	frLogin
 	frBrowsers
+	frDeskApp
+	frDeskLinks
 	frMouse
 	frGlyphs
 	frStart
@@ -31,7 +34,7 @@ const (
 )
 
 // Hit-test ids of the stops, after layerModal; a choice adds =<index>.
-var frIDs = [frStops]string{"dir", "check", "auto", "login", "browsers", "mouse", "glyphs", "start"}
+var frIDs = [frStops]string{"dir", "check", "auto", "login", "browsers", "desk_app", "desk_links", "mouse", "glyphs", "start"}
 
 // actSkipFirstRun names the save that esc on the first-run screen makes.
 const actSkipFirstRun = "skip_first_run"
@@ -54,10 +57,11 @@ type firstRun struct {
 	busy      bool   // the choices are being saved
 	err       string // why saving failed
 	dir       form.Field
-	boxes     [4]form.Checkbox // updates.check, updates.auto, start with login, connect browsers
+	boxes     [6]form.Checkbox // updates.check, updates.auto, start with login, connect browsers, app entry, links
 	choice    [2]int           // ui.mouse, ui.glyphs
 	login     bool             // the start-with-login choice is offered
 	toConnect []browser.Status // the browsers the connect choice is for; none: not offered
+	desk      [2]bool          // the app entry and the links are offered: not set up yet
 	was       firstRunValues   // the values it opened with
 }
 
@@ -74,12 +78,15 @@ type firstRunMsg struct {
 	login, dir    bool   // start with login was set up; the folder changed
 	browsers      string // how connecting the browsers went, for the toast
 	browsersBad   bool
+	desktop       string // how the desktop choices went, for the toast
+	desktopBad    bool
 }
 
 // firstRunListMsg carries the daemon's settings the screen starts from.
 type firstRunListMsg struct {
 	es        []ipc.ConfigEntry
 	toConnect []browser.Status // read here, off the update loop: it reads browser profiles
+	desk      []desktop.Status // likewise; only read in a desktop session
 }
 
 // maybeFirstRun opens the screen after the first connect, when
@@ -90,12 +97,16 @@ func (m Model) maybeFirstRun() (Model, tea.Cmd) {
 		return m, nil
 	}
 	m.firstShown = true
-	d, setup := m.d, m.o.Browsers
+	d, setup, desk := m.d, m.o.Browsers, m.o.Desktop
 	return m, m.cmd(func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
 		defer cancel()
 		es, _ := d.ConfigList(ctx) // without them, the defaults show
-		return firstRunListMsg{es, browsersToConnect(setup)}
+		msg := firstRunListMsg{es: es, toConnect: browsersToConnect(setup)}
+		if desk != nil && desk.Session() {
+			msg.desk = desk.Status()
+		}
+		return msg
 	})
 }
 
@@ -115,8 +126,12 @@ func (m Model) openFirstRun(msg firstRunListMsg) Model {
 	f := firstRun{open: true, was: w, login: m.o.StartAtLogin != nil && m.status.Mode != "always", toConnect: msg.toConnect}
 	f.dir = form.NewField(labelSaveTo, w.dir, "", m.theme.muted)
 	f.dir.SetWidth(m.firstFieldWidth())
-	f.boxes = [4]form.Checkbox{{Label: labelCheckUpdates, Checked: w.check}, {Label: labelAutoUpdate, Checked: w.auto}, {Label: labelStartAtLogin},
-		{Label: fmt.Sprintf(fmtConnectBrowsers, browserNames(f.toConnect)), Checked: true}}
+	f.boxes = [6]form.Checkbox{{Label: labelCheckUpdates, Checked: w.check}, {Label: labelAutoUpdate, Checked: w.auto}, {Label: labelStartAtLogin},
+		{Label: fmt.Sprintf(fmtConnectBrowsers, browserNames(f.toConnect)), Checked: true},
+		{Label: labelDeskApp}, {Label: labelDeskLinks}}
+	for i, p := range []desktop.Part{desktop.App, desktop.Links} {
+		f.desk[i] = slices.ContainsFunc(msg.desk, func(r desktop.Status) bool { return r.Part == p && r.State == desktop.NotInstalled })
+	}
 	f.choice = [2]int{max(slices.Index(mouseChoices, w.mouse), 0), max(slices.Index(glyphChoices, w.glyphs), 0)}
 	f.setFocus(frStart)
 	m.first = f
@@ -131,10 +146,18 @@ func (f *firstRun) setFocus(i int) {
 	}
 }
 
-// offered says whether a stop is shown: start with login and the
-// browsers come and go.
+// offered says whether a stop is shown: start with login, the
+// browsers and the desktop choices come and go.
 func (f firstRun) offered(stop int) bool {
-	return !(stop == frLogin && !f.login || stop == frBrowsers && len(f.toConnect) == 0)
+	switch stop {
+	case frLogin:
+		return f.login
+	case frBrowsers:
+		return len(f.toConnect) > 0
+	case frDeskApp, frDeskLinks:
+		return f.desk[stop-frDeskApp]
+	}
+	return true
 }
 
 // move goes to the next stop, past the choices that are not offered.
@@ -149,7 +172,7 @@ func (f *firstRun) move(delta int) {
 // change flips the focused box or steps the focused choice.
 func (f *firstRun) change(delta int) {
 	switch f.focus {
-	case frCheck, frAuto, frLogin, frBrowsers:
+	case frCheck, frAuto, frLogin, frBrowsers, frDeskApp, frDeskLinks:
 		f.boxes[f.focus-frCheck].Toggle()
 	case frMouse, frGlyphs:
 		n := len(mouseChoices)
@@ -274,8 +297,14 @@ func (m Model) startFirstRun() (Model, tea.Cmd) {
 	if f.offered(frBrowsers) && f.boxes[3].Checked {
 		connect = f.toConnect
 	}
+	var parts []desktop.Part
+	for i, p := range []desktop.Part{desktop.App, desktop.Links} {
+		if f.offered(frDeskApp+i) && f.boxes[4+i].Checked {
+			parts = append(parts, p)
+		}
+	}
 	f.busy, f.err = true, ""
-	d, startAtLogin, dirChanged, setup := m.d, m.o.StartAtLogin, now.dir != f.was.dir, m.o.Browsers
+	d, startAtLogin, dirChanged, setup, desk := m.d, m.o.StartAtLogin, now.dir != f.was.dir, m.o.Browsers, m.o.Desktop
 	return m, m.cmd(func() tea.Msg {
 		msg := firstRunMsg{dir: dirChanged}
 		for _, s := range sets {
@@ -288,6 +317,9 @@ func (m Model) startFirstRun() (Model, tea.Cmd) {
 		}
 		if len(connect) > 0 { // before login: that restarts the daemon
 			msg.browsers, msg.browsersBad = connectBrowsers(setup, connect)
+		}
+		if len(parts) > 0 {
+			msg.desktop, msg.desktopBad = installDesktop(desk, parts)
 		}
 		if login {
 			ctx, cancel := context.WithTimeout(context.Background(), loginTimeout)
@@ -308,9 +340,12 @@ func (m Model) firstRunDone(msg firstRunMsg) (Model, tea.Cmd) {
 	m.first = firstRun{}
 	// The settings are saved, so a failure here only shows in the toast.
 	var texts []string
-	bad := msg.browsersBad || msg.loginErr != nil
+	bad := msg.browsersBad || msg.desktopBad || msg.loginErr != nil
 	if msg.browsers != "" {
 		texts = append(texts, msg.browsers)
+	}
+	if msg.desktop != "" {
+		texts = append(texts, msg.desktop)
 	}
 	switch {
 	case msg.loginErr != nil:

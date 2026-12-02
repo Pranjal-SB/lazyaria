@@ -123,3 +123,21 @@ func TestDesktopInstallLinksNoXdgMime(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestTUIDesktop(t *testing.T) {
+	desktopSetup(t)
+	d := newTUIDesktop()
+	if d == nil || !d.Session() {
+		t.Fatalf("setup %v, want one with a session", d)
+	}
+	if _, err := d.Install(desktop.App); err != nil {
+		t.Fatal(err)
+	}
+	if st := d.Status(); len(st) != 2 || st[0].State != desktop.Installed {
+		t.Fatalf("status %+v", st)
+	}
+	desktopEnv = func() browser.Env { e := browser.EnvFromOS(); e.GOOS = "windows"; return e }
+	if newTUIDesktop() != nil {
+		t.Fatal("not a nil interface where unsupported")
+	}
+}

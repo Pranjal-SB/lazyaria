@@ -18,7 +18,7 @@ const (
 )
 
 var (
-	boxNotes   = [4]string{noteCheckUpdates, noteAutoUpdate, noteStartAtLogin, noteConnectBrowsers}
+	boxNotes   = [6]string{noteCheckUpdates, noteAutoUpdate, noteStartAtLogin, noteConnectBrowsers, noteDeskApp, noteDeskLinks}
 	mouseNotes = []string{noteMouseAll, noteMouseCell, noteMouseOff}
 )
 

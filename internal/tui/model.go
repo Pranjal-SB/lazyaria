@@ -55,6 +55,7 @@ type Model struct {
 	set         settingsScreen
 	first       firstRun  // the first-run screen, when open
 	brBusy      bool      // a browser connect or disconnect runs; it outlives the settings screen
+	deskBusy    bool      // a desktop turn on or off runs; it outlives the settings screen
 	firstShown  bool      // it opened once already this session
 	reloadSeq   int       // the newest settings reload asked for
 	listSeq     int       // the newest settings list asked for
@@ -274,6 +275,12 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		}
 	case brDoneMsg:
 		return m.browsersDone(msg)
+	case deskStatusMsg:
+		if m.set.open {
+			m = m.gotDesktop(msg.rows)
+		}
+	case deskDoneMsg:
+		return m.desktopDone(msg)
 	case settingDoneMsg:
 		m.set = m.set.done(msg)
 		m.fitSettings()

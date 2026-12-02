@@ -9,6 +9,7 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/browser"
 	"github.com/Pranjal-SB/lazyaria/internal/desktop"
 	"github.com/Pranjal-SB/lazyaria/internal/desktop/icons"
+	"github.com/Pranjal-SB/lazyaria/internal/tui"
 )
 
 // desktopEnv is the machine the desktop command looks at; tests swap it.
@@ -100,3 +101,31 @@ func printDesktop(out io.Writer, st []desktop.Status) {
 	}
 	tw.Flush()
 }
+
+// tuiDesktop lets the TUI run what `desktop install`, `uninstall` and `status` do.
+type tuiDesktop struct{ e browser.Env }
+
+// newTUIDesktop is nil, not a typed nil, where desktop entries do not exist.
+func newTUIDesktop() tui.DesktopSetup {
+	e := desktopEnv()
+	if !desktop.Supported(e) {
+		return nil
+	}
+	return tuiDesktop{e}
+}
+
+func (d tuiDesktop) Status() []desktop.Status { return desktop.StatusAll(d.e) }
+
+func (d tuiDesktop) Install(parts ...desktop.Part) ([]desktop.Status, error) {
+	exe, err := executable()
+	if err != nil {
+		return nil, err
+	}
+	return desktop.Install(d.e, exe, icons.FS, parts...)
+}
+
+func (d tuiDesktop) Uninstall(parts ...desktop.Part) ([]desktop.Status, error) {
+	return desktop.Uninstall(d.e, parts...)
+}
+
+func (d tuiDesktop) Session() bool { return desktop.Session(d.e) }

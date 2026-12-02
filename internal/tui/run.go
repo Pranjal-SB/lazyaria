@@ -57,6 +57,9 @@ type Options struct {
 	// Browsers connects browsers to lazyaria; nil hides the Browsers tab
 	// of the settings and the browser step of the first-run screen.
 	Browsers BrowserSetup
+	// Desktop adds lazyaria to the desktop; nil hides the Desktop tab
+	// and the desktop choices of the first-run screen.
+	Desktop  DesktopSetup
 	CrashDir string              // crash-<time>.log goes here
 	Prog     string              // the name the binary was invoked as, for hints
 	Now      func() time.Time    // nil: time.Now; tests fix it for relative times

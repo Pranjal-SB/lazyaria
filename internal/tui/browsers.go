@@ -150,10 +150,15 @@ func (m Model) browsersDone(msg brDoneMsg) (Model, tea.Cmd) {
 	return m, m.showToast(toast{text: msg.text, bad: msg.bad})
 }
 
-// browsersInput handles a key on the Browsers tab. The keys are the
-// settings screen's own, so a rebinding cannot take them.
+// browsersInput handles a key on the Browsers tab.
 func (m Model) browsersInput(k tea.KeyPressMsg, act string) (Model, tea.Cmd) {
-	t := &m.set.br
+	return m.rowsInput(k, act, len(m.set.br.rows), Model.toggleBrowser)
+}
+
+// rowsInput handles a key on a tab of n rows to turn on or off, the
+// Browsers or the Desktop tab. The keys are the settings screen's own,
+// so a rebinding cannot take them.
+func (m Model) rowsInput(k tea.KeyPressMsg, act string, n int, toggle func(Model) (Model, tea.Cmd)) (Model, tea.Cmd) {
 	switch k.String() {
 	case "esc":
 		m.set = settingsScreen{}
@@ -166,19 +171,22 @@ func (m Model) browsersInput(k tea.KeyPressMsg, act string) (Model, tea.Cmd) {
 	case "pgup", "ctrl+u":
 		m.set.move(-settingsPage)
 	case "home", "g":
-		m.set.move(-len(t.rows))
+		m.set.move(-n)
 	case "end", "G":
-		m.set.move(len(t.rows))
+		m.set.move(n)
 	case "enter", "space":
-		return m.toggleBrowser()
+		return toggle(m)
 	default:
 		switch act {
 		case actNextTab:
 			m.set.switchTab(1)
 		case actPrevTab:
 			m.set.switchTab(-1)
+		default:
+			return m, nil
 		}
 		m.fitSettings()
+		return m, m.readTab()
 	}
 	return m, nil
 }
@@ -237,10 +245,25 @@ func (m Model) browsersBody(w, h int) (lines []string, rowAt []int, first int) {
 // browsersLayers draws the settings screen with the Browsers tab shown.
 func (m Model) browsersLayers() []*lipgloss.Layer {
 	w, h := m.size()
-	t, s := m.theme, m.set
-	bh := settingsBodyH(h)
-	lines, rowAt, first := m.browsersBody(w-2, bh)
-	end := min(first+bh, len(lines))
+	lines, rowAt, first := m.browsersBody(w-2, settingsBodyH(h))
+	ids := make([]string, len(m.set.br.rows))
+	for i, r := range m.set.br.rows {
+		ids[i] = r.ID
+	}
+	busy := ""
+	if m.brBusy {
+		busy = textBrowsersBusy
+	}
+	return m.rowsScreen(lines, rowAt, first, layerBr, ids, textBrowsersKeys, busy)
+}
+
+// rowsScreen draws the settings screen around a tab of rows to turn on
+// or off: the tabs, the body's lines from first, a hit box per row
+// shown (layer + ids[i]), the keys line, and the busy note or toast.
+func (m Model) rowsScreen(lines []string, rowAt []int, first int, layer string, ids []string, keys, busy string) []*lipgloss.Layer {
+	w, h := m.size()
+	t := m.theme
+	end := min(first+settingsBodyH(h), len(lines))
 	var layers []*lipgloss.Layer
 	hitBox := func(id string, x, y, w, z int) {
 		layers = append(layers, lipgloss.NewLayer(blank(w, 1)).ID(id).X(x).Y(y).Z(z))
@@ -253,16 +276,15 @@ func (m Model) browsersLayers() []*lipgloss.Layer {
 	}
 	for i, at := range rowAt {
 		if at >= first && at < end {
-			hitBox(layerBr+s.br.rows[i].ID, 1, settingsTop+1+at-first, w-2, zRow)
+			hitBox(layer+ids[i], 1, settingsTop+1+at-first, w-2, zRow)
 		}
 	}
-	keys := textBrowsersKeys
 	if tk := strings.TrimSpace(m.tabKey(actPrevTab) + " " + m.tabKey(actNextTab)); tk != "" {
 		keys = fmt.Sprintf(fmtSettingsTabKeys, tk) + keys
 	}
 	note := ""
-	if m.brBusy {
-		note = t.muted.Render(textBrowsersBusy)
+	if busy != "" {
+		note = t.muted.Render(busy)
 	}
 	if m.toast.text != "" {
 		note, _, _ = m.toastView()

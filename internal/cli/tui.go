@@ -83,6 +83,7 @@ func runTUI(ctx context.Context, out, errOut io.Writer, setup bool) int {
 		Setup:        setup,
 		StartAtLogin: startAtLogin(&installing, serviceInstaller()),
 		Browsers:     tuiBrowsers{browser.EnvFromOS()},
+		Desktop:      newTUIDesktop(),
 		CrashDir:     p.StateDir,
 		Prog:         Prog,
 		NerdFont:     tui.NerdFontInstalled,
