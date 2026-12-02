@@ -5,12 +5,30 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-02
+
 ### Added
 
-- Browser capture: `laria browser install` connects Chromium and Helium, and
-  downloads you start there go to lazyaria. Each release ships the extension
-  as `lazyaria.crx`. See the browser capture guide. Downloads that start from
-  a form submit stay in the browser.
+- Browser capture. Downloads you start in Chromium or Helium go to
+  lazyaria, with the site's cookies so downloads behind a login work.
+  `laria browser install` connects your browsers; restart them once.
+  Chrome, Brave and Vivaldi use the same mechanism but are not tested yet.
+  Firefox and Zen are coming in a later release.
+  - The toolbar popup lists recent captures. "Download in the browser
+    instead" hands one back, and "Never capture from <site>" leaves a site
+    to the browser for good. The options page lists those sites.
+  - With `capture.confirm = ask`, a capture waits in lazyaria until you
+    press Start in the popup or the notification.
+  - Clicking an expired link again gives a paused or failed download the
+    new link.
+  - Cookies are masked on the wire, never written to the log, and removed
+    when the job finishes or is removed.
+  - Private (incognito) downloads and downloads that start from a form
+    submit stay in the browser.
+  - Each release ships the extension as `lazyaria.crx`, and it updates
+    with lazyaria.
+- `laria browser status` and `laria browser uninstall`, and browser lines in
+  `laria doctor`.
 - The settings screen has a Browsers tab. It lists the browsers lazyaria
   found, says whether each is connected and why not, and `enter` connects or
   disconnects the highlighted one, as `browser install` and
@@ -20,6 +38,20 @@ All notable changes to this project are listed here. The format follows
 - The install script offers to connect your browsers when it finishes and
   there is a terminal to ask on, and otherwise prints the command to run.
   `--uninstall` disconnects them again.
+
+### Changed
+
+- lazyaria has a home at https://lazyaria.psbhatnagar.in, with the docs
+  under `/docs/`. The install command is now
+  `curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh`; the old
+  address keeps working.
+
+### Fixed
+
+- The details pane asks the daemon for one job's details at a time, and
+  asks again once if the job changed meanwhile.
+- A self-update whose download fails its checksum no longer says that
+  nothing was installed.
 
 ## [0.1.1] - 2026-11-29
 
