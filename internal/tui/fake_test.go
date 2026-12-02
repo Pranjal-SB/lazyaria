@@ -33,6 +33,7 @@ type fakeDaemon struct {
 	refresh func(id, uri string) (*store.Job, error) // nil: the snapshot's job, uri added
 	found   []*store.Job                             // Search's results; nil: snapshot jobs whose name holds the query
 	config  []ipc.ConfigEntry                        // ConfigList's reply
+	gate    chan struct{}                            // non-nil: Search replies once it is closed
 
 	detailsCalls atomic.Int32
 
@@ -180,6 +181,9 @@ func (f *fakeDaemon) StopSeeding(_ context.Context, ids ...string) error {
 func (f *fakeDaemon) Search(_ context.Context, query string, limit, offset int) ([]*store.Job, error) {
 	if err := f.do("Search", fmt.Sprintf("search %s %d %d", query, limit, offset)); err != nil {
 		return nil, err
+	}
+	if f.gate != nil {
+		<-f.gate
 	}
 	if f.found != nil {
 		return slices.Clone(f.found), nil

@@ -196,6 +196,8 @@ func TestFilterKeysActOnResults(t *testing.T) {
 // tab's or an older query's, so job keys do nothing.
 func TestFilterKeysWaitForResults(t *testing.T) {
 	d := sampleDaemon()
+	d.gate = make(chan struct{}) // the results cannot beat the keys, however loaded the machine
+	t.Cleanup(func() { close(d.gate) })
 	u := startTUI(t, options(t, d), 120, 32)
 	u.waitFor(t, textEngine)
 	u.Send(key("/"))
@@ -203,7 +205,7 @@ func TestFilterKeysWaitForResults(t *testing.T) {
 	u.Send(key("enter"))
 	u.Send(key("space"))
 	u.Send(key("x"))
-	time.Sleep(selectionGuard + filterDebounce)
+	waitFor(t, "the search", func() bool { return len(searches(d)) > 0 })
 	m := u.quit(t)
 	for _, c := range d.called() {
 		if strings.HasPrefix(c, "pause ") {
@@ -221,7 +223,10 @@ func TestFilterKeysWaitForResults(t *testing.T) {
 // The job keys from the actions track wait for the results too.
 func TestFilterActionKeysWaitForResults(t *testing.T) {
 	var r execRecorder
-	o := options(t, sampleDaemon())
+	d := sampleDaemon()
+	d.gate = make(chan struct{}) // the results cannot beat the keys, however loaded the machine
+	t.Cleanup(func() { close(d.gate) })
+	o := options(t, d)
 	o.Exec = r.run
 	u := startTUI(t, o, 120, 32)
 	u.waitFor(t, textEngine)
@@ -230,7 +235,6 @@ func TestFilterActionKeysWaitForResults(t *testing.T) {
 	u.Send(key("enter"))
 	u.Send(key("y"))
 	u.Send(key("l"))
-	time.Sleep(selectionGuard + filterDebounce)
 	m := u.quit(t)
 	if len(r.args) > 0 || m.toast.text != "" {
 		t.Fatalf("y before the results ran %q, toast %q", r.args, m.toast.text)
