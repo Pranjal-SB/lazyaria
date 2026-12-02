@@ -57,6 +57,7 @@ jobs:
           key="$RUNNER_TEMP/crx.pem"
           trap 'rm -f "$key"' EXIT
           printf '%s\n' "$CRX_PRIVATE_KEY" > "$key"
+          unset CRX_PRIVATE_KEY
           go run ./tools/extbuild -version "${TAG#v}" -key "$key" -out dist-ext
 
       - uses: goreleaser/goreleaser-action@v7
