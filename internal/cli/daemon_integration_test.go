@@ -417,8 +417,14 @@ func TestSecondSignalForcesExit(t *testing.T) {
 		t.Fatal(err)
 	}
 	ariaPID := aria2Child(t, cmd.Process.Pid)
+	// A stopped aria2c cannot exit, so the daemon's shutdown stays slow for
+	// as long as the test needs, however fast the machine is.
+	syscall.Kill(ariaPID, syscall.SIGSTOP)
+	t.Cleanup(func() { syscall.Kill(ariaPID, syscall.SIGKILL) })
 	cmd.Process.Signal(syscall.SIGTERM)
-	time.Sleep(100 * time.Millisecond)
+	// The daemon passes the SIGTERM on to aria2c once it handled its own,
+	// which is when a second one is a second signal and not a duplicate.
+	waitFor(t, 10*time.Second, "the daemon to start its shutdown", func() bool { return sigPending(ariaPID, syscall.SIGTERM) })
 	start := time.Now()
 	cmd.Process.Signal(syscall.SIGTERM)
 	err := cmd.Wait()
@@ -428,6 +434,7 @@ func TestSecondSignalForcesExit(t *testing.T) {
 	if ee, ok := errors.AsType[*exec.ExitError](err); !ok || ee.ExitCode() == 0 {
 		t.Errorf("forced exit = %v, want a non-zero exit", err)
 	}
+	syscall.Kill(ariaPID, syscall.SIGCONT) // let it see the SIGTERM that waited
 	if !waitGone(ariaPID, 3*time.Second) {
 		t.Errorf("aria2c %d outlived a forced daemon exit", ariaPID)
 	}
