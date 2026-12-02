@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   release:
@@ -32,6 +33,31 @@ jobs:
             || { echo "::error::tag $TAG does not exist"; exit 1; }
           git checkout --detach "refs/tags/$TAG"
 
+      # CI already ran the tests for this commit (on the branch push and on
+      # the tag push); the release trusts it instead of running them again.
+      - name: Wait for CI on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          for _ in $(seq 80); do
+            runs=$(gh run list --workflow ci.yml --commit "$sha" --json status,conclusion --jq '.[] | "\(.status) \(.conclusion)"')
+            if grep -q '^completed success$' <<<"$runs"; then
+              echo "CI passed for $sha"
+              exit 0
+            fi
+            if [ -n "$runs" ] && ! grep -qv '^completed ' <<<"$runs"; then
+              echo "::error::CI finished for $sha without a success:"
+              echo "$runs"
+              exit 1
+            fi
+            echo "Waiting for CI on $sha (${runs:-no run yet})"
+            sleep 30
+          done
+          echo "::error::no successful CI run for $sha after 40 minutes"
+          exit 1
+
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -41,9 +67,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y aria2
-
-      - name: Test
-        run: go test -race ./...
 
       - name: Build the browser extension
         env:
