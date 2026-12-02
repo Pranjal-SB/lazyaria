@@ -1,0 +1,27 @@
+---
+// Bottom key bar and the keys overlay. Behaviour lives in scripts/keys.ts.
+---
+<div class="keybar"><div class="keybar-in">
+  <span id="toast" role="status" aria-live="polite"></span>
+  <span class="hints">
+    <button type="button" data-k="a"><b>a</b>copy install</button>
+    <button type="button" data-k=" "><b>space</b>pause</button>
+    <button type="button" data-k="r"><b>r</b>replay</button>
+    <button type="button" data-k="?"><b>?</b>keys</button>
+    <button type="button" data-k="q"><b>q</b>top</button>
+  </span>
+</div></div>
+
+<dialog class="keys" id="keys" aria-label="Keys"><div class="keys-in">
+  <div class="mt"><span>Keys on this page</span><button type="button" class="keys-x" data-close>Close</button></div>
+  <div class="kl">
+    <div><b>a</b><span>copy the install command</span></div>
+    <div><b>space</b><span>pause or resume the art</span></div>
+    <div><b>r</b><span>download the hero again</span></div>
+    <div><b>q</b><span>back to the top</span></div>
+    <div><b>?</b><span>show or hide these keys</span></div>
+    <div><b>ctrl+]</b><span>give the keys back from the terminal pane</span></div>
+    <div><b>esc</b><span>close</span></div>
+  </div>
+  <p>The keys of lazyaria itself are on its own help screen. Press ? there. After Take the wheel, they go to the terminal pane until you press ctrl+], click outside it, or use the button again.</p>
+</div></dialog>

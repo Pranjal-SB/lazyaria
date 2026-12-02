@@ -72,6 +72,11 @@ type Options struct {
 	// each settings reload, so it should cache what it looks up.
 	NerdFont func() bool
 
+	// OnStart is called once with the program's Send, before it runs, so a
+	// host can steer the screen from outside (see SelectJob); nil: not called.
+	// Send blocks until the program runs, so never call it inside OnStart.
+	OnStart func(send func(tea.Msg))
+
 	Changelog string                                                    // CHANGELOG.md, for the What's new screen
 	Notes     func(ctx context.Context, version string) (string, error) // a release's notes, fetched when asked for
 	UpdatedTo string                                                    // set on the first run after an update: the new version
@@ -79,6 +84,29 @@ type Options struct {
 
 	ctx context.Context // ends when Run returns; calls with no deadline use it
 }
+
+type selectJobMsg struct{ id string }
+
+// SelectJob is the message that switches to the tab of job id and selects it.
+func SelectJob(id string) tea.Msg { return selectJobMsg{id} }
+
+// Probe is the program's state as AskProbe reports it, for a host that
+// records the screen and must know when it has settled.
+type Probe struct {
+	// Seq is the daemon's sequence number the program has caught up with:
+	// both its list and the events it took in are at least this new.
+	Seq uint64
+	// Busy says a list fetch is due, a details fetch is running or due, or
+	// a selection is waiting for its job to be listed.
+	Busy   bool
+	Screen string // what the program draws now, styled
+}
+
+type probeMsg struct{ reply chan<- Probe }
+
+// AskProbe is the message that sends the program's Probe on reply, in turn
+// with its other messages. Reply must have room: the program does not wait.
+func AskProbe(reply chan<- Probe) tea.Msg { return probeMsg{reply} }
 
 // Run shows the TUI until the user quits. It returns the line to print
 // once the terminal is restored, if downloads go on in the background.
@@ -98,7 +126,11 @@ func Run(ctx context.Context, o Options) (string, error) {
 	if saveTitle {
 		io.WriteString(out, titlePush)
 	}
-	final, err := tea.NewProgram(New(o), opts...).Run()
+	prog := tea.NewProgram(New(o), opts...)
+	if o.OnStart != nil {
+		o.OnStart(prog.Send)
+	}
+	final, err := prog.Run()
 	if saveTitle {
 		io.WriteString(out, titlePop)
 	}

@@ -71,12 +71,14 @@ type Model struct {
 	filter      filter    // the search that / opens
 	upd         updateUI  // the update notice and What's new screen
 
-	det     daemon.Details // the last details reply
-	detID   string         // the job the pane shows; "" while it is hidden
-	detSeq  int            // bumped when the job changes, so older ticks are dropped
-	detAt   time.Time      // when the last fetch started
-	detBusy bool           // a fetch is running
-	detDue  bool           // a fetch is scheduled
+	det      daemon.Details // the last details reply
+	detID    string         // the job the pane shows; "" while it is hidden
+	detSeq   int            // bumped when the job changes, so older ticks are dropped
+	detAt    time.Time      // when the last fetch started
+	detBusy  bool           // a fetch is running
+	detAgain bool           // the job changed while it ran: fetch once more after
+	detDue   bool           // a fetch is scheduled
+	evSeq    uint64         // the sequence number of the last event taken in
 }
 
 func New(o Options) Model {
@@ -142,6 +144,14 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 			m.dumb = true
 			m.theme = m.newTheme()
 		}
+	case selectJobMsg:
+		m.selWant = msg.id
+	case probeMsg:
+		select {
+		case msg.reply <- Probe{Seq: min(m.seq, m.evSeq), Screen: m.View().Content,
+			Busy: m.pending || m.detDue || m.detBusy || m.detAgain || m.selWant != ""}:
+		default:
+		}
 	case connectedMsg:
 		if msg.gen != m.gen {
 			return m, m.closeCmd(msg.d)
@@ -167,6 +177,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		}
 		m.gen++
 		m.d, m.ev, m.fr, m.pending, m.loadingMore = nil, nil, nil, false, false
+		m.detBusy, m.detAgain = false, false // a call on the old connection ends no call of the new one
 		m.failures++
 		if msg.err != nil {
 			m.lastErr = msg.err
@@ -184,6 +195,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		if msg.gen != m.gen {
 			return m, nil
 		}
+		m.evSeq = msg.ev.Seq
 		if p, ok := msg.ev.Data["phase"].(string); ok && msg.ev.Type == "engine.state" {
 			m.status.EngineState = p
 		}

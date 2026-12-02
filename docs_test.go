@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -42,22 +43,27 @@ func TestReferenceDocs(t *testing.T) {
 	}
 }
 
-// The docs folder is the Pages site, which serves docs/install.sh as
-// https://pranjal-sb.github.io/lazyaria/install.sh. It must stay the same
-// as install.sh; -update-docs copies it.
+// install.sh is served from docs/ (the Pages site) and from site/public/
+// (the new site) at /install.sh. Every copy must match install.sh;
+// -update-docs rewrites them.
 func TestInstallScriptCopy(t *testing.T) {
 	src, err := os.ReadFile("install.sh")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if *updateDocs {
-		if err := os.WriteFile("docs/install.sh", src, 0o755); err != nil {
-			t.Fatal(err)
+	for _, path := range []string{"docs/install.sh", "site/public/install.sh"} {
+		if *updateDocs {
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, src, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			continue
 		}
-		return
-	}
-	if got, err := os.ReadFile("docs/install.sh"); err != nil || !bytes.Equal(got, src) {
-		t.Error("docs/install.sh differs from install.sh; copy it with: go generate .")
+		if got, err := os.ReadFile(path); err != nil || !bytes.Equal(got, src) {
+			t.Errorf("%s differs from install.sh; copy it with: go generate .", path)
+		}
 	}
 }
 

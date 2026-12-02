@@ -1,0 +1,5 @@
+---
+import { INSTALL, ORIGIN } from '../data/site.mjs';
+const { class: cls } = Astro.props;
+---
+<div class:list={['install', cls]}><span class="ps" aria-hidden="true">$</span><code><span>curl -fsSL</span> <span class="u">{ORIGIN}<wbr />/install.sh |</span> <span>sh</span></code><button type="button" data-copy={INSTALL} aria-label="Copy install command"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1"/><path d="M10.5 3.5v-1a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1"/></svg><svg class="ok" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></button></div>

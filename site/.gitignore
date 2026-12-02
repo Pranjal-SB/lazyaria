@@ -1,0 +1,6 @@
+.forks/
+public/tui/
+node_modules/
+dist/
+.astro/
+public/art.ansi

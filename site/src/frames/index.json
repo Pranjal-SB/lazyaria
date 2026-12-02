@@ -1,0 +1,32 @@
+{
+  "cols": 124,
+  "frames": {
+    "crash-safe.html@0": "crash-safe.html@0.html",
+    "crash-safe.html@s0": "crash-safe.html@s0.html",
+    "crash-safe.html@s1": "crash-safe.html@s1.html",
+    "crash-safe.html@s2": "crash-safe.html@s2.html",
+    "crash-safe.html@s3": "crash-safe.html@s3.html",
+    "hero.webp@1": "hero.webp@1.html",
+    "idle.html@0": "idle.html@0.html",
+    "idle.html@s0": "idle.html@s0.html",
+    "idle.html@s1": "idle.html@s1.html",
+    "index.html@0": "index.html@0.html",
+    "index.html@s0": "index.html@s0.html",
+    "index.html@s1": "index.html@s1.html",
+    "install.sh@1": "install.sh@1.html",
+    "multi-connection.html@0": "multi-connection.html@0.html",
+    "multi-connection.html@s0": "multi-connection.html@s0.html",
+    "multi-connection.html@s1": "multi-connection.html@s1.html",
+    "out-of-the-way.html@0": "out-of-the-way.html@0.html",
+    "out-of-the-way.html@s0": "out-of-the-way.html@s0.html",
+    "out-of-the-way.html@s1": "out-of-the-way.html@s1.html",
+    "refresh.html@0": "refresh.html@0.html",
+    "refresh.html@s0": "refresh.html@s0.html",
+    "refresh.html@s1": "refresh.html@s1.html",
+    "refresh.html@s2": "refresh.html@s2.html",
+    "refresh.html@s3": "refresh.html@s3.html",
+    "roadmap@1": "roadmap@1.html",
+    "scripts.html@s0": "scripts.html@s0.html"
+  },
+  "rows": 32
+}

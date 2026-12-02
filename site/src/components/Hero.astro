@@ -1,0 +1,19 @@
+---
+import Install from './Install.astro';
+import { ORIGIN } from '../data/site.mjs';
+const { version } = Astro.props;
+---
+<section class="hero" id="hero" aria-label="lazyaria">
+  <canvas id="field" aria-hidden="true"></canvas>
+  <div class="hero-in">
+    <div class="cmdblk">
+    <p class="cmd"><span class="ps">$</span> <span id="typed" class="typed">laria {ORIGIN}</span><span class="caret" id="caret"></span></p>
+    <p class="cmd-out" id="cmdout">added #1 hero.webp</p>
+    </div>
+    <h1 id="h1"><span class="ln"><span class="w">A download</span> <span class="w">manager</span></span> <span class="ln"><span class="w">for the</span> <span class="w">terminal.</span></span></h1>
+    <p class="lede quiet">aria2 underneath, a live terminal interface on top, and every job kept in a database.</p>
+    <Install class="quiet" />
+    <p class="meta lab quiet"><span>{version}</span><span>Linux · macOS · FreeBSD</span><span>Apache 2.0</span></p>
+  </div>
+  <p class="hero-stat lab" id="heroStat"></p>
+</section>

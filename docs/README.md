@@ -1,5 +1,5 @@
 ---
-title: Home
+title: lazyaria documentation
 nav_order: 1
 permalink: /
 ---
