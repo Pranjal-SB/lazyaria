@@ -2,4 +2,4 @@
 export const HOST_NAME = "in.psbhatnagar.lazyaria";
 export const GECKO_ID = "lazyaria@psbhatnagar.in";
 export const PROTOCOL = 1;
-export const DOCS_URL = "https://pranjal-sb.github.io/lazyaria/guides/browser-capture.html";
+export const DOCS_URL = "https://lazyaria.psbhatnagar.in/docs/guides/browser-capture/";

@@ -16,11 +16,11 @@ const (
 	GeckoID  = "lazyaria@psbhatnagar.in"
 	// ChromiumKey is the base64 DER public key of the extension's signing
 	// key. It fixes the Chromium extension ID.
-	ChromiumKey = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAud0shnOHSMLkAEJU9ivgN5Zq8i+BteMufZUiKZWnhmMM4qFyJILnLcZfgPJslzWet4j0t022L8CTxrQdA4BX9IdsCumRtmG256ds1eLf65GFVfrn3QtKizWEs11fxr8YxwvfQWNyhTdvHrtjg3NiRpodYxsOWSmb7UR4dceFkOE/aWVZZ4MKOjL9WuKqm65pzYQEATq6XKcyIuTZFY9JeiiKxvLnkOW1k/cFTbO+rR0TJD52an2FU6pcTx9/bS88QNj0zNcJ3CT2MY9XcvWhjBQav7wSJ4lVZHO4oiRGlWcMxmWkd5tDfZXIt9mgMmqbaR94qYcEWMLpOX0EarlNRQIDAQAB"
+	ChromiumKey = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw/e/fersHlSrnMDmwekGOFot/cZM04APKBOFZIo9DTzXYzROJsUDDH+t1c7Csjli+jh8vzlgctW+gRLjWn/HUaGRk0vtlowNh2m+T1ntjg5wc6F+wG4ElLTc/zwK4PxjqqcOYZsjuhVTnlQbuXPaOcOq6XpuSBJ1MZnBJEtLwbgcdoLYqH9XkJ0Y1wFJ3qtCHZH6E4T6zbX+ZPUXwLiigwKGpUkAl7k+5QcyBhoCy0sKda9tizYjmRyZkfaKEFscbbtUJ2TW8Venh9l10IkU7hmLUegp13ez+U1gTBCincldrOzLsTPs8lhn3PsKOLav3IGFm5f3vy34RaTxEnC9lwIDAQAB"
 	// CaptureProtocol is the version of the extension and host message
 	// format. Capture works while both sides agree on it.
 	CaptureProtocol = 1
-	DocsURL         = "https://pranjal-sb.github.io/lazyaria/guides/browser-capture.html"
+	DocsURL         = "https://lazyaria.psbhatnagar.in/docs/guides/browser-capture/"
 	// AMOURL is the add-on page; empty until the add-on is published.
 	AMOURL = ""
 )
