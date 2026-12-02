@@ -10,13 +10,18 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"testing"
 
 	"github.com/Pranjal-SB/lazyaria/internal/browser/crx"
 )
 
-// startBrowser opens a page in a browser; tests replace it.
+// startBrowser opens a page in a browser; it does nothing under go test.
 var startBrowser = func(bin string, args ...string) error {
+	if testing.Testing() { // a test must never start a real browser
+		return nil
+	}
 	cmd := exec.Command(bin, args...)
+	detach(cmd)
 	if err := cmd.Start(); err != nil {
 		return err
 	}
@@ -144,11 +149,14 @@ func Install(ctx context.Context, e Env, o InstallOptions, ids ...string) ([]Sta
 			}); err != nil {
 				return out, err
 			}
+		}
+		st := StatusOf(e, b)
+		if b.Kind == Firefox && st.State == AddonPending {
 			if bin := e.binary(b); bin != "" {
 				_ = startBrowser(bin, AMOURL) // best effort: status still says what is missing
 			}
 		}
-		out = append(out, StatusOf(e, b))
+		out = append(out, st)
 	}
 	return out, nil
 }
