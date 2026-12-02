@@ -19,7 +19,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 70 # the 40-minute CI wait, then build and publish
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
@@ -42,7 +42,7 @@ jobs:
         run: |
           sha=$(git rev-parse HEAD)
           for _ in $(seq 80); do
-            runs=$(gh run list --workflow ci.yml --commit "$sha" --json status,conclusion --jq '.[] | "\(.status) \(.conclusion)"')
+            runs=$(gh run list --workflow ci.yml --commit "$sha" --json status,conclusion --jq '.[] | "\(.status) \(.conclusion)"') || runs= # a transient gh error keeps waiting
             if grep -q '^completed success$' <<<"$runs"; then
               echo "CI passed for $sha"
               exit 0
@@ -62,11 +62,6 @@ jobs:
         with:
           go-version-file: go.mod
           check-latest: true
-
-      - name: Install aria2
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y aria2
 
       - name: Build the browser extension
         env:
