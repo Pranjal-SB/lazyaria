@@ -2,6 +2,7 @@ package desktop
 
 import (
 	"os"
+	"strings"
 
 	"github.com/Pranjal-SB/lazyaria/internal/browser"
 )
@@ -32,5 +33,31 @@ func status(e browser.Env, p Part) Status {
 		return s
 	}
 	s.State = Installed
+	if p == Links {
+		linksStatus(e, &s)
+	}
 	return s
+}
+
+func linksStatus(e browser.Env, s *Status) {
+	if _, err := e.LookPath("xdg-mime"); err != nil {
+		s.State = NotDefault
+		s.Detail = "installed, but xdg-mime is missing, so lazyaria is not the default"
+		s.Fix = "install xdg-utils, then run `laria desktop install links`"
+		return
+	}
+	for _, t := range linkTypes {
+		if cur := queryDefault(e, t); cur != browser.DesktopLinksID {
+			who := strings.TrimSuffix(cur, ".desktop")
+			if who == "" {
+				who = "no app"
+			}
+			s.State = NotDefault
+			s.Detail = "installed, but " + who + " opens them"
+			s.Fix = "run `laria desktop install links` to make lazyaria the default again"
+			return
+		}
+	}
+	s.State = Default
+	s.Detail = "opens magnet links and .torrent files"
 }

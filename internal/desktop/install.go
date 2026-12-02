@@ -36,13 +36,32 @@ func Install(e browser.Env, exe string, icons fs.FS, ps ...Part) ([]Status, erro
 		}
 	}
 	updateDatabase(e)
+	if has(ps, Links) {
+		// The files are in place either way; the error says the default is not set.
+		return StatusAll(e, ps...), claim(e)
+	}
 	return StatusAll(e, ps...), nil
 }
 
-// Uninstall removes the entries of the given parts (none: both), and the
+func has(ps []Part, p Part) bool {
+	for _, x := range ps {
+		if x == p {
+			return true
+		}
+	}
+	return false
+}
+
+// Uninstall removes the entries of the given parts (none: both), gives the links
+// back to the previous handler, and removes the
 // icons with the last entry. Files that are not there are fine.
 func Uninstall(e browser.Env, ps ...Part) ([]Status, error) {
 	ps = parts(ps)
+	if has(ps, Links) {
+		if err := release(e); err != nil {
+			return nil, err
+		}
+	}
 	for _, p := range ps {
 		if err := os.Remove(p.file(e)); err != nil && !os.IsNotExist(err) {
 			return nil, err
