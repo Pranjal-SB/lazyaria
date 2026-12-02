@@ -56,6 +56,7 @@ func Doctor(ctx context.Context, args []string, out, errOut io.Writer) int {
 		rows = append(rows, bt)
 	}
 	rows = append(rows, checkBrowsers(browser.EnvFromOS())...)
+	rows = append(rows, checkDesktop(desktopEnv())...)
 	rows = append(rows, optionalTools()...)
 
 	code := exitOK

@@ -50,6 +50,7 @@ var commands = map[string]func(ctx context.Context, args []string, out, errOut i
 	"setup":   cli.Setup,
 	"update":  cli.Update,
 	"browser": cli.Browser,
+	"desktop": cli.Desktop,
 	"nm-host": cli.NMHost, // started by a browser; not in the usage text
 }
 
@@ -89,6 +90,9 @@ commands:
             terminal interface
   browser install|uninstall|status
             connect lazyaria to your browsers
+  desktop install|uninstall|status [--json] [app|links]
+            add lazyaria to the app list (app) and open magnet links
+            and .torrent files with it (links); both when none is named
   update    install a newer lazyaria now if one is out, or print
             the command that updates this copy
   daemon [--detach] [--mode on-demand|always] | stop

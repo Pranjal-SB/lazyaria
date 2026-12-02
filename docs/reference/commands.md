@@ -58,6 +58,9 @@ commands:
             terminal interface
   browser install|uninstall|status
             connect lazyaria to your browsers
+  desktop install|uninstall|status [--json] [app|links]
+            add lazyaria to the app list (app) and open magnet links
+            and .torrent files with it (links); both when none is named
   update    install a newer lazyaria now if one is out, or print
             the command that updates this copy
   daemon [--detach] [--mode on-demand|always] | stop
@@ -121,6 +124,14 @@ Flags:
     	run in the background and return once the daemon is up
   -mode string
     	on-demand or always (overrides daemon.mode)
+```
+
+## desktop
+
+```text
+desktop install|uninstall|status [--json] [app|links]
+          add lazyaria to the app list (app) and open magnet links
+          and .torrent files with it (links); both when none is named
 ```
 
 ## doctor

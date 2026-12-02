@@ -130,3 +130,53 @@ func TestDoctorRestartUnreachable(t *testing.T) {
 		t.Errorf("daemon row = %+v", d)
 	}
 }
+
+func TestDoctorDesktopRows(t *testing.T) {
+	desktopSetup(t)
+	e := desktopEnv()
+	const app, links = "desktop: app entry", "desktop: magnet and .torrent links"
+	find := func(rows []checkDoc, name string) checkDoc {
+		for _, r := range rows {
+			if r.Check == name {
+				return r
+			}
+		}
+		t.Fatalf("no row %q in %v", name, rows)
+		return checkDoc{}
+	}
+	rows := checkDesktop(e)
+	if len(rows) != 2 {
+		t.Fatalf("rows: %v", rows)
+	}
+	for _, n := range []string{app, links} {
+		if r := find(rows, n); !r.OK || !r.Idle || r.Fix == "" {
+			t.Fatalf("%s: %+v", n, r)
+		}
+	}
+	if code, _, errOut := run(t, Desktop, "", "install"); code != 0 {
+		t.Fatalf("install %d: %s", code, errOut)
+	}
+	rows = checkDesktop(e)
+	for _, n := range []string{app, links} {
+		if r := find(rows, n); !r.OK || r.Idle {
+			t.Fatalf("%s: %+v", n, r)
+		}
+	}
+	// another app takes the links over
+	if err := os.WriteFile(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "mimeapps.list"),
+		[]byte("[Default Applications]\nx-scheme-handler/magnet=other.desktop;\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if r := find(checkDesktop(e), links); !r.OK || !r.Idle || r.Fix == "" {
+		t.Fatalf("not default: %+v", r)
+	}
+	exe, _ := executable()
+	os.Remove(exe)
+	if r := find(checkDesktop(e), app); r.OK {
+		t.Fatalf("broken: %+v", r)
+	}
+	e.GOOS = "darwin"
+	if rows := checkDesktop(e); len(rows) != 0 {
+		t.Fatalf("darwin: %v", rows)
+	}
+}

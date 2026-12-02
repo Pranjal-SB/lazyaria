@@ -251,6 +251,7 @@ func isolate(t *testing.T) config.Paths {
 	t.Setenv("HOME", root)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "c"))
 	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "s"))
+	t.Setenv("XDG_DATA_HOME", filepath.Join(root, "d"))
 	t.Setenv("XDG_RUNTIME_DIR", filepath.Join(root, "r"))
 	t.Setenv("LAZYARIA_DAEMON_AUTO_START", "false")
 	_, p, err := resolveLocal(os.Environ(), nil)

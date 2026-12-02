@@ -17,6 +17,7 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/buildinfo"
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/daemon"
+	"github.com/Pranjal-SB/lazyaria/internal/desktop"
 	"github.com/Pranjal-SB/lazyaria/internal/engine"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/logging"
@@ -140,6 +141,7 @@ func (d *daemonProc) run(ctx context.Context, ready func()) (int, error) {
 	go func() { ipc.Serve(serveCtx, d.l, handler{Manager: d.m, d: d}); close(serveDone) }()
 	ready()
 	go d.refreshBrowserFiles()
+	go d.refreshDesktopFiles()
 	d.log.Info("daemon started", "pid", os.Getpid(), "mode", s.Daemon.Mode, "socket", d.paths.Socket, "upgraded", d.handoff != nil)
 
 	upgrade := d.loop(ctx)
@@ -239,5 +241,25 @@ func (d *daemonProc) refreshBrowserFiles() {
 		d.log.Info("updated the browser extension files; restart your browsers to load the new version")
 	case browser.WrapperElsewhere(e):
 		d.log.Info("browser extension files were set up under another XDG_DATA_HOME than this daemon's, so they were not updated; run `laria browser install` to refresh them")
+	}
+}
+
+// refreshDesktopFiles points lazyaria's own .desktop files at the running
+// binary after an update. It never claims the mime defaults.
+func (d *daemonProc) refreshDesktopFiles() {
+	e := browser.EnvFromOS()
+	if !desktop.Supported(e) {
+		return
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	changed, err := desktop.Refresh(e, exe, buildinfo.Version)
+	switch {
+	case err != nil:
+		d.log.Warn("could not update the desktop files", "err", err)
+	case changed:
+		d.log.Info("updated the desktop files to the new lazyaria path")
 	}
 }
