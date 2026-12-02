@@ -1,6 +1,4 @@
 // What to capture. No browser globals, so node --test covers it.
-// Known limit: a POST download looks like a GET here (no webRequest), so it is captured and fails.
-// shortcut: see extension/README.md "Known limits"; the browser capture guide should repeat it.
 
 const MAX_AGE_MS = 5000;
 
@@ -24,7 +22,8 @@ function siteListed(host, sites) {
 }
 
 // item: {url, finalUrl, startTime (ISO), incognito, byExtensionId}
-// ctx: {now (ms), selfId, enabled, neverSites: Set, inflight: Set, checkAge}
+// ctx: {now (ms), selfId, enabled, neverSites: Set, inflight: Set, checkAge, posted (url -> bool, optional)}
+// posted: lazyaria would re-request with GET and lose the form body, so the browser keeps those.
 // checkAge is for Firefox onCreated only: Chromium's filename event comes after the headers, which can take long.
 // Returns null when the download should go to lazyaria, else the reason it should not.
 export function skipReason(item, ctx) {
@@ -37,6 +36,7 @@ export function skipReason(item, ctx) {
   if (ctx.checkAge && Number.isFinite(started) && ctx.now - started > MAX_AGE_MS) return "old";
   if (siteListed(u.hostname.toLowerCase(), ctx.neverSites)) return "site";
   if (ctx.inflight.has(inflightKey(item))) return "inflight";
+  if (ctx.posted && (ctx.posted(item.url) || ctx.posted(item.finalUrl))) return "post";
   return null;
 }
 

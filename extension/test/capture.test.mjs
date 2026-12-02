@@ -69,3 +69,17 @@ test("mayRead asks permissions.contains and says no on false or error", async ()
   assert.equal(await mayRead(item(), async () => false), false);
   assert.equal(await mayRead(item(), async () => { throw new Error("x"); }), false);
 });
+
+test("a download from a form submit (non-GET) is skipped", () => {
+  const posted = new Set(["https://dl.example.com/f.iso"]);
+  assert.equal(skipReason(item(), ctx({ posted: (u) => posted.has(u) })), "post");
+});
+test("a redirect target that was posted is skipped too", () => {
+  const posted = new Set(["https://dl.example.com/one-time"]);
+  const it = item({ url: "https://dl.example.com/form", finalUrl: "https://dl.example.com/one-time" });
+  assert.equal(skipReason(it, ctx({ posted: (u) => posted.has(u) })), "post");
+});
+test("without a posted predicate nothing is skipped as a post", () => {
+  assert.equal(skipReason(item(), ctx()), null);
+  assert.equal(skipReason(item(), ctx({ posted: () => false })), null);
+});

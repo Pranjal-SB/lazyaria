@@ -1,4 +1,5 @@
 import { PROTOCOL } from "./names.js";
+import { createPostLog } from "./posted.js";
 import { skipReason, inflightKey, mayRead } from "./capture.js";
 import { handleItem } from "./follow.js";
 import { resumeStranded } from "./recover.js";
@@ -15,6 +16,14 @@ const isFirefox = typeof globalThis.browser !== "undefined" && typeof globalThis
 const VERSION = api.runtime.getManifest().version;
 const INFLIGHT_MS = 60_000;
 const RECENT_MAX = 20;
+const posts = createPostLog({ ttlMs: 60_000, max: 200 });
+
+// Observe only: a download that follows a form submit stays in the browser (see skipReason).
+// Top level, so the event wakes a sleeping worker. HEAD is no form submit.
+api.webRequest.onBeforeRequest.addListener(
+  (d) => { if (d.method !== "GET" && d.method !== "HEAD") posts.note(d.url, Date.now()); },
+  { urls: ["<all_urls>"], types: ["main_frame", "sub_frame", "other"] },
+);
 
 // Settings and the in-flight set are cached, so an event handler decides
 // without awaiting; two events can then never both pass the same check.
@@ -58,6 +67,7 @@ function claim(item) {
   for (const [u, t] of inflight) if (t < now) inflight.delete(u);
   const reason = skipReason(item, {
     now, selfId: api.runtime.id, enabled, checkAge: isFirefox, neverSites, inflight: new Set(inflight.keys()),
+    posted: (u) => !!u && posts.has(u, now),
   });
   if (reason === null) {
     inflight.set(inflightKey(item), now + INFLIGHT_MS);
