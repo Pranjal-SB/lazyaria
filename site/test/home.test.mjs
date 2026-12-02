@@ -153,6 +153,34 @@ test('the pointer glow fades on its own and the draw loop settles', async () => 
   });
 });
 
+// Violet pieces (the pointer glow, the pieces a download is still taking) have far more blue than green; the headline's resting look has none.
+const headlineViolet = (page) => page.evaluate(() => {
+  const cv = document.getElementById('field'), h = document.getElementById('h1').getBoundingClientRect(), hr = cv.getBoundingClientRect();
+  const k = cv.width / hr.width, d = cv.getContext('2d').getImageData(Math.round((h.left - hr.left) * k), Math.round((h.top - hr.top) * k), Math.round(h.width * k), Math.round(h.height * k)).data;
+  let n = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] && d[i + 2] - d[i + 1] > 40) n++;
+  return n;
+});
+
+test('the pointer glow clears over the headline too, at fractional display scales as well', async () => {
+  for (const deviceScaleFactor of [1, 1.5]) {
+    await open({ deviceScaleFactor }, async (page) => {
+      await page.waitForSelector('h1.formed', { timeout: 30000 });
+      await page.waitForTimeout(1000);
+      assert.equal(await headlineViolet(page), 0, `${deviceScaleFactor}x: violet left over from the fill`);
+      await page.evaluate(() => { window.__raf = 0; const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (cb) => { window.__raf++; return raf(cb); }; });
+      const h = await page.locator('h1').boundingBox();
+      for (let i = 0; i < 120; i++) { await page.mouse.move(h.x + 40 + i * 9, h.y + 40 + (i % 9) * 10); await page.waitForTimeout(12); }
+      assert.ok(await headlineViolet(page) > 0, 'the glow shows over the headline while the pointer moves');
+      await page.waitForTimeout(2000);
+      assert.equal(await headlineViolet(page), 0, `${deviceScaleFactor}x: glow cells still lit in the headline`);
+      await page.evaluate(() => { window.__raf = 0; });
+      await page.waitForTimeout(500);
+      assert.equal(await page.evaluate(() => window.__raf), 0, 'the draw loop settled');
+    });
+  }
+});
+
 test('the headline pieces are drawn at once with reduced motion', async () => {
   await open({ reducedMotion: 'reduce' }, async (page) => {
     await page.waitForSelector('h1.formed');

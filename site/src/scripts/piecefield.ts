@@ -115,12 +115,19 @@ export function createField(o: FieldOptions): Field {
     dirty = true;
   }
 
+  // Rects snap to whole device pixels: at a fractional page zoom or display scale a soft edge would
+  // blend over the old colour on repaint and leave a tint behind (violet pieces around the headline).
+  const sn = (v: number) => Math.round(v * dpr) / dpr;
+  const rect = (x: number, y: number, w: number, h: number, clear = false) => {
+    const x0 = sn(x), y0 = sn(y), w0 = sn(x + w) - x0, h0 = sn(y + h) - y0;
+    if (clear) cx.clearRect(x0, y0, w0, h0); else cx.fillRect(x0, y0, w0, h0);
+  };
   function drawCell(i: number) {
     const x = (i % cols) * P, y = ((i / cols) | 0) * P, s = st[i];
     const q = glyph[i] ? 0 : qlev[i]; // headline pieces are never dimmed
     if (s === 0) {
-      cx.clearRect(x, y, P, P);
-      if (((i % cols) + ((i / cols) | 0)) % 2 === 0) { cx.fillStyle = PAL.dot[q]; cx.fillRect(x + Math.round(P / 3), y + Math.round(P / 3), 2, 2); }
+      rect(x, y, P, P, true);
+      if (((i % cols) + ((i / cols) | 0)) % 2 === 0) { cx.fillStyle = PAL.dot[q]; rect(x + Math.round(P / 3), y + Math.round(P / 3), 2, 2); }
       return;
     }
     if (s === 1) cx.fillStyle = tDone[i] - sim > 110 ? PAL.head[q] : PAL.dl[q];
@@ -129,7 +136,7 @@ export function createField(o: FieldOptions): Field {
       cx.fillStyle = PAL[TONES[tone[i]]][q];
       if (glyph[i]) cx.fillStyle = PAL.fg[0];
     }
-    cx.fillRect(x, y, SQ, SQ);
+    rect(x, y, P, P, true); rect(x, y, SQ, SQ);
   }
   const drawAll = () => { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); cx.setTransform(dpr, 0, 0, dpr, 0, 0); for (let i = 0; i < N; i++) drawCell(i); if (glyphOk) h1.classList.add('drawn'); };
 
@@ -204,7 +211,7 @@ export function createField(o: FieldOptions): Field {
     if (prevPtr >= 0) { drawCell(prevPtr); prevPtr = -1; }
     if (ptr) {
       const i = Math.floor(ptr.y / P) * cols + Math.floor(ptr.x / P);
-      if (i >= 0 && i < N) { cx.fillStyle = PAL.head[0]; cx.fillRect((i % cols) * P, ((i / cols) | 0) * P, SQ, SQ); prevPtr = i; }
+      if (i >= 0 && i < N) { cx.fillStyle = PAL.head[0]; rect((i % cols) * P, ((i / cols) | 0) * P, SQ, SQ); prevPtr = i; }
     }
     if (phase === 'fill' && doneCount >= N) finish();
   }
