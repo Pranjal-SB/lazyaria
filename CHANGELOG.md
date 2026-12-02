@@ -5,6 +5,19 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The Firefox add-on now needs Firefox 140 or newer, the first version that
+  knows the `data_collection_permissions` key it declares.
+
+### Fixed
+
+- Refreshing a download that is just starting or finishing no longer fails
+  with "cannot be paused now"; lazyaria asks aria2 again, or takes the new
+  state into account.
+- Releases are built only after CI has passed on the tagged commit, instead
+  of running the tests a second time.
+
 ## [0.2.1] - 2026-12-02
 
 ### Added
