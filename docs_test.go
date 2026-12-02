@@ -74,7 +74,8 @@ export const HOST_NAME = %q;
 export const GECKO_ID = %q;
 export const PROTOCOL = %d;
 export const DOCS_URL = %q;
-`, browser.HostName, browser.GeckoID, browser.CaptureProtocol, browser.DocsURL)
+export const ISSUES_URL = %q;
+`, browser.HostName, browser.GeckoID, browser.CaptureProtocol, browser.DocsURL, browser.IssuesURL)
 	const path = "extension/src/names.js"
 	if *updateDocs {
 		if err := os.MkdirAll("extension/src", 0o755); err != nil {

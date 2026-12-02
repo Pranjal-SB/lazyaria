@@ -21,6 +21,7 @@ const (
 	// format. Capture works while both sides agree on it.
 	CaptureProtocol = 1
 	DocsURL         = "https://lazyaria.psbhatnagar.in/docs/guides/browser-capture/"
+	IssuesURL       = "https://github.com/Pranjal-SB/lazyaria/issues"
 	// AMOURL is the add-on page; empty until the add-on is published.
 	AMOURL = ""
 )

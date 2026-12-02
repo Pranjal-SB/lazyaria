@@ -1,8 +1,9 @@
-import { DOCS_URL } from "./names.js";
+import { DOCS_URL, ISSUES_URL } from "./names.js";
 
 const api = globalThis.browser ?? globalThis.chrome;
 const $ = (id) => document.getElementById(id);
 $("docs").href = DOCS_URL;
+$("issues").href = ISSUES_URL;
 
 async function render() {
   const { enabled = true, neverSites = [], hostState = null } = await api.storage.local.get({ enabled: true, neverSites: [], hostState: null });
@@ -10,6 +11,7 @@ async function render() {
   const host = hostState && hostState.reply && hostState.reply.version;
   $("versions").textContent = "extension " + api.runtime.getManifest().version + (host ? " · lazyaria " + host : "");
   $("enabled").checked = enabled !== false;
+  document.querySelector(".wm").classList.toggle("off", enabled === false);
   $("enabled-word").textContent = enabled !== false ? "Capture on" : "Capture off";
   $("none").hidden = neverSites.length > 0;
   const list = $("sites");
