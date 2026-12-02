@@ -417,6 +417,9 @@ func TestSecondSignalForcesExit(t *testing.T) {
 		t.Fatal(err)
 	}
 	ariaPID := aria2Child(t, cmd.Process.Pid)
+	if ariaPID == 0 { // Kill(0, ...) would signal the whole process group
+		t.Fatal("no aria2c child found")
+	}
 	// A stopped aria2c cannot exit, so the daemon's shutdown stays slow for
 	// as long as the test needs, however fast the machine is.
 	syscall.Kill(ariaPID, syscall.SIGSTOP)

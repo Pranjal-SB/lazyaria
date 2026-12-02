@@ -206,6 +206,7 @@ func TestFilterKeysWaitForResults(t *testing.T) {
 	u.Send(key("space"))
 	u.Send(key("x"))
 	waitFor(t, "the search", func() bool { return len(searches(d)) > 0 })
+	time.Sleep(selectionGuard + filterDebounce) // the gate holds results back; this lets a wrong key act
 	m := u.quit(t)
 	for _, c := range d.called() {
 		if strings.HasPrefix(c, "pause ") {
@@ -235,6 +236,7 @@ func TestFilterActionKeysWaitForResults(t *testing.T) {
 	u.Send(key("enter"))
 	u.Send(key("y"))
 	u.Send(key("l"))
+	time.Sleep(selectionGuard + filterDebounce) // the gate holds results back; this lets a wrong key act
 	m := u.quit(t)
 	if len(r.args) > 0 || m.toast.text != "" {
 		t.Fatalf("y before the results ran %q, toast %q", r.args, m.toast.text)
