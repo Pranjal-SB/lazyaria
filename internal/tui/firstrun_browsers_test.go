@@ -112,8 +112,8 @@ func TestFirstRunBrowsersFailureClosesScreen(t *testing.T) {
 	}
 }
 
-// Firefox cannot finish a connect until its add-on is published, so it is not asked.
-func TestFirstRunBrowsersLeavesOutFirefox(t *testing.T) {
+// Rows without Offer are left out of the first-run offer.
+func TestFirstRunBrowsersLeavesOutRowsWithoutOffer(t *testing.T) {
 	b := sampleBrowsers()
 	b.rows = append(b.rows, browser.Status{ID: "firefox", Name: "Firefox", State: browser.NotConnected, Tested: true})
 	m := update(New(browserFirstRunOptions(t, b, newFakeDaemon())), tea.WindowSizeMsg{Width: 120, Height: 32},

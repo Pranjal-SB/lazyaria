@@ -25,11 +25,9 @@ Firefox and Zen get their extension from the add-on page on
 addons.mozilla.org instead: `laria browser install firefox` (or `zen`)
 writes the helper file and opens
 <https://addons.mozilla.org/firefox/addon/lazyaria/> in that browser.
-Add the add-on there; no restart is needed. The first time you open the
-toolbar popup, Firefox has not yet let the add-on read your sites. The
-popup says "Firefox needs your permission to read cookies, so lazyaria
-can fetch what your browser may download." Press "Allow lazyaria on all
-sites".
+Add the add-on there; no restart is needed. If the toolbar popup says
+"Firefox needs your permission to read cookies, so lazyaria can fetch
+what your browser may download.", press "Allow lazyaria on all sites".
 
 The extension talks to lazyaria through a small helper that the browser
 starts itself (`lazyaria nm-host`). The helper has a few narrow

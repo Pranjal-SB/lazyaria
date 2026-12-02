@@ -246,8 +246,7 @@ Zen, add the add-on from the page that opens; they need no restart.
 
 The helper file is in place but the add-on is not. Open
 <https://addons.mozilla.org/firefox/addon/lazyaria/> in that browser and
-add it. If no page opened, run `laria browser install firefox` (or
-`zen`) again.
+add it. If no page opened, open that address in the browser yourself.
 
 **The popup says Firefox needs your permission**
 

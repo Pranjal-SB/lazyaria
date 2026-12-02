@@ -13,8 +13,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
-- `laria doctor` shows a hollow mark for browsers that are not connected,
-  and no longer suggests a connect that Firefox could not finish.
+- `laria doctor` shows a hollow mark for browsers that are not connected.
 - A finished job's stored credentials are dropped in the same write that
   marks it done.
 
