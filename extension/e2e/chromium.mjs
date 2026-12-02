@@ -23,6 +23,14 @@ if (cmd === "open") {
   // The popup page runs with the extension's API access; that wakes nothing else up.
   const { targetId } = must(await send("Target.createTarget", { url: `chrome-extension://${extId}/popup.html` }));
   const { sessionId } = must(await send("Target.attachToTarget", { targetId, flatten: true }));
+  // A new target starts on about:blank and then loads the popup; evaluating before that
+  // load finishes fails with "Execution context was destroyed".
+  for (let i = 0; ; i++) {
+    const m = await send("Runtime.evaluate", { expression: "location.protocol + document.readyState", returnByValue: true }, sessionId);
+    if (m.result?.result?.value === "chrome-extension:complete") break;
+    if (i === 100) { console.error("the popup page did not load"); process.exit(1); }
+    await new Promise((r) => setTimeout(r, 100));
+  }
   const r = must(await send("Runtime.evaluate", { expression: arg, awaitPromise: true, returnByValue: true }, sessionId));
   if (r.exceptionDetails) { console.error(JSON.stringify(r.exceptionDetails)); process.exit(1); }
   console.log(JSON.stringify(r.result.value ?? null));
