@@ -9,7 +9,7 @@ nav_order: 1
 Install lazyaria with one command:
 
 ```sh
-curl -fsSL https://pranjal-sb.github.io/lazyaria/install.sh | sh
+curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh
 ```
 
 The script downloads the release for your system from GitHub, checks it
@@ -23,15 +23,16 @@ FreeBSD (amd64).
 
 When it finishes, and a terminal is there to ask on, the script asks
 whether to connect your browsers, so that downloads you start in them go
-to lazyaria. The default is no. See
+to lazyaria, but only when it found a browser that can be connected. The
+default is yes on a first install and no on an update. See
 [Capture downloads from your browser](../guides/browser-capture.md).
 Without a terminal, it prints the command to run instead:
-`laria browser install`.
+`lazyaria browser install`.
 
 Options go after `sh -s --`:
 
 ```sh
-curl -fsSL https://pranjal-sb.github.io/lazyaria/install.sh | sh -s -- --version 0.1.0
+curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh -s -- --version 0.1.0
 ```
 
 | Option | What it does |

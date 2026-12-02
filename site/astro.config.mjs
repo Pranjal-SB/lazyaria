@@ -66,6 +66,7 @@ export default defineConfig({
             'docs/guides/use-from-scripts',
             'docs/guides/updates',
             'docs/guides/speed-limits',
+            'docs/guides/browser-capture',
           ],
         },
         {

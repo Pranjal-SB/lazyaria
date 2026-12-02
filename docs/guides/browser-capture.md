@@ -42,13 +42,20 @@ To make lazyaria sit between the click and the download, set
 laria config set capture.confirm ask
 ```
 
-The job is then added paused, and the toolbar popup and a notification
-offer "Start" or "Not now". The default is `never`: the download starts
-at once. See [Settings](../reference/settings.md#capture).
+The job is then added paused. A notification titled "Waiting for you in
+lazyaria" has a "Start" button, and the toolbar popup offers "Start" and
+"Not now". "Not now" only closes the offer: the job stays paused in
+lazyaria. The default is `never`: the download starts at once. Setting
+`downloads.start_paused` to `true` also sends captures to this ask
+mode. See [Settings](../reference/settings.md#capture).
 
-If you click the link of a job that failed because the link expired,
+If you click a download again that lazyaria already has from the same
+site, and that job came from the browser, is paused, has failed or waits
+to retry, and has the same file name and a known, matching size,
 lazyaria gives that job the new link and carries on with the part it
-already has, as [refresh](refresh-an-expired-link.md) does.
+already has, as [refresh](refresh-an-expired-link.md) does. Any other
+repeat is reported as already in lazyaria, with a "Download again"
+button.
 
 ## What the browser sends
 
@@ -57,13 +64,15 @@ page it came from (the referer), the browser's user agent and the
 cookies that browser would send to that link. Sites that need a login
 or a session then let lazyaria download the file.
 
-lazyaria treats the cookies as secrets: they are masked on the wire,
-never written to the log, and deleted from the database when the job
-finishes.
+lazyaria treats the cookies as secrets: they are masked on the wire and
+never written to the log. They are deleted from the database when the
+job finishes, is removed, or is undone. A failed job keeps them, so it
+can be refreshed and resumed.
 
 One risk is left. If the server of the final link redirects to another
-host, aria2 sends the cookies to that host too. Turn capture off for a
-site you do not trust to redirect to servers you trust.
+host, aria2 sends the cookies to that host too. Use "Never capture
+from <host>" for a site you do not trust to redirect only to servers you
+trust.
 
 ## Let the browser download it
 
@@ -72,21 +81,22 @@ site you do not trust to redirect to servers you trust.
   itself.
 - The toolbar popup has a switch, "Capture on" or "Capture off", for all
   sites.
-- The options page lists the sites you added, each with a "Remove"
-  button.
+- The options page lists the sites you added, each with a
+  "Remove <host>" button.
 
 Some things are never captured: downloads in a private (incognito)
 window, and downloads that are not an HTTP, HTTPS or FTP link, such as
 a `blob:` link. Downloads that a page starts by submitting a form (POST)
 are not supported either: lazyaria asks the site again with a plain
-request, which usually fails. Turn capture off for such a site.
+request, which usually fails. Use "Never capture from <host>" for such a
+site.
 
 ## One-time links
 
 Some links work once. If lazyaria fetches it, the browser cannot. When
 a download from such a site fails in lazyaria, use "Never capture from
-<host>" (or the "Capture off" switch), then download it in the
-browser.
+<host>", then download it in the browser. The "Capture off" switch also
+works, but it is global.
 
 ## Supported browsers
 
@@ -94,7 +104,7 @@ browser.
 |---|---|
 | Chromium | tested |
 | Helium | tested |
-| Chrome, Brave, Vivaldi, Edge | not tested; they use the same mechanism |
+| Chrome, Brave, Vivaldi | not tested; they use the same mechanism |
 | Firefox, Zen | coming in a later release |
 
 The browser must come from your distribution's packages or an installer.
@@ -107,8 +117,12 @@ messaging.
 laria browser status
 ```
 
-lists each browser with its state: connected, restart needed, turned
-off, removed, or not connected, and what to do about it. To disconnect:
+lists each browser with its state and what to do about it: connected,
+restart needed, turned off, removed, broken (a file `install` wrote is
+missing or points nowhere), not connected, or unsupported (Flatpak and
+Snap). Firefox and Zen show "the Firefox add-on is not published yet":
+`install` writes their host file when it finds them, but there is no
+add-on to connect yet. To disconnect:
 
 ```sh
 laria browser uninstall

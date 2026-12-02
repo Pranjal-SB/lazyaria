@@ -239,8 +239,7 @@ browser completely and start it again.
 
 **`not connected`**
 
-Run `laria browser install`, then restart the browser. `not installed
-here` means lazyaria did not find that browser.
+Run `laria browser install`, then restart the browser.
 
 **`you removed the extension`**
 
@@ -265,14 +264,17 @@ distribution's packages.
 
 **`this is a development build, which has no signed extension`**
 
-A build you made yourself has no extension file. Build one with
-`go run ./tools/extbuild` and pass it with `laria browser install --crx`.
+A build you made yourself has no extension file, and the extension must
+be signed with the release key. Download `lazyaria.crx` from a release
+and run `laria browser install --crx FILE`.
 
 **A download in the browser does nothing in lazyaria**
 
 Check that the toolbar switch says "Capture on", that the site is not in
 the "Never capture from" list on the options page, and that the window
-is not a private one. Private windows are never captured.
+is not a private one. Private windows are never captured. With
+`capture.confirm` set to `ask` (or `downloads.start_paused` on), the job
+waits paused for you to start it.
 
 **A download fails with a 403 or a login page**
 
