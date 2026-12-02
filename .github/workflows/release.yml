@@ -21,6 +21,9 @@ jobs:
     timeout-minutes: 40
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
+      # Optional. Without both, the Firefox add-on is not submitted.
+      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -59,6 +62,19 @@ jobs:
           printf '%s\n' "$CRX_PRIVATE_KEY" > "$key"
           unset CRX_PRIVATE_KEY
           go run ./tools/extbuild -version "${TAG#v}" -key "$key" -out dist-ext
+
+      - name: Submit the Firefox add-on to addons.mozilla.org
+        if: env.AMO_JWT_ISSUER != '' && env.AMO_JWT_SECRET != ''
+        env:
+          WEB_EXT_API_KEY: ${{ env.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ env.AMO_JWT_SECRET }}
+        # The listed channel is reviewed by AMO, so do not wait for the
+        # signed file: the step succeeds once the upload is accepted.
+        run: npx --yes web-ext@9.4.0 sign --channel listed --approval-timeout 0 --source-dir dist-ext/firefox
+
+      - name: Note that the Firefox add-on was not submitted
+        if: env.AMO_JWT_ISSUER == '' || env.AMO_JWT_SECRET == ''
+        run: echo "::notice::AMO_JWT_ISSUER or AMO_JWT_SECRET is not set; the Firefox add-on was not submitted to addons.mozilla.org"
 
       - uses: goreleaser/goreleaser-action@v7
         with:
