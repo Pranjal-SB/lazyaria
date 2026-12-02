@@ -27,6 +27,7 @@ const (
 type (
 	detailsMsg struct {
 		gen int
+		n   int // the fetch it answers
 		id  string
 		d   daemon.Details
 		err error
@@ -67,9 +68,10 @@ func (m *Model) watchDetails(msg tea.Msg) tea.Cmd {
 }
 
 // refreshDetails fetches now when the last fetch is old enough, else once
-// it is. A fetch still running is left to finish.
+// it is. A fetch still running may have read the job before the change, so
+// it does not hold this one back; its reply is dropped (see gotDetails).
 func (m *Model) refreshDetails() tea.Cmd {
-	if m.detDue || m.detBusy {
+	if m.detDue {
 		return nil
 	}
 	wait := detailsEvery - m.now().Sub(m.detAt)
@@ -82,18 +84,23 @@ func (m *Model) refreshDetails() tea.Cmd {
 }
 
 func (m *Model) fetchDetails() tea.Cmd {
+	m.detN++
 	m.detAt, m.detBusy = m.now(), true
-	gen, d, id, cells := m.gen, m.d, m.detID, max(m.layout().details.w-4, 1)*pieceRows
+	gen, n, d, id, cells := m.gen, m.detN, m.d, m.detID, max(m.layout().details.w-4, 1)*pieceRows
 	return m.cmd(func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
 		defer cancel()
 		r, err := d.Details(ctx, id, cells)
-		return detailsMsg{gen, id, r, err}
+		return detailsMsg{gen, n, id, r, err}
 	})
 }
 
-// gotDetails keeps a reply for the job still selected.
+// gotDetails keeps the reply to the newest fetch, for the job still
+// selected: fetches can overlap, and an older reply may come in last.
 func (m *Model) gotDetails(msg detailsMsg) {
+	if msg.n != m.detN {
+		return
+	}
 	m.detBusy = false
 	if msg.gen == m.gen && msg.err == nil && msg.id == m.detID {
 		m.det = msg.d

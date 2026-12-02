@@ -22,8 +22,6 @@ import (
 	"github.com/charmbracelet/x/vt"
 
 	"github.com/Pranjal-SB/lazyaria/internal/config"
-	"github.com/Pranjal-SB/lazyaria/internal/daemon"
-	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 	"github.com/Pranjal-SB/lazyaria/internal/tui"
 )
@@ -44,23 +42,19 @@ const (
 var (
 	// frameNow is the time a recording starts at.
 	frameNow = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
-	// redrawn is how long the screen must stay unchanged to count as drawn
-	// after the program took in a change; its renderer runs at 60 frames a
-	// second, so this leaves room for a busy machine.
-	redrawn = 120 * time.Millisecond
 	// settleMax bounds the wait for one frame.
 	settleMax = 5 * time.Second
 )
 
-// screen is a terminal emulator that records when it last changed.
+// screen is a terminal emulator. Its lock spans each write and each read,
+// so a read never sees half of a frame the program draws in one write.
 type screen struct {
-	mu   sync.Mutex
-	em   *vt.SafeEmulator
-	last time.Time
+	mu sync.Mutex
+	em *vt.SafeEmulator
 }
 
 func newScreen(cols, rows int) *screen {
-	s := &screen{em: vt.NewSafeEmulator(cols, rows), last: time.Now()}
+	s := &screen{em: vt.NewSafeEmulator(cols, rows)}
 	// Without a TTY the program does not emit \r itself: a line feed must
 	// also return the cursor (LNM).
 	s.em.WriteString("\x1b[20h")
@@ -71,76 +65,43 @@ func newScreen(cols, rows int) *screen {
 
 func (s *screen) Write(p []byte) (int, error) {
 	s.mu.Lock()
-	s.last = time.Now()
-	s.mu.Unlock()
+	defer s.mu.Unlock()
 	return s.em.Write(p)
 }
 
 func (s *screen) write(str string) { s.Write([]byte(str)) }
 
-// settle waits until the screen has not changed for quiet. The wait counts
-// from the call: the program takes the daemon's events and redraws a moment
-// after the step that caused them, and a draw restarts the wait.
-func (s *screen) settle(quiet time.Duration) error {
+// shows reports whether the screen's characters are view's, line by line.
+func (s *screen) shows(view string) bool {
 	s.mu.Lock()
-	s.last = time.Now()
-	s.mu.Unlock()
-	deadline := time.Now().Add(settleMax)
-	for time.Now().Before(deadline) {
-		s.mu.Lock()
-		idle := time.Since(s.last)
-		s.mu.Unlock()
-		if idle >= quiet {
-			return nil
+	defer s.mu.Unlock()
+	lines := strings.Split(view, "\n")
+	for y := range s.em.Height() {
+		want := ""
+		if y < len(lines) {
+			want = strings.TrimRight(ansi.Strip(lines[y]), " ")
 		}
-		time.Sleep(quiet - idle)
-	}
-	return errors.New("the screen did not settle")
-}
-
-// watched is the simulated daemon, noting which calls the program has made
-// since a step began: that is how a recording knows the program has taken a
-// change in, rather than guessing from the clock.
-type watched struct {
-	*Sim
-	mu      sync.Mutex
-	lists   int
-	details map[string]bool // jobs whose details were fetched
-}
-
-func (w *watched) reset() {
-	w.mu.Lock()
-	w.lists, w.details = 0, map[string]bool{}
-	w.mu.Unlock()
-}
-
-// until polls cond, under the lock, until it holds.
-func (w *watched) until(what string, cond func() bool) error {
-	for deadline := time.Now().Add(settleMax); time.Now().Before(deadline); time.Sleep(2 * time.Millisecond) {
-		w.mu.Lock()
-		ok := cond()
-		w.mu.Unlock()
-		if ok {
-			return nil
+		if s.plain(y) != want {
+			return false
 		}
 	}
-	return errors.New("the program did not " + what)
+	return true
 }
 
-func (w *watched) List(ctx context.Context, history bool, limit int, ids ...string) (ipc.SnapshotResult, error) {
-	r, err := w.Sim.List(ctx, history, limit, ids...)
-	w.mu.Lock()
-	w.lists++
-	w.mu.Unlock()
-	return r, err
-}
-
-func (w *watched) Details(ctx context.Context, id string, cells int) (daemon.Details, error) {
-	r, err := w.Sim.Details(ctx, id, cells)
-	w.mu.Lock()
-	w.details[id] = true
-	w.mu.Unlock()
-	return r, err
+// plain is row y's characters, without the cells wide ones cover.
+func (s *screen) plain(y int) string {
+	var b strings.Builder
+	for x := range s.em.Width() {
+		switch c := s.em.CellAt(x, y); {
+		case c == nil:
+			b.WriteByte(' ')
+		case c.Content != "":
+			b.WriteString(c.Content)
+		case c.Width != 0:
+			b.WriteByte(' ')
+		}
+	}
+	return strings.TrimRight(b.String(), " ")
 }
 
 // clock is the time of a recording: it moves only between steps, by more
@@ -167,7 +128,6 @@ func Record(fs []Feature, cols, rows int) (map[string]string, error) {
 	set.UI.FirstRun = false
 
 	scr := newScreen(cols, rows)
-	d := &watched{Sim: sim}
 	sends := make(chan func(tea.Msg), 1)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -177,7 +137,7 @@ func Record(fs []Feature, cols, rows int) (map[string]string, error) {
 			Settings: set,
 			Prog:     "lazyaria",
 			Now:      clk.now,
-			Dial:     func(context.Context) (tui.Daemon, error) { return d, nil },
+			Dial:     func(context.Context) (tui.Daemon, error) { return sim, nil },
 			Output:   scr,
 			Exec:     func(*exec.Cmd) error { return errors.New("no programs run here") },
 			OnStart:  func(send func(tea.Msg)) { sends <- send },
@@ -207,57 +167,52 @@ func Record(fs []Feature, cols, rows int) (map[string]string, error) {
 		// with the process.
 	}()
 
+	// until asks the program for its state until cond holds.
+	until := func(what string, cond func(tui.Probe) bool) error {
+		for deadline := time.Now().Add(settleMax); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
+			reply := make(chan tui.Probe, 1)
+			send(tui.AskProbe(reply))
+			select {
+			case pr := <-reply:
+				if cond(pr) {
+					return nil
+				}
+			case <-time.After(settleMax):
+				return errors.New("the program did not answer")
+			}
+		}
+		return errors.New("the program did not " + what)
+	}
 	out := map[string]string{}
 	show := func(file string, p float64, key string) error {
 		id, ok := sim.JobID(file)
 		if !ok {
 			return fmt.Errorf("no job for %q", file)
 		}
-		d.reset()
 		clk.step.Add(1)
 		sim.Beat(file, p)
-		sim.Advance(0)
-		// The job may change tab with the beat. The program takes the
-		// daemon's event and fetches the list after its debounce; a selection
-		// sent before it has the new list lands in the old tab. So select
-		// until the details pane shows the job in the state the daemon
-		// reports, from details fetched after the beat, and the screen has
-		// stopped changing.
-		// A roadmap feature has no beat, so the daemon sends nothing to fetch.
-		if key != frameKey(RoadmapSection, 1) {
-			if err := d.until("fetch the list", func() bool { return d.lists > 0 }); err != nil {
-				return fmt.Errorf("%s@%g: %w", file, p, err)
-			}
+		sim.mu.Lock()
+		seq := sim.seq
+		sim.mu.Unlock()
+		// The job may change tab with the beat, and a selection sent before
+		// the program lists it there lands in the old tab: select it once
+		// the program has taken in the beat. Then take the frame once
+		// nothing the program waits on can change it and the terminal shows
+		// what the program draws.
+		if err := until("take in the beat", func(pr tui.Probe) bool { return pr.Seq >= seq }); err != nil {
+			return fmt.Errorf("%s@%g: %w", file, p, err)
 		}
-		why := "select the job"
-		for try := 0; ; try++ {
-			if try == 10 {
-				return fmt.Errorf("%s@%g: the program did not %s", file, p, why)
-			}
-			if try > 0 {
-				d.mu.Lock()
-				d.details[id] = false // a retry waits for a new fetch
-				d.mu.Unlock()
-			}
-			send(tui.SelectJob(id))
-			if err := d.until("fetch the details of the job", func() bool { return d.details[id] }); err != nil {
-				return fmt.Errorf("%s@%g: %w", file, p, err)
-			}
-			want, err := sim.expectedLine(id)
-			if err != nil {
-				return err
-			}
-			scr.waitFor(file, want)
-			if err := scr.settle(redrawn); err != nil {
-				return fmt.Errorf("%s@%g: %w", file, p, err)
-			}
-			if scr.detailsOf(file, want) {
-				break
-			}
-			why = "select the job"
-			if line, ok := scr.detail(file); ok {
-				why = fmt.Sprintf("show the state %+v (the pane shows %q)", want, line)
-			}
+		send(tui.SelectJob(id))
+		if err := until("settle", func(pr tui.Probe) bool { return !pr.Busy && scr.shows(pr.Screen) }); err != nil {
+			return fmt.Errorf("%s@%g: %w", file, p, err)
+		}
+		want, err := sim.expectedLine(id)
+		if err != nil {
+			return err
+		}
+		if !scr.detailsOf(file, want) {
+			line, _ := scr.detail(file)
+			return fmt.Errorf("%s@%g: the pane shows %q, want the job in the state %+v", file, p, line, want)
 		}
 		out[key] = scr.html()
 		return nil
@@ -367,6 +322,8 @@ func (s *Sim) expectedLine(id string) (jobLine, error) {
 // detail is the details pane's state line when the pane shows file under
 // its "Details" frame title.
 func (s *screen) detail(file string) (string, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	for y := 0; y < min(s.em.Height()-2, 8); y++ {
 		if x := strings.Index(s.text(y), "Details"); x >= 0 {
 			// The title sits two cells in from the frame's corner, the
@@ -384,16 +341,6 @@ func (s *screen) detail(file string) (string, bool) {
 func (s *screen) detailsOf(file string, want jobLine) bool {
 	line, ok := s.detail(file)
 	return ok && want.match(line)
-}
-
-// waitFor waits, bounded, until the pane shows file in state want. On a
-// timeout the caller selects again and checks once more.
-func (s *screen) waitFor(file string, want jobLine) {
-	for deadline := time.Now().Add(settleMax / 5); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
-		if s.detailsOf(file, want) {
-			return
-		}
-	}
 }
 
 // cells is row y from cell x on, with its characters in full and the pane's
@@ -426,6 +373,8 @@ func (s *screen) text(y int) string {
 // html is the screen as one <pre>: runs of cells with the same style share
 // a span, and the 16 ANSI colours are classes the page styles.
 func (s *screen) html() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	var b strings.Builder
 	b.WriteString(`<pre class="tui">`)
 	rows := s.em.Height()

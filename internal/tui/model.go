@@ -75,8 +75,10 @@ type Model struct {
 	detID   string         // the job the pane shows; "" while it is hidden
 	detSeq  int            // bumped when the job changes, so older ticks are dropped
 	detAt   time.Time      // when the last fetch started
-	detBusy bool           // a fetch is running
+	detBusy bool           // the newest fetch is running
+	detN    int            // fetches started
 	detDue  bool           // a fetch is scheduled
+	evSeq   uint64         // the sequence number of the last event taken in
 }
 
 func New(o Options) Model {
@@ -144,6 +146,12 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		}
 	case selectJobMsg:
 		m.selWant = msg.id
+	case probeMsg:
+		select {
+		case msg.reply <- Probe{Seq: min(m.seq, m.evSeq), Screen: m.View().Content,
+			Busy: m.pending || m.detDue || m.detBusy || m.selWant != ""}:
+		default:
+		}
 	case connectedMsg:
 		if msg.gen != m.gen {
 			return m, m.closeCmd(msg.d)
@@ -186,6 +194,7 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		if msg.gen != m.gen {
 			return m, nil
 		}
+		m.evSeq = msg.ev.Seq
 		if p, ok := msg.ev.Data["phase"].(string); ok && msg.ev.Type == "engine.state" {
 			m.status.EngineState = p
 		}

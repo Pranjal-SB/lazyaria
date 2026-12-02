@@ -179,3 +179,36 @@ func TestDetailsWrapsErrorHidesEngineEvent(t *testing.T) {
 		}
 	}
 }
+
+// A change while a details fetch runs is fetched again, a reply that comes
+// back after a newer one does not replace it, and the program reports
+// itself busy until the newest reply is in.
+func TestDetailsKeepNewestReply(t *testing.T) {
+	a := job(1, "a.iso", store.Active, daemon.ActPause)
+	d := newFakeDaemon(a)
+	m := connectedModel(t, 120, 32, d)
+	m = update(m, detailsTickMsg{m.detSeq}) // the first fetch starts
+	first := m.detN
+	m.detAt = m.detAt.Add(-detailsEvery) // the limit holds nothing back below
+	m = update(m, snapshotMsg{gen: m.gen, snap: d.snap, limit: m.limit()})
+	if m.detN == first {
+		t.Fatal("a change while a fetch runs was not fetched")
+	}
+	busy := func() bool {
+		reply := make(chan Probe, 1)
+		m = update(m, AskProbe(reply))
+		return (<-reply).Busy
+	}
+	older, newer := daemon.Details{Job: a, Peers: 1}, daemon.Details{Job: a, Peers: 2}
+	m = update(m, detailsMsg{gen: m.gen, id: a.ID, n: first, d: older})
+	if !busy() {
+		t.Fatal("not busy while the newest fetch runs")
+	}
+	m = update(m, detailsMsg{gen: m.gen, id: a.ID, n: m.detN, d: newer}, detailsMsg{gen: m.gen, id: a.ID, n: first, d: older})
+	if m.det.Peers != 2 {
+		t.Fatalf("the pane holds the reply with %d peers, want the newest (2)", m.det.Peers)
+	}
+	if busy() {
+		t.Fatal("busy with the newest reply in")
+	}
+}
