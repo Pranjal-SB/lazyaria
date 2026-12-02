@@ -1,9 +1,10 @@
 # lazyaria
 
 A download manager for the terminal, built on aria2.
+Home page and docs: [lazyaria.psbhatnagar.in](https://lazyaria.psbhatnagar.in).
 
-> **Status: 0.1, the first release.** The terminal interface and the
-> command line described here work. Commands, keys and settings may still
+> **Status: 0.2.** The terminal interface, the command line and browser
+> capture described here work. Commands, keys and settings may still
 > change before 1.0.
 
 ![The terminal interface: adding a download, a speed limit, search and the settings screen](docs/demo.gif)
@@ -98,7 +99,9 @@ More in [Your first download](docs/getting-started/first-download.md).
 
 ## Coming next
 
-- video downloads through yt-dlp.
+- Firefox and Zen support for browser capture.
+- A queue you can reorder, themes, and torrent basics.
+- Video downloads through yt-dlp.
 
 ## Documentation
 
