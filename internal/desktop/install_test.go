@@ -47,13 +47,15 @@ func TestInstallWritesEntries(t *testing.T) {
 		}
 	}
 	data := os.Getenv("XDG_DATA_HOME")
-	for _, n := range []string{"16", "32", "48", "64", "128", "256"} {
+	for _, n := range []string{"16", "32", "48", "64", "128", "256", "512"} {
 		p := filepath.Join(data, "icons", "hicolor", n+"x"+n, "apps", "in.psbhatnagar.lazyaria.png")
 		if got := read(t, p); got != "png"+n {
 			t.Errorf("%s = %q", p, got)
 		}
 	}
-	read(t, filepath.Join(data, "icons", "hicolor", "scalable", "apps", "in.psbhatnagar.lazyaria.svg"))
+	if _, err := os.Stat(filepath.Join(data, "icons", "hicolor", "scalable")); !os.IsNotExist(err) {
+		t.Errorf("install made a scalable icon dir: %v", err)
+	}
 	if got := read(t, filepath.Join(tools, "update-desktop-database.log")); !strings.Contains(got, AppsDir(e)) {
 		t.Errorf("update-desktop-database log = %q", got)
 	}
@@ -142,6 +144,13 @@ func TestUninstallRemovesOnlyOurs(t *testing.T) {
 	if err := os.WriteFile(other, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	legacy := filepath.Join(os.Getenv("XDG_DATA_HOME"), "icons", "hicolor", "scalable", "apps", "in.psbhatnagar.lazyaria.svg")
+	if err := os.MkdirAll(filepath.Dir(legacy), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(legacy, []byte("<svg/>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	icon := filepath.Join(os.Getenv("XDG_DATA_HOME"), "icons", "hicolor", "48x48", "apps", "in.psbhatnagar.lazyaria.png")
 	if _, err := Uninstall(e, Links); err != nil {
 		t.Fatal(err)
@@ -152,7 +161,7 @@ func TestUninstallRemovesOnlyOurs(t *testing.T) {
 	if _, err := Uninstall(e, App); err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range []string{icon, filepath.Join(AppsDir(e), "in.psbhatnagar.lazyaria.desktop"), filepath.Join(AppsDir(e), "in.psbhatnagar.lazyaria.links.desktop")} {
+	for _, p := range []string{icon, legacy, filepath.Join(AppsDir(e), "in.psbhatnagar.lazyaria.desktop"), filepath.Join(AppsDir(e), "in.psbhatnagar.lazyaria.links.desktop")} {
 		if _, err := os.Stat(p); !os.IsNotExist(err) {
 			t.Errorf("%s still there (%v)", p, err)
 		}

@@ -4,7 +4,7 @@ package icons
 
 import "embed"
 
-// FS holds 16.png to 256.png and lazyaria.svg.
+// FS holds 16.png to 512.png.
 //
-//go:embed *.png lazyaria.svg
+//go:embed *.png
 var FS embed.FS

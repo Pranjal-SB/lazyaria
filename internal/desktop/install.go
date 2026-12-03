@@ -93,9 +93,6 @@ func writeIcons(e browser.Env, icons fs.FS) error {
 			return err
 		}
 	}
-	if _, err := fs.Stat(icons, "lazyaria.svg"); err == nil {
-		return copyIcon(icons, "lazyaria.svg", filepath.Join(iconsDir(e), "scalable", "apps", browser.IconName+".svg"))
-	}
 	return nil
 }
 
@@ -107,6 +104,7 @@ func copyIcon(icons fs.FS, from, to string) error {
 	return writeAtomic(to, b)
 }
 
+// removeIcons also deletes the scalable svg that earlier versions installed.
 func removeIcons(e browser.Env) error {
 	for _, ext := range []string{".png", ".svg"} {
 		m, err := filepath.Glob(filepath.Join(iconsDir(e), "*", "apps", browser.IconName+ext))

@@ -23,8 +23,8 @@ func testEnv(t *testing.T) (browser.Env, string) {
 }
 
 func testIcons() fstest.MapFS {
-	m := fstest.MapFS{"lazyaria.svg": {Data: []byte("<svg/>")}}
-	for _, n := range []string{"16", "32", "48", "64", "128", "256"} {
+	m := fstest.MapFS{}
+	for _, n := range []string{"16", "32", "48", "64", "128", "256", "512"} {
 		m[n+".png"] = &fstest.MapFile{Data: []byte("png" + n)}
 	}
 	return m
