@@ -32,7 +32,7 @@ func section(changelog, tag string) (string, error) {
 	for _, line := range strings.Split(changelog, "\n") {
 		switch {
 		case found && strings.HasPrefix(line, "## "):
-			return strings.TrimSpace(strings.Join(body, "\n")), nil
+			return unwrap(strings.TrimSpace(strings.Join(body, "\n"))), nil
 		case found:
 			body = append(body, line)
 		case strings.HasPrefix(line, want):
@@ -42,7 +42,36 @@ func section(changelog, tag string) (string, error) {
 	if !found {
 		return "", fmt.Errorf("CHANGELOG.md has no section %q; rename [Unreleased] before tagging", want)
 	}
-	return strings.TrimSpace(strings.Join(body, "\n")), nil
+	return unwrap(strings.TrimSpace(strings.Join(body, "\n"))), nil
+}
+
+var numbered = regexp.MustCompile(`^\d+\. `)
+
+// unwrap joins hard-wrapped continuation lines onto the line above, because
+// GitHub release bodies turn a single newline into a line break.
+func unwrap(text string) string {
+	var out []string
+	fenced := false
+	for _, line := range strings.Split(text, "\n") {
+		t := strings.TrimSpace(line)
+		if strings.HasPrefix(t, "```") {
+			fenced = !fenced
+			out = append(out, line)
+			continue
+		}
+		n := len(out)
+		cont := !fenced && t != "" && n > 0 && strings.TrimSpace(out[n-1]) != "" &&
+			!strings.HasPrefix(strings.TrimSpace(out[n-1]), "#") &&
+			!strings.HasPrefix(strings.TrimSpace(out[n-1]), "```") &&
+			!strings.HasPrefix(t, "- ") && !strings.HasPrefix(t, "* ") && !strings.HasPrefix(t, "#") &&
+			!strings.HasPrefix(t, "<") && !strings.HasPrefix(t, "> ") && !numbered.MatchString(t)
+		if cont {
+			out[n-1] += " " + t
+		} else {
+			out = append(out, line)
+		}
+	}
+	return strings.Join(out, "\n")
 }
 
 // notes builds the release body. commits are "shortsha subject" lines.

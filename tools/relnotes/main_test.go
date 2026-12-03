@@ -12,6 +12,7 @@ const cl = `# Changelog
 ### Fixed
 
 - A fix.
+  Wrapped on two lines.
 
 ## [0.2.1] - 2026-12-02
 
@@ -40,7 +41,7 @@ func TestNotes(t *testing.T) {
 		err       string
 	}{
 		{"found", "v0.2.2", commits,
-			[]string{"### Fixed\n\n- A fix.\n", "<details><summary>All commits</summary>\n\n### Features\n\n- aaa1111 feat(tui): a feature\n",
+			[]string{"### Fixed\n\n- A fix. Wrapped on two lines.\n", "<details><summary>All commits</summary>\n\n### Features\n\n- aaa1111 feat(tui): a feature\n",
 				"### Fixes\n\n- bbb2222 fix: a fix\n", "### Documentation\n\n- fff6666 docs(changelog): words\n", "\n</details>\n"},
 			[]string{"Old.", "## [", "chore", "test:", "ci:"}, ""},
 		{"missing", "v9.9.9", commits, nil, nil, `no section "## [9.9.9]"`},
@@ -70,5 +71,22 @@ func TestNotes(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestUnwrap(t *testing.T) {
+	tests := []struct{ name, in, want string }{
+		{"wrapped bullet", "- one two\n  three four\n  five", "- one two three four five"},
+		{"wrapped nested bullet", "- a\n  - b c\n    d e", "- a\n  - b c d e"},
+		{"two bullets", "- a\n- b", "- a\n- b"},
+		{"heading then blank", "### Fixed\n\n- x\n  y", "### Fixed\n\n- x y"},
+		{"heading then text", "### Fixed\ntext", "### Fixed\ntext"},
+		{"fence untouched", "```\na\nb\n```", "```\na\nb\n```"},
+		{"numbered", "1. a\n2. b\n   c", "1. a\n2. b c"},
+	}
+	for _, tc := range tests {
+		if got := unwrap(tc.in); got != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
+		}
 	}
 }
