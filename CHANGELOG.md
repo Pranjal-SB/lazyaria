@@ -22,7 +22,8 @@ All notable changes to this project are listed here. The format follows
   magnet links and .torrent files open in lazyaria with a notification.
   The installer, the first-run screen and a settings tab offer it, and
   `laria doctor` checks it.
-- `laria daemon stop`.
+- `laria daemon stop` stops the running daemon cleanly.
+- `install.sh --uninstall` also removes the desktop integration.
 
 ### Fixed
 

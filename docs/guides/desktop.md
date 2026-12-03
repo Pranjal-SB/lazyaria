@@ -19,9 +19,14 @@ The desktop integration does two things:
 If `capture.confirm` is `ask`, or `downloads.start_paused` is `true`, the
 download is added paused instead. The notification then says "Waiting in
 lazyaria"; open lazyaria and start it from there. See
-[Settings](../reference/settings.md#capture). If lazyaria already has the
-link, the notification says "Already in lazyaria". If the link cannot be
-added, the notification says why.
+[Settings](../reference/settings.md#downloads).
+
+If lazyaria already has the link, what happens depends on
+`reliability.duplicates`. With `skip`, the notification says "Already in
+lazyaria". With the default `ask`, the link is not added and the
+notification "lazyaria could not add this link" says it is already in the
+list. With `allow`, a second copy is added. If a link cannot be added for
+another reason, the notification says why.
 
 ## Turn it on
 
@@ -59,7 +64,8 @@ laria desktop uninstall
 ```
 
 `laria desktop uninstall links` gives the links back to the app that had
-them before lazyaria took them. If you have picked another app for them
+them before lazyaria took them, as long as that app is still installed.
+If you have picked another app for them
 since, lazyaria leaves that choice alone. It then removes its own files.
 `laria desktop uninstall app` removes only the app list entry.
 

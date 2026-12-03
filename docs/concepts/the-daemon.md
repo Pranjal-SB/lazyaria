@@ -101,11 +101,11 @@ kill -HUP "$(lazyaria status --json | jq .pid)"
 lazyaria daemon stop
 ```
 
-This saves the session, waits for the daemon to exit, and prints
-`stopped`. If the daemon is not running, it says so and exits with 0.
+This shuts aria2 down cleanly, closes the database, waits for the daemon
+to exit, and prints `stopped`. If the daemon is not running, it says so and exits with 0.
 Under the systemd user service, use `systemctl --user stop lazyaria`
-instead: `daemon stop` refuses, because systemd would start the daemon
-again. An open terminal interface waits for a key instead of starting the
+instead: `daemon stop` refuses (exit code 4), so that systemd stays in
+charge of the daemon. An open terminal interface waits for a key instead of starting the
 daemon again.
 
 Running downloads are not lost. The next start picks them up again.

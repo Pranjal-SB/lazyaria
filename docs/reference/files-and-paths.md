@@ -35,7 +35,7 @@ The state folder is `$XDG_STATE_HOME/lazyaria`, by default
 | `lazyaria.db` | The job list and the values saved with `config set` (SQLite). |
 | `lazyaria.log` | The daemon's log, rotated at `log.max_size`. `log.file` moves it. |
 | `aria2.log` | aria2's own log. Emptied when aria2 starts if it is over 4 MiB. |
-| `desktop-links.json` | The apps that opened magnet links and `.torrent` files before `laria desktop install links`, so `uninstall` can give the links back. |
+| `desktop-links.json` | The apps that opened magnet links and `.torrent` files before `lazyaria desktop install links`, so `uninstall` can give the links back. |
 | `dht.dat` | The BitTorrent DHT cache, kept between runs. It appears once you download a torrent. |
 
 ## Runtime
@@ -102,6 +102,12 @@ default `~/.local/share`. `lazyaria desktop uninstall` removes them. See
 | `applications/in.psbhatnagar.lazyaria.desktop` | The app list entry. |
 | `applications/in.psbhatnagar.lazyaria.links.desktop` | The hidden entry that opens magnet links and `.torrent` files. |
 | `icons/hicolor/*/apps/in.psbhatnagar.lazyaria.*` | The icons. |
+
+`lazyaria desktop install links` also sets lazyaria's links entry as the
+default for `x-scheme-handler/magnet` and `application/x-bittorrent` in
+`$XDG_CONFIG_HOME/mimeapps.list` (by default `~/.config/mimeapps.list`),
+through `xdg-mime`. `lazyaria desktop uninstall links` puts the previous
+app back, or removes lazyaria's lines. Other lines are left alone.
 
 It also keeps `desktop-links.json` in the state folder (see above).
 
