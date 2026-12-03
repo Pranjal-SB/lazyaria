@@ -70,6 +70,9 @@ check() {
 	[ -f "$HOME/.local/share/lazyaria/lazyaria-$version.crx" ] || fail "extension file not kept"
 	# Piped into sh there is no terminal, so nothing may have been asked.
 	echo "$out" | grep -q "Connect your browsers?" && fail "asked about browsers with no terminal"
+	echo "$out" | grep -q "Add lazyaria to your app list?" && fail "asked about the app list with no terminal"
+	echo "$out" | grep -q "Open magnet links" && fail "asked about magnet links with no terminal"
+	[ ! -e "$HOME/.local/share/applications/in.psbhatnagar.lazyaria.desktop" ] || fail "app entry installed without asking"
 
 	echo "== a browser that is broken still gets the hint"
 	# A chromium on PATH with a profile, and a host file that is not ours: status exits 1.
@@ -83,9 +86,13 @@ check() {
 	rm -rf /tmp/fakebin "$HOME/.config/chromium"
 
 	echo "== --uninstall"
+	"$bin/lazyaria" desktop install app >/dev/null || fail "desktop install app"
+	[ -e "$HOME/.local/share/applications/in.psbhatnagar.lazyaria.desktop" ] || fail "desktop install wrote no app entry"
 	out=$(sh /install.sh --uninstall 2>&1) || fail "uninstall: $out"
 	echo "$out"
 	[ ! -e "$bin/lazyaria" ] && [ ! -L "$bin/laria" ] || fail "binary or laria left behind"
+	[ ! -e "$HOME/.local/share/applications/in.psbhatnagar.lazyaria.desktop" ] || fail "app entry left behind"
+	[ ! -e "$HOME/.local/share/icons/hicolor/256x256/apps/in.psbhatnagar.lazyaria.png" ] || fail "app icon left behind"
 	[ ! -e "$HOME/.local/share/lazyaria/install.json" ] || fail "receipt left behind"
 	[ ! -e "$HOME/.local/share/lazyaria/lazyaria-$version.crx" ] || fail "extension file left behind"
 	echo "$out" | grep -q ".config/lazyaria" || fail "config path not printed"

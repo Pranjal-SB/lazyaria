@@ -167,6 +167,27 @@ offer_browsers() {
 	"$bin_dir/lazyaria" browser install || warn "browser setup did not finish; run \"lazyaria doctor\""
 }
 
+# offer_desktop adds the app entry and the magnet and .torrent links, each only
+# when it is not there yet, so an update does not ask again and an older
+# release without the command asks nothing. It needs a terminal and a desktop
+# OS; the answer defaults to no.
+offer_desktop() {
+	case $os in linux | freebsd) ;; *) return 0 ;; esac
+	(true </dev/tty) 2>/dev/null || return 0
+	for part in app links; do
+		case $part in
+		app) q='Add lazyaria to your app list? [y/N] ' ;;
+		links) q='Open magnet links and .torrent files with lazyaria? [y/N] ' ;;
+		esac
+		state=$("$bin_dir/lazyaria" desktop status --json "$part" 2>/dev/null) || :
+		case $state in *'"state": "not_installed"'*) ;; *) continue ;; esac
+		printf '%s' "$q" >/dev/tty
+		read -r answer </dev/tty || answer=n
+		case ${answer:-n} in [yY]*) ;; *) continue ;; esac
+		"$bin_dir/lazyaria" desktop install "$part" || warn "desktop setup did not finish; run \"lazyaria doctor\""
+	done
+}
+
 uninstall() {
 	receipt=$(receipt_file)
 	if [ -z "${bin_dir_set:-}" ] && [ -f "$receipt" ]; then
@@ -176,8 +197,9 @@ uninstall() {
 	unit=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/lazyaria.service
 	[ -f "$unit" ] && warn "a systemd user service is set up; run \"lazyaria service uninstall\" first"
 	[ -e "$bin_dir/lazyaria" ] || warn "no lazyaria in $bin_dir"
-	# Disconnect the browsers first, while there is a binary to do it.
+	# Disconnect the browsers and the desktop first, while there is a binary to do it.
 	[ -x "$bin_dir/lazyaria" ] && "$bin_dir/lazyaria" browser uninstall >/dev/null 2>&1 || true
+	[ -x "$bin_dir/lazyaria" ] && "$bin_dir/lazyaria" desktop uninstall >/dev/null 2>&1 || true
 	rm -f "$bin_dir/lazyaria" "$receipt" "$(data_dir)"/lazyaria*.crx "$(data_dir)/nm-host"
 	if [ -L "$bin_dir/laria" ] && [ "$(readlink "$bin_dir/laria")" = lazyaria ]; then
 		rm -f "$bin_dir/laria"
@@ -310,6 +332,7 @@ main() {
 
 	ensure_aria2
 	offer_browsers
+	offer_desktop
 	say "Run \"lazyaria doctor\" to check the setup."
 }
 
