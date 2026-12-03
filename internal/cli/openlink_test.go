@@ -93,9 +93,34 @@ func TestOpenLinkSkipped(t *testing.T) {
 	}
 }
 
-func TestOpenLinkErrorNotifies(t *testing.T) {
+func TestOpenLinkDuplicateIsAlreadyIn(t *testing.T) {
 	f := startFake(t)
 	f.addErr = &daemon.DuplicateError{Existing: &store.Job{ID: "x", Name: "Old", State: store.Done}}
+	dir := testutil.FakeXDG(t)
+	if code, _, errOut := run(t, OpenLink, "", "magnet:?xt=urn:btih:"+hash40); code != 0 {
+		t.Fatalf("code %d, %q", code, errOut)
+	}
+	if log := notifyLog(t, dir); !strings.Contains(log, "Already in lazyaria Old") {
+		t.Fatalf("notify log %q", log)
+	}
+}
+
+func TestOpenLinkEscapesMarkup(t *testing.T) {
+	f := startFake(t)
+	f.addErr = &daemon.SkippedError{Existing: &store.Job{ID: "x", Name: "<b>x</b>&y", State: store.Done}}
+	dir := testutil.FakeXDG(t)
+	if code, _, errOut := run(t, OpenLink, "", "magnet:?xt=urn:btih:"+hash40+"&dn=%3Cb%3Ex%3C/b%3E%26y"); code != 0 {
+		t.Fatalf("code %d, %q", code, errOut)
+	}
+	log := notifyLog(t, dir)
+	if !strings.Contains(log, "&lt;b&gt;x&lt;/b&gt;&amp;y") || strings.Contains(log, "<b>") {
+		t.Fatalf("notify log %q", log)
+	}
+}
+
+func TestOpenLinkErrorNotifies(t *testing.T) {
+	f := startFake(t)
+	f.addErr = &daemon.ExistsError{Path: "/x/a.iso"}
 	dir := testutil.FakeXDG(t)
 	code, _, _ := run(t, OpenLink, "", "magnet:?xt=urn:btih:"+hash40+"&dn=Ubuntu")
 	if code != 4 {
@@ -150,6 +175,7 @@ func TestOpenLinkMasksSecrets(t *testing.T) {
 }
 
 func TestOpenLinkArgs(t *testing.T) {
+	testutil.FakeXDG(t)
 	for _, args := range [][]string{nil, {"a", "b"}} {
 		if code, _, _ := run(t, OpenLink, "", args...); code != 2 {
 			t.Fatalf("%v: code %d, want 2", args, code)

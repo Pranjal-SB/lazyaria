@@ -16,16 +16,15 @@ The desktop integration does two things:
   notification says "Added to lazyaria" and shows the name, with any
   query and login details removed from the link.
 
-If `capture.confirm` is `ask`, or `downloads.start_paused` is `true`, the
+If [`capture.confirm`](../reference/settings.md#capture) is `ask`, or
+[`downloads.start_paused`](../reference/settings.md#downloads) is `true`, the
 download is added paused instead. The notification then says "Waiting in
-lazyaria"; open lazyaria and start it from there. See
-[Settings](../reference/settings.md#downloads).
+lazyaria"; open lazyaria and start it from there.
 
 If lazyaria already has the link, what happens depends on
-`reliability.duplicates`. With `skip`, the notification says "Already in
-lazyaria". With the default `ask`, the link is not added and the
-notification "lazyaria could not add this link" says it is already in the
-list. With `allow`, a second copy is added. If a link cannot be added for
+`reliability.duplicates`. With `skip` or the default `ask`, the link is not
+added and the notification says "Already in lazyaria". With `allow`, a
+second copy is added. If a link cannot be added for
 another reason, the notification says why.
 
 ## Turn it on

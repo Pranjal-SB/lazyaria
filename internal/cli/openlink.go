@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"net/url"
 	"os"
@@ -55,7 +56,14 @@ func OpenLink(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if j != nil && j.Name != "" {
 		name = j.Name
 	}
-	switch _, skipped := errors.AsType[*daemon.SkippedError](err); {
+	_, skipped := errors.AsType[*daemon.SkippedError](err)
+	if d, ok := errors.AsType[*daemon.DuplicateError](err); ok && d.Existing != nil {
+		skipped = true // ask: the job is already there, nothing to confirm from a click
+		if d.Existing.Name != "" {
+			name = d.Existing.Name
+		}
+	}
+	switch {
 	case skipped:
 		notify(ctx, "Already in lazyaria", safeText(name))
 	case err != nil:
@@ -123,5 +131,6 @@ func notify(ctx context.Context, title, body string) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	_ = exec.CommandContext(ctx, path, "--app-name=lazyaria", "--icon="+browser.IconName, "--", title, body).Run()
+	// Servers (mako, dunst, GNOME) parse the body as markup, and a name comes from the web.
+	_ = exec.CommandContext(ctx, path, "--app-name=lazyaria", "--icon="+browser.IconName, "--", html.EscapeString(title), html.EscapeString(body)).Run()
 }
