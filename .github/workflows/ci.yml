@@ -9,9 +9,11 @@ on:
 
 # A new push cancels the run still going for the same branch or pull request,
 # except on master: the release waits for a successful run on the tagged
-# commit, and that is the master run.
+# commit, and that is the master run. Each master commit gets its own group,
+# because a newer run replaces a waiting one in the same group even without
+# cancel-in-progress.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/master' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 permissions:
