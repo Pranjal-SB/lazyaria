@@ -199,7 +199,8 @@ func (f *fakeHandler) SetLimit(context.Context, string, int64, int64) error { re
 func (f *fakeHandler) SetSeedLimits(context.Context, []string, *float64, *int) error {
 	return nil
 }
-func (f *fakeHandler) StopSeeding(context.Context, []string) error { return nil }
+func (f *fakeHandler) SetFirstLast(context.Context, []string, bool) error { return nil }
+func (f *fakeHandler) StopSeeding(context.Context, []string) error        { return nil }
 
 func (f *fakeHandler) Snapshot(_ context.Context, flt store.Filter) daemon.Snapshot {
 	f.mu.Lock()

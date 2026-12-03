@@ -11,7 +11,7 @@ import (
 
 // AllowedOptions are the aria2 options a single download may set. Anything
 // else (hooks, rpc-*, log paths) could run commands or weaken the daemon.
-var AllowedOptions = []string{"split", "max-connection-per-server", "min-split-size", "max-download-limit", "max-upload-limit", "referer", "header", "user-agent", "checksum", "select-file", "seed-ratio", "seed-time", "out", "dir", "pause", "http-user", "http-passwd", "ftp-user", "ftp-passwd", "file-allocation"}
+var AllowedOptions = []string{"split", "max-connection-per-server", "min-split-size", "max-download-limit", "max-upload-limit", "referer", "header", "user-agent", "checksum", "select-file", "seed-ratio", "seed-time", "out", "dir", "pause", "http-user", "http-passwd", "ftp-user", "ftp-passwd", "file-allocation", "bt-prioritize-piece"}
 
 func checkOptions(opts map[string]string) error {
 	for k := range opts {

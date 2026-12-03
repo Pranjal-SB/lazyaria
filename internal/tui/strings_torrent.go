@@ -16,6 +16,13 @@ const (
 	fmtSeedBadRatio   = "%q is not a share ratio; use a number like 1.5"
 	fmtSeedBadMinutes = "%q is not a number of minutes; use a whole number like 30"
 
+	helpFirstLast    = "first and last pieces first, on or off"
+	menuFirstLastOn  = "First and last pieces first"
+	menuFirstLastOff = "Pieces in any order"
+	fmtFirstLastOn   = "%s: first and last pieces first"
+	fmtFirstLastOff  = "%s: pieces in any order"
+	textFirstLast    = "first and last pieces first"
+
 	helpDetView       = "details: info, peers, trackers"
 	tabDetInfo        = "info"
 	fmtTabDetPeers    = "peers %d"

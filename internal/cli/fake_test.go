@@ -26,6 +26,11 @@ type seedCall struct {
 	minutes *int
 }
 
+type firstLastCall struct {
+	ids []string
+	on  bool
+}
+
 // fake is an in-process daemon behind a real socket.
 type fake struct {
 	bus *daemon.Bus
@@ -42,7 +47,8 @@ type fake struct {
 	refreshed  []string // id, link of each RefreshURI
 	refreshErr error    // returned by RefreshURI
 	seeds      []seedCall
-	seedErr    error    // returned by SetSeedLimits
+	seedErr    error // returned by SetSeedLimits
+	firstLast  []firstLastCall
 	undone     []string // tokens passed to Undo
 	kept       []string // folders Remove reports kept
 	overrides  map[string]string
@@ -172,6 +178,12 @@ func (f *fake) SetSeedLimits(_ context.Context, ids []string, ratio *float64, mi
 	defer f.mu.Unlock()
 	f.seeds = append(f.seeds, seedCall{ids, ratio, minutes})
 	return f.seedErr
+}
+func (f *fake) SetFirstLast(_ context.Context, ids []string, on bool) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.firstLast = append(f.firstLast, firstLastCall{ids, on})
+	return nil
 }
 func (f *fake) StopSeeding(context.Context, []string) error { return nil }
 

@@ -356,3 +356,18 @@ func TestDetailsPeersAndTrackers(t *testing.T) {
 		}
 	}
 }
+
+func TestAddAllowsPrioritizePiece(t *testing.T) {
+	if err := checkOptions(map[string]string{"bt-prioritize-piece": "head,tail"}); err != nil {
+		t.Fatal(err)
+	}
+	f, e := startFake(t, func(string, int) string { return `"result":"00000000000000cc"` })
+	if _, err := e.Add(context.Background(), AddRequest{URIs: []string{"http://h/f"}, Options: map[string]string{"bt-prioritize-piece": "head,tail"}}); err != nil {
+		t.Fatal(err)
+	}
+	var opts map[string]string
+	json.Unmarshal(f.paramsOf("aria2.addUri", 1)[1], &opts)
+	if opts["bt-prioritize-piece"] != "head,tail" {
+		t.Fatalf("add options %v", opts)
+	}
+}

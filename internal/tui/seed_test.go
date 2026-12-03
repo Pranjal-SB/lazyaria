@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -84,5 +85,56 @@ func TestDetailsSeedLine(t *testing.T) {
 	h.Options = map[string]string{"seed-time": "30"}
 	if s := renderDetails(th, daemon.Details{Job: h}, detailOpts{width: 60}); strings.Contains(s, "seeds for") {
 		t.Fatalf("an http job shows seeding:\n%s", s)
+	}
+}
+
+func TestFirstLastToggle(t *testing.T) {
+	off := torrentJob(5, "t.iso", map[string]string{"seed-time": "30"})
+	off.Actions = append(off.Actions, daemon.ActFirstLast)
+	on := torrentJob(6, "u.iso", map[string]string{"bt-prioritize-piece": "head,tail"})
+	on.Actions = append(on.Actions, daemon.ActFirstLast)
+	d := newFakeDaemon(off, on)
+	m := connectedModel(t, 90, 30, d)
+
+	m = press(t, m, key("f"))
+	waitCalls(t, d, "firstlast t.iso true")
+	if want := fmt.Sprintf(fmtFirstLastOn, "#5"); m.toast.text != want {
+		t.Fatalf("toast %q, want %q", m.toast.text, want)
+	}
+
+	m = press(t, m, key("j"))
+	m = press(t, m, key("f"))
+	waitCalls(t, d, "firstlast t.iso true", "firstlast u.iso false")
+	if want := fmt.Sprintf(fmtFirstLastOff, "#6"); m.toast.text != want {
+		t.Fatalf("toast %q, want %q", m.toast.text, want)
+	}
+
+	for _, tc := range []struct {
+		j    *store.Job
+		want string
+	}{{off, menuFirstLastOn}, {on, menuFirstLastOff}} {
+		items := m.menuItems(tc.j)
+		i := slices.IndexFunc(items, func(it menuItem) bool { return it.action == actFirstLast })
+		if i < 0 || items[i].label != tc.want || items[i].key != "f" {
+			t.Errorf("menu %v, want %q", items, tc.want)
+		}
+	}
+}
+
+func TestFirstLastNotOnHTTPRow(t *testing.T) {
+	d := newFakeDaemon(limitJob(1, "a.iso"))
+	press(t, connectedModel(t, 90, 30, d), key("f"))
+	noCalls(t, d)
+}
+
+func TestDetailsFirstLastLine(t *testing.T) {
+	th := NewTheme("unicode")
+	on := torrentJob(5, "t.iso", map[string]string{"bt-prioritize-piece": "head,tail"})
+	if s := renderDetails(th, daemon.Details{Job: on}, detailOpts{width: 60}); !strings.Contains(s, textFirstLast) {
+		t.Fatalf("details lack %q:\n%s", textFirstLast, s)
+	}
+	off := torrentJob(5, "t.iso", nil)
+	if s := renderDetails(th, daemon.Details{Job: off}, detailOpts{width: 60}); strings.Contains(s, textFirstLast) {
+		t.Fatalf("details show it when off:\n%s", s)
 	}
 }

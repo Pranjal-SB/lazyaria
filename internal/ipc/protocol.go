@@ -50,6 +50,7 @@ type Handler interface {
 	SetLimit(ctx context.Context, id string, down, up int64) error
 	StopSeeding(ctx context.Context, ids []string) error
 	SetSeedLimits(ctx context.Context, ids []string, ratio *float64, minutes *int) error
+	SetFirstLast(ctx context.Context, ids []string, on bool) error
 	Snapshot(ctx context.Context, f store.Filter) daemon.Snapshot
 	Search(ctx context.Context, query string, limit, offset int) ([]*store.Job, error)
 	// Details is one job's files, sources, piece map in cells and recent events.
@@ -163,6 +164,12 @@ type SeedParams struct {
 	IDs     []string `json:"ids"`
 	Ratio   *float64 `json:"ratio,omitempty"`
 	Minutes *int     `json:"minutes,omitempty"`
+}
+
+// FirstLastParams turns first and last pieces first on or off for torrents.
+type FirstLastParams struct {
+	IDs []string `json:"ids"`
+	On  bool     `json:"on"`
 }
 
 type DetailsParams struct {

@@ -70,6 +70,13 @@ func (m Model) menuItems(j *store.Job) []menuItem {
 	if allows(j, daemon.ActSeedLimits) {
 		add(actSeedLimits, menuSeedLimits)
 	}
+	if allows(j, daemon.ActFirstLast) {
+		if firstLastOn(j) {
+			add(actFirstLast, menuFirstLastOff)
+		} else {
+			add(actFirstLast, menuFirstLastOn)
+		}
+	}
 	if allows(j, daemon.ActRemove) {
 		add(actRemove, menuRemove)
 	}

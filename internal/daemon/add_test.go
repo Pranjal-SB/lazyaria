@@ -436,3 +436,25 @@ func TestAddConfirm(t *testing.T) {
 		})
 	}
 }
+
+func TestAddFirstLastDefault(t *testing.T) {
+	const opt = "bt-prioritize-piece"
+	for _, on := range []bool{true, false} {
+		r := newRig(t)
+		r.m.s.Load().BT.FirstLastPieces = on
+		for _, p := range []AddParams{
+			{Torrent: []byte("d4:infod6:lengthi1e4:name1:xee")},
+			{URIs: []string{"magnet:?xt=urn:btih:abc&dn=x"}},
+			{URIs: []string{"http://example.com/a.iso"}},
+		} {
+			j := r.add(t, p)
+			bt := j.Kind != "http"
+			f := r.e.adds[len(r.e.adds)-1]
+			for where, opts := range map[string]map[string]string{"request": f.Options, "row": j.Options} {
+				if got, has := opts[opt]; has != (on && bt) || (has && got != "head,tail") {
+					t.Errorf("setting %v, %s job %s: %s = %q (set %v)", on, j.Kind, where, opt, got, has)
+				}
+			}
+		}
+	}
+}

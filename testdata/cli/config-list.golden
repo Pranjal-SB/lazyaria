@@ -360,6 +360,17 @@
     "not_used_yet": false
   },
   {
+    "key": "bt.first_last_pieces",
+    "type": "bool",
+    "value": false,
+    "default": false,
+    "source": "default",
+    "live": true,
+    "enum": [],
+    "help": "Download a torrent's first and last pieces first, so a video can be previewed while it downloads; change it per torrent with laria first-last.",
+    "not_used_yet": false
+  },
+  {
     "key": "bt.seed_minutes",
     "type": "int",
     "value": 0,

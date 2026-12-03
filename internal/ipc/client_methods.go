@@ -112,6 +112,11 @@ func (c *Client) SetSeedLimits(ctx context.Context, ids []string, ratio *float64
 	return c.call(ctx, "jobs.set_seed", SeedParams{IDs: ids, Ratio: ratio, Minutes: minutes}, nil)
 }
 
+// SetFirstLast turns first and last pieces first on or off for torrents.
+func (c *Client) SetFirstLast(ctx context.Context, ids []string, on bool) error {
+	return c.call(ctx, "jobs.set_first_last", FirstLastParams{IDs: ids, On: on}, nil)
+}
+
 func (c *Client) Status(ctx context.Context) (Status, error) {
 	var r Status
 	err := c.call(ctx, "daemon.status", nil, &r)

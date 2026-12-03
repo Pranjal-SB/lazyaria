@@ -227,3 +227,16 @@ func TestCaptureRoleCannotStop(t *testing.T) {
 		t.Fatalf("a forbidden stop reached the handler: %d", f.stops)
 	}
 }
+
+func TestCaptureRoleCannotSetFirstLast(t *testing.T) {
+	f := newFake()
+	c, _ := serve(t, f)
+	c.Role = RoleCapture
+	ctx := context.Background()
+	if _, _, err := c.Hello(ctx, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetFirstLast(ctx, []string{"a"}, true); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("err = %v, want forbidden", err)
+	}
+}

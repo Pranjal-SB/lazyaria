@@ -328,6 +328,56 @@ func (m *Manager) SetSeedLimits(ctx context.Context, ids []string, ratio *float6
 	})
 }
 
+// firstLastValue is aria2's bt-prioritize-piece for first and last pieces first.
+const firstLastValue = "head,tail"
+
+// SetFirstLast turns first and last pieces first on or off for torrents
+// that are still downloading, so a video can be previewed. aria2 restarts
+// the job inside itself for a moment; the gid and the progress stay.
+func (m *Manager) SetFirstLast(ctx context.Context, ids []string, on bool) error {
+	v, detail := "", "off"
+	if on {
+		v, detail = firstLastValue, "on"
+	}
+	return m.each(ctx, ids, func(ctx context.Context, j *store.Job) error {
+		if j.Kind != "torrent" && j.Kind != "magnet" {
+			return &BadRequestError{fmt.Errorf("#%d is not a torrent", j.Num)}
+		}
+		if j.State == store.Seeding || j.State == store.Done || j.State == store.Removed {
+			return &BadRequestError{fmt.Errorf("#%d has finished downloading", j.Num)}
+		}
+		if j.Options["bt-prioritize-piece"] == v {
+			return nil
+		}
+		if j.EngineRef != nil && running(j.State) {
+			if err := m.e.SetOptions(ctx, refOf(j), map[string]string{"bt-prioritize-piece": v}); err != nil && !m.lost(ctx, refOf(j)) {
+				return err
+			}
+		}
+		opts := maps.Clone(j.Options)
+		if opts == nil {
+			opts = map[string]string{}
+		}
+		if v == "" {
+			delete(opts, "bt-prioritize-piece")
+		} else {
+			opts["bt-prioritize-piece"] = v
+		}
+		_, err := m.change(ctx, j.ID, "first-last", detail, func(x *store.Job) { x.Options = opts })
+		return err
+	})
+}
+
+// torrentOptions are the per-torrent options a magnet's follow-on download
+// must carry; "" clears one that is unset.
+func torrentOptions(j *store.Job) map[string]string {
+	o := map[string]string{}
+	for _, k := range []string{"seed-ratio", "seed-time", "bt-prioritize-piece"} {
+		o[k] = j.Options[k]
+	}
+	return o
+}
+
 // StopSeeding ends seeding early; the job is done.
 func (m *Manager) StopSeeding(ctx context.Context, ids []string) error {
 	return m.each(ctx, ids, func(ctx context.Context, j *store.Job) error {

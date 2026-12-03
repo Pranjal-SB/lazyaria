@@ -105,6 +105,7 @@ warning.
 | Setting | Default | Applies | Description |
 |---|---|---|---|
 | `bt.seed_ratio` | `0` | now | Seed until this share ratio; 0 means no ratio target. |
+| `bt.first_last_pieces` | `false` | now | Download a torrent's first and last pieces first, so a video can be previewed while it downloads; change it per torrent with laria first-last. |
 | `bt.seed_minutes` | `0` | now | Seed for this many minutes; 0 means do not seed. |
 | `bt.listen_port` | `6881-6999` | restart | BitTorrent listen port or range. |
 | `bt.dht_listen_port` | `6881-6999` | restart | DHT listen port or range. |

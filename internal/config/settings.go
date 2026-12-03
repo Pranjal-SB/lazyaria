@@ -75,6 +75,7 @@ type RetrySettings struct {
 
 type BTSettings struct {
 	SeedRatio          float64  `toml:"seed_ratio" default:"0.0" live:"true" min:"0" help:"Seed until this share ratio; 0 means no ratio target."`
+	FirstLastPieces    bool     `toml:"first_last_pieces" default:"false" live:"true" help:"Download a torrent's first and last pieces first, so a video can be previewed while it downloads; change it per torrent with laria first-last."`
 	SeedMinutes        int      `toml:"seed_minutes" default:"0" live:"true" min:"0" help:"Seed for this many minutes; 0 means do not seed."`
 	ListenPort         string   `toml:"listen_port" default:"6881-6999" live:"false" help:"BitTorrent listen port or range."`
 	DHTListenPort      string   `toml:"dht_listen_port" default:"6881-6999" live:"false" help:"DHT listen port or range."`

@@ -458,6 +458,30 @@ func (s *Sim) SetSeedLimits(_ context.Context, ids []string, ratio *float64, min
 	return nil
 }
 
+func (s *Sim) SetFirstLast(_ context.Context, ids []string, on bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, id := range ids {
+		x := s.find(id)
+		if x == nil {
+			continue
+		}
+		o := maps.Clone(x.j.Options)
+		if o == nil {
+			o = map[string]string{}
+		}
+		if on {
+			o["bt-prioritize-piece"] = "head,tail"
+		} else {
+			delete(o, "bt-prioritize-piece")
+		}
+		x.free = true
+		x.j.Options = o
+		s.emit("job.updated", x.j)
+	}
+	return nil
+}
+
 func (s *Sim) RestartEngine(context.Context) error          { return nil }
 func (s *Sim) StopSeeding(context.Context, ...string) error { return nil }
 

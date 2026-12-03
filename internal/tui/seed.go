@@ -89,3 +89,20 @@ func seedText(opts map[string]string) string {
 	}
 	return fmt.Sprintf(fmtSeedMinutes, t)
 }
+
+// firstLastOn says whether j downloads its first and last pieces first.
+func firstLastOn(j *store.Job) bool { return j.Options["bt-prioritize-piece"] != "" }
+
+// toggleFirstLast flips first and last pieces first for j, when the daemon
+// allows it.
+func (m Model) toggleFirstLast(j *store.Job) tea.Cmd {
+	if !allows(j, daemon.ActFirstLast) {
+		return nil
+	}
+	id, on, subject := j.ID, !firstLastOn(j), fmt.Sprintf(fmtSubjectJob, j.Num)
+	note := fmt.Sprintf(fmtFirstLastOff, subject)
+	if on {
+		note = fmt.Sprintf(fmtFirstLastOn, subject)
+	}
+	return m.call(note, func(ctx context.Context, d Daemon) error { return d.SetFirstLast(ctx, []string{id}, on) })
+}

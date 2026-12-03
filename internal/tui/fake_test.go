@@ -180,6 +180,10 @@ func (f *fakeDaemon) SetSeedLimits(_ context.Context, ids []string, ratio *float
 	return f.do("SetSeedLimits", fmt.Sprintf("seed %s %s %s", strings.Join(ids, ","), r, n))
 }
 
+func (f *fakeDaemon) SetFirstLast(_ context.Context, ids []string, on bool) error {
+	return f.do("SetFirstLast", fmt.Sprintf("firstlast %s %t", strings.Join(ids, ","), on))
+}
+
 func (f *fakeDaemon) PauseAll(context.Context) error  { return f.do("PauseAll", "pause all") }
 func (f *fakeDaemon) ResumeAll(context.Context) error { return f.do("ResumeAll", "resume all") }
 func (f *fakeDaemon) RestartEngine(context.Context) error {
@@ -261,6 +265,9 @@ func (panicDaemon) Refresh(context.Context, string, string) (*store.Job, error) 
 func (panicDaemon) SetLimit(context.Context, string, int64, int64) error { panic("SetLimit called") }
 func (panicDaemon) SetSeedLimits(context.Context, []string, *float64, *int) error {
 	panic("SetSeedLimits called")
+}
+func (panicDaemon) SetFirstLast(context.Context, []string, bool) error {
+	panic("SetFirstLast called")
 }
 func (panicDaemon) PauseAll(context.Context) error               { panic("PauseAll called") }
 func (panicDaemon) ResumeAll(context.Context) error              { panic("ResumeAll called") }
@@ -370,6 +377,7 @@ func TestFakeRecordsNewCalls(t *testing.T) {
 		{"Refresh", "refresh a https://e.example/b", func() error { _, err := d.Refresh(ctx, "a", "https://e.example/b"); return err }},
 		{"SetLimit", "limit a 1024 0", func() error { return d.SetLimit(ctx, "a", 1024, 0) }},
 		{"SetSeedLimits", "seed a,b 1.5 nil", func() error { r := 1.5; return d.SetSeedLimits(ctx, []string{"a", "b"}, &r, nil) }},
+		{"SetFirstLast", "firstlast a,b true", func() error { return d.SetFirstLast(ctx, []string{"a", "b"}, true) }},
 		{"PauseAll", "pause all", func() error { return d.PauseAll(ctx) }},
 		{"ResumeAll", "resume all", func() error { return d.ResumeAll(ctx) }},
 		{"RestartEngine", "restart engine", func() error { return d.RestartEngine(ctx) }},

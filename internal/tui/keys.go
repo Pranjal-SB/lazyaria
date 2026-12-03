@@ -41,6 +41,7 @@ const (
 	actLimit       = "limit"
 	actGlobalLimit = "global_limit"
 	actSeedLimits  = "seed_limits"
+	actFirstLast   = "first_last"
 )
 
 // keyDef binds keys to an action. The table is the one place keys live:
@@ -85,6 +86,7 @@ var keyTable = []keyDef{
 	{actLimit, []string{"l"}, helpLimit},
 	{actGlobalLimit, []string{"L"}, helpGlobalLimit},
 	{actSeedLimits, []string{"s"}, helpSeedLimits},
+	{actFirstLast, []string{"f"}, helpFirstLast},
 	{actUndo, []string{"u"}, helpUndo},
 	{actSettings, []string{","}, helpSettings},
 	{actWhatsNew, []string{"n"}, helpWhatsNew},

@@ -51,6 +51,9 @@ commands:
   seed [--ratio R] [--minutes M] <job>...
             set when a torrent stops seeding: at share ratio R or
             after M minutes; minutes 0 stops seeding
+  first-last <job>... on|off
+            download a torrent's first and last pieces first, so a
+            video can be previewed
   config list [--json] | get KEY | set KEY VALUE | reset KEY | edit | path | keys
   doctor [--json] [--restart-engine]
             check the setup and say how to fix what is wrong
@@ -151,6 +154,14 @@ Flags:
     	print JSON
   -restart-engine
     	restart aria2 with a freshly read config first
+```
+
+## first-last
+
+```text
+first-last <job>... on|off
+          download a torrent's first and last pieces first, so a
+          video can be previewed
 ```
 
 ## help

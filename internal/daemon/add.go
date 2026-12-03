@@ -259,6 +259,9 @@ func (m *Manager) newJob(dir string, p AddParams, paused bool) *store.Job {
 		// Per job, so a live change to the bt settings applies to new torrents.
 		setDefault(opts, "seed-time", strconv.Itoa(m.s.Load().BT.SeedMinutes))
 		setDefault(opts, "seed-ratio", strconv.FormatFloat(m.s.Load().BT.SeedRatio, 'f', -1, 64))
+		if m.s.Load().BT.FirstLastPieces {
+			setDefault(opts, "bt-prioritize-piece", firstLastValue)
+		}
 	}
 	fat := fsinfo.IsFAT(dir)
 	j := &store.Job{

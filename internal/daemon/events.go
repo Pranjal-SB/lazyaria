@@ -227,6 +227,13 @@ func (m *Manager) adopt(ctx context.Context, j *store.Job, st engine.EngineStatu
 		m.log.Error("adopt torrent", "job", j.ID, "err", err)
 		return j
 	}
+	// aria2 copies options to a followed download only as they were when
+	// the metadata download started, so apply the row's now.
+	if j2.Kind == "torrent" || j2.Kind == "magnet" {
+		if err := m.e.SetOptions(ctx, st.FollowedBy, torrentOptions(j2)); err != nil {
+			m.log.Warn("apply torrent options to the followed download", "ref", child, "err", err)
+		}
+	}
 	if err := m.e.Remove(ctx, parent); err != nil {
 		m.log.Warn("drop magnet metadata download", "ref", parent, "err", err)
 	}

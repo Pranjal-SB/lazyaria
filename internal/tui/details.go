@@ -186,6 +186,9 @@ func renderDetails(t Theme, d daemon.Details, o detailOpts) string {
 			add(truncate(s, w, t.G.ellipsis))
 		}
 	}
+	if firstLastOn(j) {
+		add(textFirstLast)
+	}
 	if j.ErrorMsg != nil {
 		for _, l := range strings.Split(lipgloss.Wrap(*j.ErrorMsg, w, " "), "\n") {
 			add(t.bad.Render(l))
