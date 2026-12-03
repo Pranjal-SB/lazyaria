@@ -1,7 +1,8 @@
 name: site
 
-# Builds, tests and deploys the website to Cloudflare Pages. It runs for a
-# release tag, or by hand for an existing tag:
+# Builds and deploys the website to Cloudflare Pages. CI already tests the
+# site on the branch push, so this waits for that run instead of repeating it.
+# It runs for a release tag, or by hand for an existing tag:
 #   gh workflow run site.yml -f tag=v0.1.0
 on:
   push:
@@ -15,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: site-deploy
@@ -58,13 +60,16 @@ jobs:
         working-directory: site
         run: npm ci
 
-      # npm test builds the browser interface (pretest) and the site, then
-      # checks dist/. The runner's Google Chrome drives the page tests.
-      - name: Build and test
-        working-directory: site
+      - name: Wait for CI on this commit
         env:
-          CHROMIUM: /usr/bin/google-chrome
-        run: npm test
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: .github/scripts/wait-for-ci.sh "$(git rev-parse HEAD)"
+
+      # build-wasm.sh is the browser interface; npm test would run it as pretest.
+      - name: Build
+        working-directory: site
+        run: sh scripts/build-wasm.sh && npm run build
 
       - name: Generated files are current
         run: |
@@ -79,7 +84,7 @@ jobs:
         working-directory: site
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::notice::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set; the build and tests passed, the deploy is skipped."
+            echo "::notice::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set; the build passed, the deploy is skipped."
             exit 0
           fi
           # Run from site/ so wrangler picks up functions/.

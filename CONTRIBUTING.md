@@ -33,7 +33,9 @@ After you change `install.sh`, run `go generate .` to copy it.
 
 ## Releasing
 
-Pushing a tag that starts with `v` runs the release workflow. To start a
+Pushing a tag that starts with `v` runs the release workflow. CI does not
+run on tag pushes; the release waits for the CI run on the tagged commit
+(from its branch push) and fails if that run did not succeed. To start a
 release by hand for an existing tag:
 
 ```sh
@@ -128,7 +130,8 @@ go run github.com/goreleaser/goreleaser/v2@latest release --snapshot --clean
 
 The pages in `docs/` are built into the website in `site/` (Astro and
 Starlight) and served at https://lazyaria.psbhatnagar.in/docs/. Pushing a
-`v*` tag runs `.github/workflows/site.yml`, which builds and deploys it.
+`v*` tag runs `.github/workflows/site.yml`, which waits for CI on that
+commit, then builds and deploys the site.
 A new page also needs an entry in the sidebar in `site/astro.config.mjs`
 and a run of `node site/scripts/old-paths.mjs`. See `site/README.md` to
 build the site locally. The install script is served at
