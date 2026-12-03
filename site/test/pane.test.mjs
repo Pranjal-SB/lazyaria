@@ -335,10 +335,13 @@ const assertOneLine = async (page, label) => {
 
 test('the pane title bar is one line in every state', async () => {
   for (const width of [1024, 1180, 1440]) {
+    let release;
+    const held = new Promise((r) => (release = r)); // wasm held so the recorded state is seen
     await open({ viewport: { width, height: 900 } }, async (page) => {
       const at = `${width}px`;
       assert.match(await page.locator('#paneLive').innerText(), /rec/);
       await assertOneLine(page, `recorded at ${at}`);
+      release();
       await ready(page);
       await jumpTo(page, 'refresh.html', 0.3);
       await settle(page, 'refresh.html');
@@ -350,7 +353,7 @@ test('the pane title bar is one line in every state', async () => {
       await page.keyboard.press('q');
       await page.locator('#paneRestart:not([hidden])').waitFor();
       await assertOneLine(page, `stopped at ${at}`);
-    });
+    }, { route: async (r) => { await held; await r.continue(); } });
   }
 });
 
