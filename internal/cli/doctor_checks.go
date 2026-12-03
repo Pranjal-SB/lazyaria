@@ -199,9 +199,13 @@ func checkProxy(d daemonView, s *config.Settings) checkDoc {
 func optionalTools() []checkDoc {
 	var rows []checkDoc
 	for _, tool := range []string{"yt-dlp", "ffmpeg", "notify-send", "wl-paste"} {
-		row := checkDoc{Check: tool, OK: true, Detail: "not found (optional, for future modules)"}
+		use := "for future modules"
+		if tool == "notify-send" {
+			use = "for magnet and .torrent notifications"
+		}
+		row := checkDoc{Check: tool, OK: true, Detail: "not found (optional, " + use + ")"}
 		if p, err := exec.LookPath(tool); err == nil {
-			row.Detail = "found at " + p + " (optional, for future modules)"
+			row.Detail = "found at " + p + " (optional, " + use + ")"
 		}
 		rows = append(rows, row)
 	}
