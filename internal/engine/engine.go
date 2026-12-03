@@ -28,6 +28,11 @@ type Engine interface {
 	SetGlobalLimit(ctx context.Context, down, up int64) error
 	SetGlobalOptions(ctx context.Context, opts map[string]string) error // aria2 option names, for live settings
 	SetLimit(ctx context.Context, ref EngineRef, down, up int64) error
+	// SetOptions sets per-download options, sending only those whose value
+	// differs from what aria2 has (numbers compare as numbers, a missing
+	// option is ""); nothing is sent when nothing differs. aria2 restarts a
+	// running download to apply some options, so a no-op must not reach it.
+	SetOptions(ctx context.Context, ref EngineRef, opts map[string]string) error
 	Events() <-chan EngineEvent // start/pause/stop/complete/error/bt-complete
 	Shutdown(ctx context.Context) error
 }

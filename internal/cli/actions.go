@@ -190,7 +190,7 @@ func unchanged(action string, jobs []*store.Job, id string) string {
 	return ""
 }
 
-var pastTense = map[string]string{"pause": "paused", "resume": "resumed", "remove": "removed", "refresh": "refreshed"}
+var pastTense = map[string]string{"pause": "paused", "resume": "resumed", "remove": "removed", "refresh": "refreshed", "seed": "set seeding limits for"}
 
 // resolveIDs maps each job number or id prefix (see parseJobRef) to the
 // one job id it names. The daemon does the matching, so the whole history

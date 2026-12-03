@@ -181,6 +181,11 @@ func renderDetails(t Theme, d daemon.Details, o detailOpts) string {
 	if s := limitText(j.LimitDown, j.LimitUp); s != "" {
 		add(truncate(fmt.Sprintf(fmtSpeedLimitLine, s), w, t.G.ellipsis))
 	}
+	if j.Kind == "torrent" || j.Kind == "magnet" {
+		if s := seedText(j.Options); s != "" {
+			add(truncate(s, w, t.G.ellipsis))
+		}
+	}
 	if j.ErrorMsg != nil {
 		for _, l := range strings.Split(lipgloss.Wrap(*j.ErrorMsg, w, " "), "\n") {
 			add(t.bad.Render(l))

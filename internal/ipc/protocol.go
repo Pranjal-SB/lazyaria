@@ -49,6 +49,7 @@ type Handler interface {
 	CaptureStatus(ctx context.Context, tokens []string) ([]daemon.CaptureItem, error)
 	SetLimit(ctx context.Context, id string, down, up int64) error
 	StopSeeding(ctx context.Context, ids []string) error
+	SetSeedLimits(ctx context.Context, ids []string, ratio *float64, minutes *int) error
 	Snapshot(ctx context.Context, f store.Filter) daemon.Snapshot
 	Search(ctx context.Context, query string, limit, offset int) ([]*store.Job, error)
 	// Details is one job's files, sources, piece map in cells and recent events.
@@ -155,6 +156,13 @@ type LimitParams struct {
 	ID   string `json:"id,omitempty"` // empty = global
 	Down int64  `json:"down"`
 	Up   int64  `json:"up"`
+}
+
+// SeedParams sets when torrents stop seeding; a nil field is left as it is.
+type SeedParams struct {
+	IDs     []string `json:"ids"`
+	Ratio   *float64 `json:"ratio,omitempty"`
+	Minutes *int     `json:"minutes,omitempty"`
 }
 
 type DetailsParams struct {

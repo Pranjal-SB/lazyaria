@@ -275,6 +275,59 @@ func (m *Manager) SetLimit(ctx context.Context, id string, down, up int64) error
 	})
 }
 
+// SetSeedLimits sets when torrents stop seeding: at share ratio ratio, after
+// minutes, or both (nil leaves one as it is). Minutes 0 means no seeding,
+// ratio 0 no ratio target. The values go to aria2 at once, also while a
+// torrent downloads: aria2 decides at completion whether to seed.
+func (m *Manager) SetSeedLimits(ctx context.Context, ids []string, ratio *float64, minutes *int) error {
+	if ratio == nil && minutes == nil {
+		return &BadRequestError{errors.New("give --ratio, --minutes or both")}
+	}
+	if ratio != nil && *ratio < 0 || minutes != nil && *minutes < 0 {
+		return &BadRequestError{errors.New("the seeding ratio and minutes cannot be negative")}
+	}
+	set := map[string]string{}
+	var parts []string
+	if ratio != nil {
+		set["seed-ratio"] = strconv.FormatFloat(*ratio, 'f', -1, 64)
+		parts = append(parts, "ratio="+set["seed-ratio"])
+	}
+	if minutes != nil {
+		set["seed-time"] = strconv.Itoa(*minutes)
+		parts = append(parts, "minutes="+set["seed-time"])
+	}
+	detail := strings.Join(parts, " ")
+	return m.each(ctx, ids, func(ctx context.Context, j *store.Job) error {
+		if j.Kind != "torrent" && j.Kind != "magnet" {
+			return &BadRequestError{fmt.Errorf("#%d is not a torrent", j.Num)}
+		}
+		if j.State == store.Done || j.State == store.Removed {
+			return &BadRequestError{fmt.Errorf("#%d has finished; it no longer seeds", j.Num)}
+		}
+		changed := map[string]string{}
+		for k, v := range set {
+			if j.Options[k] != v {
+				changed[k] = v
+			}
+		}
+		if len(changed) == 0 {
+			return nil
+		}
+		if j.EngineRef != nil && running(j.State) {
+			if err := m.e.SetOptions(ctx, refOf(j), changed); err != nil && !m.lost(ctx, refOf(j)) {
+				return err
+			}
+		}
+		opts := maps.Clone(j.Options)
+		if opts == nil {
+			opts = map[string]string{}
+		}
+		maps.Copy(opts, changed)
+		_, err := m.change(ctx, j.ID, "seed-limits", detail, func(x *store.Job) { x.Options = opts })
+		return err
+	})
+}
+
 // StopSeeding ends seeding early; the job is done.
 func (m *Manager) StopSeeding(ctx context.Context, ids []string) error {
 	return m.each(ctx, ids, func(ctx context.Context, j *store.Job) error {

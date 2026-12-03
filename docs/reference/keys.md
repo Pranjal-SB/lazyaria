@@ -58,6 +58,7 @@ dialogs, forms and the settings screen cannot be changed.
 | `copy_path` | `Y` | copy where the download is saved |
 | `limit` | `l` | speed limit for the selected download |
 | `global_limit` | `L` | speed limit for all downloads |
+| `seed_limits` | `s` | set when a torrent stops seeding |
 | `undo` | `u` | undo a remove while its note shows |
 | `settings` | `,` | change settings |
 | `whats_new` | `n` | show what is new in lazyaria |

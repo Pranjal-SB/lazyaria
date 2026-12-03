@@ -48,6 +48,9 @@ commands:
   refresh <job> <link>
             give a download a fresh link; it keeps its progress and
             its name
+  seed [--ratio R] [--minutes M] <job>...
+            set when a torrent stops seeding: at share ratio R or
+            after M minutes; minutes 0 stops seeding
   config list [--json] | get KEY | set KEY VALUE | reset KEY | edit | path | keys
   doctor [--json] [--restart-engine]
             check the setup and say how to fix what is wrong
@@ -221,6 +224,23 @@ Flags:
 ```text
 pause|resume <job>...
           a job is its number (14 or #14) or the start of its id
+```
+
+## seed
+
+```text
+seed [--ratio R] [--minutes M] <job>...
+          set when a torrent stops seeding: at share ratio R or
+          after M minutes; minutes 0 stops seeding
+```
+
+Flags:
+
+```text
+  -minutes int
+    	stop seeding after this many minutes (0 = do not seed)
+  -ratio float
+    	stop seeding at this share ratio (0 = no ratio target)
 ```
 
 ## service

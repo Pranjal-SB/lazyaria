@@ -84,6 +84,9 @@ func (c *conn) methods() handler.Map {
 		"jobs.set_limit": handler.New(func(ctx context.Context, p LimitParams) (empty, error) {
 			return ok(h.SetLimit(ctx, p.ID, p.Down, p.Up))
 		}),
+		"jobs.set_seed": handler.New(func(ctx context.Context, p SeedParams) (empty, error) {
+			return ok(h.SetSeedLimits(ctx, p.IDs, p.Ratio, p.Minutes))
+		}),
 		"jobs.details": handler.New(func(ctx context.Context, p DetailsParams) (daemon.Details, error) {
 			d, err := h.Details(ctx, p.ID, p.Cells)
 			d.Job = redact(d.Job)

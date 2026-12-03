@@ -42,6 +42,7 @@ var commands = map[string]func(ctx context.Context, args []string, out, errOut i
 	"resume":    cli.Resume,
 	"remove":    cli.Remove,
 	"refresh":   cli.Refresh,
+	"seed":      cli.Seed,
 	"undo":      cli.Undo,
 	"config":    cli.Config,
 	"doctor":    cli.Doctor,
@@ -81,6 +82,9 @@ commands:
   refresh <job> <link>
             give a download a fresh link; it keeps its progress and
             its name
+  seed [--ratio R] [--minutes M] <job>...
+            set when a torrent stops seeding: at share ratio R or
+            after M minutes; minutes 0 stops seeding
   config list [--json] | get KEY | set KEY VALUE | reset KEY | edit | path | keys
   doctor [--json] [--restart-engine]
             check the setup and say how to fix what is wrong

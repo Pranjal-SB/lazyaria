@@ -39,6 +39,7 @@ const (
 	actCopyPath    = "copy_path"
 	actLimit       = "limit"
 	actGlobalLimit = "global_limit"
+	actSeedLimits  = "seed_limits"
 )
 
 // keyDef binds keys to an action. The table is the one place keys live:
@@ -81,6 +82,7 @@ var keyTable = []keyDef{
 	{actCopyPath, []string{"Y"}, helpCopyPath},
 	{actLimit, []string{"l"}, helpLimit},
 	{actGlobalLimit, []string{"L"}, helpGlobalLimit},
+	{actSeedLimits, []string{"s"}, helpSeedLimits},
 	{actUndo, []string{"u"}, helpUndo},
 	{actSettings, []string{","}, helpSettings},
 	{actWhatsNew, []string{"n"}, helpWhatsNew},

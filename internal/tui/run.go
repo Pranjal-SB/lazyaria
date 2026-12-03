@@ -28,6 +28,7 @@ type Daemon interface {
 	Details(ctx context.Context, id string, cells int) (daemon.Details, error)
 	Refresh(ctx context.Context, id, uri string) (*store.Job, error)
 	SetLimit(ctx context.Context, id string, down, up int64) error
+	SetSeedLimits(ctx context.Context, ids []string, ratio *float64, minutes *int) error
 	PauseAll(ctx context.Context) error
 	ResumeAll(ctx context.Context) error
 	RestartEngine(ctx context.Context) error

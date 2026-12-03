@@ -10,6 +10,6 @@ var KeyActions = []string{
 	"details", "details_down", "details_up",
 	"add", "filter", "pause_resume", "remove",
 	"pause_all", "resume_all", "stop_seeding", "refresh",
-	"open", "open_folder", "copy_link", "copy_path", "limit", "global_limit",
+	"open", "open_folder", "copy_link", "copy_path", "limit", "global_limit", "seed_limits",
 	"undo", "settings", "whats_new", "help", "quit",
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -33,7 +34,8 @@ type fakeEngine struct {
 	changeSet    []map[string]string // the set of each ChangeURI
 	changeRef    engine.EngineRef    // ChangeURI result when set
 	changeErr    error
-	restarted    string // Resume and ChangeURI report it as the old file
+	setOpts      []map[string]string // each SetOptions
+	restarted    string              // Resume and ChangeURI report it as the old file
 	pauseErr     error
 	events       chan engine.EngineEvent
 }
@@ -176,8 +178,14 @@ func (f *fakeEngine) Details(_ context.Context, ref engine.EngineRef) (engine.En
 func (f *fakeEngine) SetGlobalLimit(context.Context, int64, int64) error             { return nil }
 func (f *fakeEngine) SetGlobalOptions(context.Context, map[string]string) error      { return nil }
 func (f *fakeEngine) SetLimit(context.Context, engine.EngineRef, int64, int64) error { return nil }
-func (f *fakeEngine) Events() <-chan engine.EngineEvent                              { return f.events }
-func (f *fakeEngine) Shutdown(context.Context) error                                 { return nil }
+func (f *fakeEngine) SetOptions(_ context.Context, _ engine.EngineRef, o map[string]string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.setOpts = append(f.setOpts, maps.Clone(o))
+	return nil
+}
+func (f *fakeEngine) Events() <-chan engine.EngineEvent { return f.events }
+func (f *fakeEngine) Shutdown(context.Context) error    { return nil }
 
 func (f *fakeEngine) count() (adds, status int) {
 	f.mu.Lock()

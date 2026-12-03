@@ -20,6 +20,12 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 )
 
+type seedCall struct {
+	ids     []string
+	ratio   *float64
+	minutes *int
+}
+
 // fake is an in-process daemon behind a real socket.
 type fake struct {
 	bus *daemon.Bus
@@ -35,6 +41,8 @@ type fake struct {
 	deleted    bool
 	refreshed  []string // id, link of each RefreshURI
 	refreshErr error    // returned by RefreshURI
+	seeds      []seedCall
+	seedErr    error    // returned by SetSeedLimits
 	undone     []string // tokens passed to Undo
 	kept       []string // folders Remove reports kept
 	overrides  map[string]string
@@ -159,7 +167,13 @@ func (f *fake) RefreshURI(_ context.Context, id, uri string) (*store.Job, error)
 	return nil, f.refreshErr
 }
 func (f *fake) SetLimit(context.Context, string, int64, int64) error { return nil }
-func (f *fake) StopSeeding(context.Context, []string) error          { return nil }
+func (f *fake) SetSeedLimits(_ context.Context, ids []string, ratio *float64, minutes *int) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.seeds = append(f.seeds, seedCall{ids, ratio, minutes})
+	return f.seedErr
+}
+func (f *fake) StopSeeding(context.Context, []string) error { return nil }
 
 func (f *fake) Snapshot(ctx context.Context, flt store.Filter) daemon.Snapshot {
 	f.mu.Lock()

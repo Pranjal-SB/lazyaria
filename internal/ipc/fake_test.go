@@ -196,7 +196,10 @@ func (f *fakeHandler) CaptureStatus(_ context.Context, toks []string) ([]daemon.
 	return out, nil
 }
 func (f *fakeHandler) SetLimit(context.Context, string, int64, int64) error { return nil }
-func (f *fakeHandler) StopSeeding(context.Context, []string) error          { return nil }
+func (f *fakeHandler) SetSeedLimits(context.Context, []string, *float64, *int) error {
+	return nil
+}
+func (f *fakeHandler) StopSeeding(context.Context, []string) error { return nil }
 
 func (f *fakeHandler) Snapshot(_ context.Context, flt store.Filter) daemon.Snapshot {
 	f.mu.Lock()

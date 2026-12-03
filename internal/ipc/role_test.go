@@ -196,6 +196,20 @@ func TestNoBuiltinRPCMethods(t *testing.T) {
 	}
 }
 
+func TestCaptureRoleCannotSetSeed(t *testing.T) {
+	f := newFake()
+	c, _ := serve(t, f)
+	c.Role = RoleCapture
+	ctx := context.Background()
+	if _, _, err := c.Hello(ctx, false); err != nil {
+		t.Fatal(err)
+	}
+	r := 1.0
+	if err := c.SetSeedLimits(ctx, []string{"a"}, &r, nil); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("err = %v, want forbidden", err)
+	}
+}
+
 func TestCaptureRoleCannotStop(t *testing.T) {
 	f := newFake()
 	c, _ := serve(t, f)

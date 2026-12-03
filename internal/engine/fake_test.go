@@ -269,3 +269,55 @@ func TestAddGIDAndFallback(t *testing.T) {
 		t.Fatalf("fallback kept the refused gid: %v", second)
 	}
 }
+
+func seedOptFake(t *testing.T) (*fakeAria2, Engine) {
+	return startFake(t, func(m string, n int) string {
+		if m == "aria2.getOption" {
+			return `"result":{"seed-ratio":"1.0","seed-time":"60"}`
+		}
+		return `"result":"OK"`
+	})
+}
+
+func TestSetOptionsSendsOnlyChanges(t *testing.T) {
+	f, e := seedOptFake(t)
+	if err := e.SetOptions(ctxT(t, 2*time.Second), "g1", map[string]string{"seed-ratio": "1", "seed-time": "30"}); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.count("aria2.changeOption"); n != 1 {
+		t.Fatalf("changeOption calls = %d, want 1", n)
+	}
+	p := f.paramsOf("aria2.changeOption", 1)
+	if len(p) != 2 || string(p[0]) != `"g1"` || string(p[1]) != `{"seed-time":"30"}` {
+		t.Fatalf("params = %s", p)
+	}
+}
+
+func TestSetOptionsNoop(t *testing.T) {
+	f, e := seedOptFake(t)
+	ctx := ctxT(t, 2*time.Second)
+	if err := e.SetOptions(ctx, "g1", map[string]string{"seed-ratio": "1.0"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.SetOptions(ctx, "g1", map[string]string{"max-download-limit": ""}); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.count("aria2.changeOption"); n != 0 {
+		t.Fatalf("changeOption calls = %d, want 0", n)
+	}
+}
+
+func TestSetOptionsRejectsDisallowed(t *testing.T) {
+	f, e := seedOptFake(t)
+	err := e.SetOptions(ctxT(t, 2*time.Second), "g1", map[string]string{"dir": "/x", "on-download-complete": "sh"})
+	if !errors.As(err, new(ErrInvalidOption)) {
+		t.Fatalf("err = %v, want ErrInvalidOption", err)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, c := range f.calls {
+		if c == "aria2.getOption" || c == "aria2.changeOption" {
+			t.Fatalf("rpc call %s made", c)
+		}
+	}
+}

@@ -168,6 +168,8 @@ func (m *Model) submitPrompt() tea.Cmd {
 		return m.submitRefresh()
 	case actLimit, actGlobalLimit:
 		return m.submitLimit()
+	case actSeedLimits:
+		return m.submitSeed()
 	}
 	return nil
 }

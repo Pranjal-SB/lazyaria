@@ -117,7 +117,7 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 
 // jobActions act on the selected job. They wait while the filter's rows
 // are not yet the results for what was typed. New job keys belong here.
-var jobActions = []string{actToggle, actRemove, actStopSeeding, actRefresh, actOpen, actOpenFolder, actCopyLink, actCopyPath, actLimit}
+var jobActions = []string{actToggle, actRemove, actStopSeeding, actRefresh, actOpen, actOpenFolder, actCopyLink, actCopyPath, actLimit, actSeedLimits}
 
 // jobAction runs an action on j: the selected job for a key.
 func (m Model) jobAction(a string, j *store.Job) (Model, tea.Cmd) {
@@ -145,6 +145,8 @@ func (m Model) jobAction(a string, j *store.Job) (Model, tea.Cmd) {
 		return m, m.copyPath(j)
 	case actLimit:
 		return m.openJobLimit(j), nil
+	case actSeedLimits:
+		return m.openSeedLimits(j), nil
 	}
 	return m, nil
 }

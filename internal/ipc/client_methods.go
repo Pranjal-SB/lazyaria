@@ -107,6 +107,11 @@ func (c *Client) SetLimit(ctx context.Context, id string, down, up int64) error 
 	return c.call(ctx, "jobs.set_limit", LimitParams{ID: id, Down: down, Up: up}, nil)
 }
 
+// SetSeedLimits sets when torrents stop seeding; nil leaves a value as it is.
+func (c *Client) SetSeedLimits(ctx context.Context, ids []string, ratio *float64, minutes *int) error {
+	return c.call(ctx, "jobs.set_seed", SeedParams{IDs: ids, Ratio: ratio, Minutes: minutes}, nil)
+}
+
 func (c *Client) Status(ctx context.Context) (Status, error) {
 	var r Status
 	err := c.call(ctx, "daemon.status", nil, &r)

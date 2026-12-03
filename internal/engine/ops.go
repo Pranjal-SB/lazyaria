@@ -197,6 +197,36 @@ func (e *aria2Engine) SetLimit(ctx context.Context, ref EngineRef, down, up int6
 	})
 }
 
+func (e *aria2Engine) SetOptions(ctx context.Context, ref EngineRef, opts map[string]string) error {
+	if err := checkOptions(opts); err != nil {
+		return err
+	}
+	var cur map[string]string
+	if err := e.call(ctx, "aria2.getOption", &cur, string(ref)); err != nil {
+		return err
+	}
+	diff := map[string]string{}
+	for k, v := range opts {
+		if !sameOption(cur[k], v) {
+			diff[k] = v
+		}
+	}
+	if len(diff) == 0 {
+		return nil
+	}
+	return e.call(ctx, "aria2.changeOption", nil, string(ref), diff)
+}
+
+// sameOption compares as numbers when both sides parse ("1" equals "1.0").
+func sameOption(a, b string) bool {
+	x, ea := strconv.ParseFloat(a, 64)
+	y, eb := strconv.ParseFloat(b, 64)
+	if ea == nil && eb == nil {
+		return x == y
+	}
+	return a == b
+}
+
 // CheckLinks refuses a link url.Parse rejects: it would keep its userinfo,
 // so it must reach neither aria2 nor the database. The link itself stays
 // out of the message, as it may hold credentials.

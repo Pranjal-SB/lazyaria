@@ -8,9 +8,11 @@ import (
 	"context"
 	"fmt"
 	"hash/fnv"
+	"maps"
 	"math"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -417,6 +419,31 @@ func (s *Sim) SetLimit(_ context.Context, id string, down, up int64) error {
 	if x := s.find(id); x != nil {
 		x.free = true
 		x.j.LimitDown, x.j.LimitUp = down, up
+		s.emit("job.updated", x.j)
+	}
+	return nil
+}
+
+func (s *Sim) SetSeedLimits(_ context.Context, ids []string, ratio *float64, minutes *int) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, id := range ids {
+		x := s.find(id)
+		if x == nil {
+			continue
+		}
+		o := maps.Clone(x.j.Options)
+		if o == nil {
+			o = map[string]string{}
+		}
+		if ratio != nil {
+			o["seed-ratio"] = strconv.FormatFloat(*ratio, 'f', -1, 64)
+		}
+		if minutes != nil {
+			o["seed-time"] = strconv.Itoa(*minutes)
+		}
+		x.free = true
+		x.j.Options = o
 		s.emit("job.updated", x.j)
 	}
 	return nil

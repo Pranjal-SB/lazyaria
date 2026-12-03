@@ -173,6 +173,21 @@ func TestLimits(t *testing.T) {
 	}
 }
 
+func TestSetOptionsReal(t *testing.T) {
+	t.Parallel()
+	e, _ := startEngine(t)
+	fs := testutil.NewFaultServer(t, map[string][]byte{"c.bin": data})
+	ref := add(t, e, AddRequest{URIs: []string{fs.URL("c.bin", testutil.ModeOK)}, Paused: true})
+	if err := e.SetOptions(ctxT(t, 5*time.Second), ref, map[string]string{"seed-time": "5"}); err != nil {
+		t.Fatal(err)
+	}
+	var opt map[string]string
+	rawCall(t, e, "aria2.getOption", &opt, string(ref))
+	if opt["seed-time"] != "5" {
+		t.Fatalf("seed-time %q, want 5", opt["seed-time"])
+	}
+}
+
 func TestSetGlobalOptions(t *testing.T) {
 	t.Parallel()
 	e, _ := startEngine(t)
