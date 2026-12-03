@@ -368,14 +368,32 @@ func (m *Manager) SetFirstLast(ctx context.Context, ids []string, on bool) error
 	})
 }
 
-// torrentOptions are the per-torrent options a magnet's follow-on download
-// must carry; "" clears one that is unset.
+// torrentOptions are the per-torrent options a followed download must
+// carry: those the row has, never a blank for one it lacks.
 func torrentOptions(j *store.Job) map[string]string {
 	o := map[string]string{}
 	for _, k := range []string{"seed-ratio", "seed-time", "bt-prioritize-piece"} {
-		o[k] = j.Options[k]
+		if v, ok := j.Options[k]; ok {
+			o[k] = v
+		}
 	}
 	return o
+}
+
+// torrentDefaults is opts plus the options newJob gives a torrent, for a
+// link job that turns out to be one.
+func (m *Manager) torrentDefaults(opts map[string]string) map[string]string {
+	opts = maps.Clone(opts)
+	if opts == nil {
+		opts = map[string]string{}
+	}
+	bt := m.s.Load().BT
+	setDefault(opts, "seed-time", strconv.Itoa(bt.SeedMinutes))
+	setDefault(opts, "seed-ratio", strconv.FormatFloat(bt.SeedRatio, 'f', -1, 64))
+	if bt.FirstLastPieces {
+		setDefault(opts, "bt-prioritize-piece", firstLastValue)
+	}
+	return opts
 }
 
 // StopSeeding ends seeding early; the job is done.

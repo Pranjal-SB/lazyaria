@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -122,5 +123,35 @@ func TestActionsFirstLast(t *testing.T) {
 				t.Errorf("%s %s: first_last listed %v, want %v", kind, st, got, want)
 			}
 		}
+	}
+}
+
+func TestAdoptTorrentLinkGetsDefaults(t *testing.T) {
+	r := newRig(t)
+	bt := &r.m.s.Load().BT
+	bt.SeedMinutes, bt.SeedRatio, bt.FirstLastPieces = 30, 1.5, true
+	j := r.add(t, AddParams{URIs: []string{"http://example.com/x.torrent"}})
+	if _, has := j.Options["seed-time"]; has {
+		t.Fatalf("an http job has seed options: %v", j.Options)
+	}
+	parent := r.ref(t, j.ID)
+	r.e.set("X", func(s *engine.EngineStatus) { s.State, s.IsBT = "active", true })
+	r.e.set(parent, func(s *engine.EngineStatus) { s.State, s.FollowedBy = "complete", "X" })
+	r.event(parent, engine.KindComplete)
+	want := map[string]string{"seed-time": "30", "seed-ratio": "1.5", "bt-prioritize-piece": "head,tail"}
+	got := r.get(t, j.ID)
+	for k, v := range want {
+		if got.Options[k] != v {
+			t.Errorf("row %s = %q, want %q", k, got.Options[k], v)
+		}
+	}
+	if len(r.e.setOpts) != 1 || !maps.Equal(r.e.setOpts[0], want) {
+		t.Fatalf("SetOptions calls %v, want %v", r.e.setOpts, want)
+	}
+}
+
+func TestTorrentOptionsOnlyWhatRowHas(t *testing.T) {
+	if o := torrentOptions(&store.Job{Options: map[string]string{"file-allocation": "none"}}); len(o) != 0 {
+		t.Fatalf("got %v, want nothing", o)
 	}
 }

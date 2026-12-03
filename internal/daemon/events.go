@@ -220,6 +220,9 @@ func (m *Manager) adopt(ctx context.Context, j *store.Job, st engine.EngineStatu
 			x.Out, x.Name, x.TotalBytes, x.DoneBytes = nil, "download", nil, nil
 		}
 		if bt {
+			if !isBT(x.Kind) {
+				x.Options = m.torrentDefaults(x.Options)
+			}
 			x.Kind = "torrent"
 		}
 	})
@@ -229,7 +232,7 @@ func (m *Manager) adopt(ctx context.Context, j *store.Job, st engine.EngineStatu
 	}
 	// aria2 copies options to a followed download only as they were when
 	// the metadata download started, so apply the row's now.
-	if j2.Kind == "torrent" || j2.Kind == "magnet" {
+	if isBT(j2.Kind) {
 		if err := m.e.SetOptions(ctx, st.FollowedBy, torrentOptions(j2)); err != nil {
 			m.log.Warn("apply torrent options to the followed download", "ref", child, "err", err)
 		}
