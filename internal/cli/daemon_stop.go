@@ -30,9 +30,12 @@ func daemonStop(ctx context.Context, args []string, out, errOut io.Writer) int {
 		return fail(errOut, "daemon stop", err)
 	}
 	c, err := ipc.Dial(ctx, p) // never starts a daemon
-	if err != nil {
+	if errors.Is(err, syscall.ENOENT) || errors.Is(err, syscall.ECONNREFUSED) {
 		fmt.Fprintln(out, "lazyaria is not running")
 		return exitOK
+	}
+	if err != nil { // a foreign daemon or an unreadable socket is not "not running"
+		return fail(errOut, "daemon stop", fmt.Errorf("%w (%w)", ipc.ErrUnreachable, err))
 	}
 	defer c.Close()
 	if serviceActive(ctx) {

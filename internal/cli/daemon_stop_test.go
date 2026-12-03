@@ -91,3 +91,22 @@ func TestDaemonStopHelp(t *testing.T) {
 		t.Fatalf("exit %d, want 2", code)
 	}
 }
+
+func TestDaemonStopUnreachableIsNotNotRunning(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root ignores directory modes")
+	}
+	p := isolate(t)
+	dir := filepath.Dir(p.Socket)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(dir, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(dir, 0o700) })
+	code, out, errOut := run(t, Daemon, "", "stop")
+	if code != 3 || out != "" || !strings.Contains(errOut, "permission denied") {
+		t.Fatalf("exit %d, out %q, err %q", code, out, errOut)
+	}
+}
