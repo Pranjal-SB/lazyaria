@@ -61,12 +61,16 @@ type Options struct {
 	Browsers BrowserSetup
 	// Desktop adds lazyaria to the desktop; nil hides the Desktop tab
 	// and the desktop choices of the first-run screen.
-	Desktop  DesktopSetup
-	CrashDir string              // crash-<time>.log goes here
-	Prog     string              // the name the binary was invoked as, for hints
-	Now      func() time.Time    // nil: time.Now; tests fix it for relative times
-	Program  []tea.ProgramOption // tests: input, size, colour profile
-	Output   io.Writer           // where the screen is drawn; nil: standard output
+	Desktop DesktopSetup
+	// LocalFiles says the interface runs on the machine whose files it may
+	// read (the links file of the add form); false hides that choice, as in
+	// the browser demo.
+	LocalFiles bool
+	CrashDir   string              // crash-<time>.log goes here
+	Prog       string              // the name the binary was invoked as, for hints
+	Now        func() time.Time    // nil: time.Now; tests fix it for relative times
+	Program    []tea.ProgramOption // tests: input, size, colour profile
+	Output     io.Writer           // where the screen is drawn; nil: standard output
 	// Exec runs the commands that open files and copy text; nil starts
 	// them detached from the terminal. Tests capture the command.
 	Exec func(*exec.Cmd) error

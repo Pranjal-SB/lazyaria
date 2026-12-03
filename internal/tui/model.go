@@ -142,6 +142,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.paste(msg)
 	case addMsg:
 		return m.added(msg)
+	case linksFileMsg:
+		return m.linksFileLoaded(msg), nil
 	case tea.EnvMsg:
 		if msg.Getenv("TERM") == "dumb" {
 			m.dumb = true

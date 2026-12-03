@@ -17,6 +17,7 @@ import (
 // The add form's focus stops, in tab order.
 const (
 	stopLink = iota
+	stopFile
 	stopDir
 	stopName
 	stopPaused
@@ -26,7 +27,7 @@ const (
 )
 
 // Hit-test ids of the form's parts, after layerModal.
-var stopIDs = [stops]string{"link", "dir", "name", "paused", "add", "cancel"}
+var stopIDs = [stops]string{"link", "file", "dir", "name", "paused", "add", "cancel"}
 
 // Buttons under a duplicate.
 const (
@@ -43,10 +44,12 @@ const formMaxW = 76
 // name and whether to start paused. The daemon checks everything; the
 // form shows what it says under the buttons.
 type addForm struct {
-	fields [3]form.Field // link, folder, file name
+	fields [4]form.Field // link, links file, folder, file name
 	paused form.Checkbox
 	focus  int
 	busy   bool // an add is on its way
+
+	fileOpen bool // the links-file row is shown
 
 	msg  string // what went wrong with the last try
 	bad  bool
@@ -76,6 +79,7 @@ type addForm struct {
 func newAddForm(t Theme, dir string, links []string) addForm {
 	f := addForm{open: true, paused: form.Checkbox{Label: labelStartPaused}}
 	f.fields[stopLink] = form.NewField(labelLink, strings.Join(links, " "), placeLink, t.muted)
+	f.fields[stopFile] = form.NewField(labelLinksFile, "", placeLinksFile, t.muted)
 	f.fields[stopDir] = form.NewField(labelSaveTo, dir, "", t.muted)
 	f.fields[stopName] = form.NewField(labelFileName, "", placeFileName, t.muted)
 	f.setList(links)
@@ -122,9 +126,13 @@ func (f *addForm) setFocus(i int) {
 	}
 }
 
-// move goes to the next focus stop, past a disabled file name.
+// move goes to the next focus stop, past a closed links-file row and a
+// disabled file name.
 func (f *addForm) move(delta int) {
 	i := (f.focus + delta + stops) % stops
+	if i == stopFile && !f.fileOpen {
+		i = (i + delta + stops) % stops
+	}
 	if i == stopName && (f.list || len(f.links()) > 1) {
 		i = (i + delta + stops) % stops
 	}
@@ -164,7 +172,18 @@ func (m Model) formKey(k tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m, nil
 	}
 	switch k.String() {
+	case "ctrl+o":
+		if m.o.LocalFiles {
+			f.fileOpen = true
+			f.setFocus(stopFile)
+		}
+		return m, nil
 	case "esc":
+		if f.focus == stopFile {
+			f.fileOpen = false
+			f.setFocus(stopLink)
+			return m, nil
+		}
 		m.add = addForm{}
 		return m, nil
 	case "tab", "down":
@@ -174,6 +193,9 @@ func (m Model) formKey(k tea.KeyPressMsg) (Model, tea.Cmd) {
 		f.move(-1)
 		return m, nil
 	case "enter":
+		if f.focus == stopFile {
+			return m, readLinksCmd(f.fields[stopFile].Value())
+		}
 		if f.focus == stopCancel {
 			m.add = addForm{}
 			return m, nil
@@ -246,6 +268,11 @@ func (m Model) formClick(id string) (Model, tea.Cmd) {
 			continue
 		}
 		switch i {
+		case stopFile:
+			if m.o.LocalFiles {
+				f.fileOpen = true
+				f.setFocus(i)
+			}
 		case stopAdd:
 			return m.submitForm()
 		case stopCancel:
@@ -280,13 +307,33 @@ func (m Model) formView(maxW int) overlay {
 		hits = append(hits, hitArea{layerModal + id, 3, len(lines), w, 1})
 	}
 	lines = append(lines, "")
+	fileRow := func() {
+		if !m.o.LocalFiles {
+			return
+		}
+		if !f.fileOpen {
+			hitLine(stopIDs[stopFile], lipgloss.Width(textLinksFileKey))
+			add(t.muted.Render(textLinksFileKey))
+			lines = append(lines, "")
+			return
+		}
+		label := t.muted.Render(labelLinksFile)
+		if f.focus == stopFile {
+			label = t.accent.Bold(true).Render(labelLinksFile)
+		}
+		add(label)
+		hitLine(stopIDs[stopFile], in)
+		add(f.fields[stopFile].View())
+		lines = append(lines, "")
+	}
 	for i, fl := range f.fields {
-		if f.list && i == stopName {
+		if i == stopFile || f.list && i == stopName {
 			continue
 		}
 		if f.list && i == stopLink {
 			m.listView(in, add, hitLine)
 			lines = append(lines, "")
+			fileRow()
 			continue
 		}
 		label := t.muted.Render(fl.Label)
@@ -301,6 +348,9 @@ func (m Model) formView(maxW int) overlay {
 		}
 		add(v)
 		lines = append(lines, "")
+		if i == stopLink {
+			fileRow()
+		}
 	}
 	box := f.paused.View()
 	if f.focus == stopPaused {
