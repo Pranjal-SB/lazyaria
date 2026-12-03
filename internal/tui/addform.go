@@ -174,7 +174,7 @@ func (m Model) formKey(k tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch k.String() {
 	case "ctrl+o":
 		if m.o.LocalFiles {
-			f.fileOpen = true
+			f.fileOpen, f.msg, f.bad = true, "", false // the old message made no room
 			f.setFocus(stopFile)
 		}
 		return m, nil
@@ -270,7 +270,7 @@ func (m Model) formClick(id string) (Model, tea.Cmd) {
 		switch i {
 		case stopFile:
 			if m.o.LocalFiles {
-				f.fileOpen = true
+				f.fileOpen, f.msg, f.bad = true, "", false
 				f.setFocus(i)
 			}
 		case stopAdd:

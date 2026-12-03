@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
 )
 
 func ctrlO() tea.Msg { return tea.KeyPressMsg{Code: 'o', Mod: tea.ModCtrl} }
@@ -166,4 +167,40 @@ func TestLinksFileClick(t *testing.T) {
 	if !m.add.fileOpen || m.add.focus != stopFile {
 		t.Fatalf("open %v focus %d", m.add.fileOpen, m.add.focus)
 	}
+}
+
+func TestLinksFileFormFits(t *testing.T) {
+	var many []string
+	for i := 1; i <= 12; i++ {
+		many = append(many, fmt.Sprintf("https://example.com/files/part-%02d.bin", i))
+	}
+	for _, h := range []int{24, 20} {
+		for _, c := range []struct {
+			local, open bool
+		}{{false, false}, {true, false}, {true, true}} {
+			m := sampleModel(t, 80, h)
+			m.o.LocalFiles = c.local
+			m = update(m, tea.PasteMsg{Content: strings.Join(many, " ")})
+			m.add.msg = fmt.Sprintf(fmtLinksLoaded, 2, "links.txt")
+			if c.open {
+				m = update(m, ctrlO())
+			}
+			ov := m.formView(m.w)
+			if n := strings.Count(ov.body, "\n") + 1; n > h-2 {
+				t.Errorf("h=%d local=%v open=%v: form is %d lines, want at most %d", h, c.local, c.open, n, h-2)
+			}
+		}
+	}
+}
+
+func TestLinksFileGolden(t *testing.T) {
+	var many []string
+	for i := 1; i <= 12; i++ {
+		many = append(many, fmt.Sprintf("https://example.com/files/part-%02d.bin", i))
+	}
+	tc := goldenCase{name: "add_links_file_80x24_ansi", w: 80, h: 24, d: sampleDaemon(),
+		keys: []tea.Msg{tea.PasteMsg{Content: strings.Join(many, " ")}, ctrlO()},
+		set:  func(o *Options) { o.LocalFiles = true }}
+	tc.profile = colorprofile.ANSI
+	t.Run(tc.name, func(t *testing.T) { runGolden(t, tc) })
 }

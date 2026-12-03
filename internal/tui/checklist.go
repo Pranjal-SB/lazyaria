@@ -42,8 +42,18 @@ func (f addForm) checked() int {
 	return n
 }
 
-// checkRows is how many rows fit: the form's other lines take 17 of the screen.
-func (m Model) checkRows() int { return min(max(m.h-17, 1), maxListRows) }
+// checkRows is how many rows fit: the form's other lines take 17 of the
+// screen, and the links-file row 2 when closed, 3 when open.
+func (m Model) checkRows() int {
+	other := 17
+	if m.o.LocalFiles {
+		other += 2
+		if m.add.fileOpen {
+			other++
+		}
+	}
+	return min(max(m.h-other, 1), maxListRows)
+}
 
 // listMove puts the cursor on another row and scrolls it into view. It
 // reports false at either end, where the key moves focus instead.
