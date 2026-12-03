@@ -168,9 +168,10 @@ offer_browsers() {
 }
 
 # offer_desktop adds the app entry and the magnet and .torrent links, each only
-# when it is not there yet, so an update does not ask again and an older
-# release without the command asks nothing. It needs a terminal and a desktop
-# OS; the answer defaults to no.
+# when it is not there yet. A part that is already set up is not asked about
+# again, but one that was declined is asked on every run; an older release
+# without the command asks nothing. It needs a terminal and a desktop OS; the
+# answer defaults to no.
 offer_desktop() {
 	case $os in linux | freebsd) ;; *) return 0 ;; esac
 	(true </dev/tty) 2>/dev/null || return 0
@@ -199,7 +200,9 @@ uninstall() {
 	[ -e "$bin_dir/lazyaria" ] || warn "no lazyaria in $bin_dir"
 	# Disconnect the browsers and the desktop first, while there is a binary to do it.
 	[ -x "$bin_dir/lazyaria" ] && "$bin_dir/lazyaria" browser uninstall >/dev/null 2>&1 || true
-	[ -x "$bin_dir/lazyaria" ] && "$bin_dir/lazyaria" desktop uninstall >/dev/null 2>&1 || true
+	if [ -x "$bin_dir/lazyaria" ] && ! "$bin_dir/lazyaria" desktop uninstall >/dev/null 2>&1; then
+		warn "the desktop entries may still be there; check the app list and the default handlers for magnet links"
+	fi
 	rm -f "$bin_dir/lazyaria" "$receipt" "$(data_dir)"/lazyaria*.crx "$(data_dir)/nm-host"
 	if [ -L "$bin_dir/laria" ] && [ "$(readlink "$bin_dir/laria")" = lazyaria ]; then
 		rm -f "$bin_dir/laria"
