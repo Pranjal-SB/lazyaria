@@ -313,3 +313,44 @@ func TestStatusNotDefault(t *testing.T) {
 		t.Errorf("status = %+v", st)
 	}
 }
+
+func TestReinstallAfterFailedRestoreKeepsPrevious(t *testing.T) {
+	e, exe := linksEnv(t, false)
+	if err := exec.Command("xdg-mime", "default", qbit, magnet, torr).Run(); err != nil {
+		t.Fatal(err)
+	}
+	install(t, e, exe)
+	t.Setenv("FAKE_XDG_FAIL", "default")
+	if _, err := Uninstall(e, Links); err == nil {
+		t.Fatal("want error from failing xdg-mime default")
+	}
+	t.Setenv("FAKE_XDG_FAIL", "")
+	install(t, e, exe)
+	if _, err := Uninstall(e, Links); err != nil {
+		t.Fatal(err)
+	}
+	for _, typ := range linkTypes {
+		if got := query(t, typ); got != qbit {
+			t.Errorf("%s = %q, want %q", typ, got, qbit)
+		}
+	}
+}
+
+func TestUninstallQueryFailureKeepsLaterChoice(t *testing.T) {
+	e, exe := linksEnv(t, true)
+	install(t, e, exe)
+	if err := exec.Command("xdg-mime", "default", "transmission.desktop", magnet).Run(); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FAKE_XDG_FAIL", "query")
+	if _, err := Uninstall(e, Links); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FAKE_XDG_FAIL", "")
+	if got := query(t, magnet); got != "transmission.desktop" {
+		t.Errorf("magnet = %q", got)
+	}
+	if got := read(t, userList(e)); strings.Contains(got, "in.psbhatnagar.lazyaria") {
+		t.Errorf("list still names us:\n%s", got)
+	}
+}

@@ -65,8 +65,12 @@ func claim(e browser.Env) error {
 		return ErrNoXdgMime
 	}
 	rec := readRecord(e)
+	pending := strings.Fields(rec[pendingKey])
 	delete(rec, pendingKey)
 	for _, t := range linkTypes {
+		if contains(pending, t) {
+			continue // a failed restore left our line out; the saved handler still has to go back
+		}
 		// Keep the saved handler while the default is still ours or unknown;
 		// otherwise the user chose something since, and that gets the link back.
 		if cur, err := queryDefault(e, t); err == nil && cur != browser.DesktopLinksID {
@@ -91,11 +95,14 @@ func release(e browser.Env) error {
 	haveMime := err == nil
 	rec := readRecord(e)
 	pending := strings.Fields(rec[pendingKey])
-	var ours []string
+	var ours, restore []string // ours: lines to drop; restore: types whose default is known to be ours
 	for _, t := range linkTypes {
 		cur, err := queryDefault(e, t)
 		if !haveMime || err != nil || cur == browser.DesktopLinksID {
 			ours = append(ours, t)
+		}
+		if haveMime && err == nil && cur == browser.DesktopLinksID {
+			restore = append(restore, t)
 		}
 	}
 	list := filepath.Join(configHome(e), "mimeapps.list")
@@ -112,7 +119,7 @@ func release(e browser.Env) error {
 	var rerr error
 	if haveMime {
 		for _, t := range linkTypes {
-			if !contains(ours, t) && !contains(pending, t) {
+			if !contains(restore, t) && !contains(pending, t) {
 				continue
 			}
 			prev := rec[t]
