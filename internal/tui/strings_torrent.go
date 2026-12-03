@@ -16,7 +16,7 @@ const (
 	fmtSeedBadRatio   = "%q is not a share ratio; use a number like 1.5"
 	fmtSeedBadMinutes = "%q is not a number of minutes; use a whole number like 30"
 
-	helpDetView       = "switch the details pane: info, peers, trackers"
+	helpDetView       = "details: info, peers, trackers"
 	tabDetInfo        = "info"
 	fmtTabDetPeers    = "peers %d"
 	fmtTabDetTrackers = "trackers %d"
@@ -24,7 +24,7 @@ const (
 	textUnknownClient = "unknown"
 	textSeedMark      = "seed"
 	fmtPeerLine       = "%s  %s%s"
-	fmtPeerStats      = "  %s  ↓%s ↑%s"
+	fmtPeerStats      = "  %s  %s%s %s%s"
 	fmtTier           = "tier %d"
 	textDHTOn         = "DHT on"
 	textDHTOff        = "DHT off"

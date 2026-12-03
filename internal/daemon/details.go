@@ -3,6 +3,7 @@ package daemon
 import (
 	"context"
 	"net"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -17,7 +18,7 @@ type Details struct {
 	Servers  []string      `json:"servers"` // current URIs, credentials stripped
 	Peers    int           `json:"peers"`
 	PeerList []DetailPeer  `json:"peer_list"` // while the torrent runs; Peers stays the count
-	Trackers [][]string    `json:"trackers"`  // tiers, userinfo masked
+	Trackers [][]string    `json:"trackers"`  // tiers of scheme://host only
 	DHT      bool          `json:"dht"`       // bt.enable_dht
 	Segments []int         `json:"segments"`  // percent done per cell; null when unknown
 	Pieces   int           `json:"pieces"`
@@ -90,6 +91,16 @@ func hexVal(c byte) (byte, bool) {
 	return 0, false
 }
 
+// trackerHost is scheme://host[:port] of a tracker URL, or "" when it does
+// not parse: the path and query often carry a private tracker's passkey.
+func trackerHost(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return ""
+	}
+	return u.Scheme + "://" + u.Host
+}
+
 // Details returns job id with its files, sources, piece map in cells
 // (clamped to 1..512) and recent events. A finished job's map is full
 // without asking the engine; a job the engine does not know, or one with
@@ -135,11 +146,15 @@ func (m *Manager) Details(ctx context.Context, id string, cells int) (Details, e
 	if j.Kind == "torrent" || j.Kind == "magnet" {
 		d.DHT = m.s.Load().BT.EnableDHT
 		for _, t := range ed.Trackers {
-			tier := make([]string, len(t))
-			for i, u := range t {
-				tier[i] = textutil.MaskURL(u)
+			var tier []string
+			for _, u := range t {
+				if h := trackerHost(u); h != "" {
+					tier = append(tier, h)
+				}
 			}
-			d.Trackers = append(d.Trackers, tier)
+			if len(tier) > 0 {
+				d.Trackers = append(d.Trackers, tier)
+			}
 		}
 		for _, p := range ed.Peers {
 			d.PeerList = append(d.PeerList, DetailPeer{Addr: net.JoinHostPort(p.IP, strconv.FormatInt(p.Port, 10)),

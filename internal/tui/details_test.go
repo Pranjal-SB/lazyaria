@@ -274,7 +274,7 @@ func peersDetails() daemon.Details {
 	d := torrentDetails()
 	d.Peers = 1
 	d.PeerList = []daemon.DetailPeer{{Addr: "127.0.0.1:54681", Client: "aria2 1.37.0", Down: 2 * mib, Up: 512 * kib, Progress: 100, Seeder: true}}
-	d.Trackers = [][]string{{"http://a.example/announce", "http://b.example/announce"}, {"udp://c.example/announce"}}
+	d.Trackers = [][]string{{"http://a.example", "http://b.example"}, {"udp://c.example"}}
 	d.DHT = true
 	return d
 }
@@ -313,7 +313,7 @@ func TestDetailsViewSwitch(t *testing.T) {
 	}
 	m = update(m, key("v"))
 	out = flat(m)
-	for _, want := range []string{fmt.Sprintf(fmtTier, 1), fmt.Sprintf(fmtTier, 2), "http://a.example/announce", "udp://c.example/announce", textDHTOn, textTrackersNote} {
+	for _, want := range []string{fmt.Sprintf(fmtTier, 1), fmt.Sprintf(fmtTier, 2), "http://a.example", "udp://c.example", textDHTOn, textTrackersNote} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("trackers view lacks %q:\n%s", want, out)
 		}
@@ -355,23 +355,44 @@ func TestDetailsViewHTTP(t *testing.T) {
 		t.Fatalf("v changed an HTTP job's pane (view %d)", m.detView)
 	}
 
-	// The switcher line is pinned: scrolling to the end still shows the last line of every view.
-	m = torrentModel(t, 120, 24, peersDetails())
-	for v := range 3 {
-		m.detView, m.detTop = v, 0
-		if v == detInfo && m.detailsMaxTop() == 0 {
-			t.Fatal("the info view fits; the test needs it to scroll")
+	// The last text line stays inside the pane at the end of the scroll, for an
+	// HTTP job and for each view of a torrent; a torrent's switcher stays on top.
+	lastInside := func(m Model, what string) {
+		t.Helper()
+		m.detTop = m.detailsMaxTop()
+		lines := strings.Split(paneText(m), "\n")
+		last := -1
+		for i, l := range lines {
+			if strings.TrimSpace(l) != "" {
+				last = i
+			}
 		}
-		for range 100 {
-			m = update(m, key("J"))
-		}
-		lines := strings.Split(strings.TrimRight(paneText(m), "\n"), "\n")
-		if !strings.Contains(lines[0], tabDetInfo) {
-			t.Fatalf("view %d scrolled the switcher away: %q", v, lines[0])
+		if h := m.layout().details.h - 2; last >= h {
+			t.Fatalf("%s: last line at %d, pane holds %d:\n%s", what, last, h, strings.Join(lines, "\n"))
 		}
 		_, body := m.detailsParts(m.layout())
-		if last := strings.TrimSpace(ansi.Strip(body[len(body)-1])); last != "" && !strings.Contains(paneText(m), last) {
-			t.Fatalf("view %d: last line %q not reachable:\n%s", v, last, paneText(m))
+		if want := strings.TrimSpace(ansi.Strip(body[len(body)-1])); want != "" && !strings.Contains(paneText(m), want) {
+			t.Fatalf("%s: last line %q not shown", what, want)
 		}
+		if m.pinned() == 1 && !strings.Contains(lines[0], tabDetInfo) {
+			t.Fatalf("%s: switcher scrolled away: %q", what, lines[0])
+		}
+	}
+	lastInside(m, "http")
+	m = torrentModel(t, 120, 24, peersDetails())
+	if m.detailsMaxTop() == 0 {
+		t.Fatal("the info view fits; the test needs it to scroll")
+	}
+	for v := range 3 {
+		m.detView = v
+		lastInside(m, fmt.Sprint("view ", v))
+	}
+}
+
+// With ASCII glyphs the peer speeds use v and ^, never the arrows.
+func TestDetailsPeersASCII(t *testing.T) {
+	out := ansi.Strip(renderPeers(NewTheme("ascii"), peersDetails(), 60, false))
+	if !strings.Contains(out, "v2.0 MiB/s") || !strings.Contains(out, "^512.0 KiB/s") || strings.ContainsAny(out, "↓↑") {
+		t.Fatalf("peers view with ascii glyphs:\n%s", out)
 	}
 }

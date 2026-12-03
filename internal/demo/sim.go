@@ -383,7 +383,7 @@ func (s *Sim) Details(_ context.Context, id string, cells int) (daemon.Details, 
 			{Addr: "203.0.113.7:51413", Client: "qBittorrent", Down: 1800 << 10, Up: 90 << 10, Progress: 64},
 			{Addr: "198.51.100.23:6881", Client: "Transmission", Down: 600 << 10, Progress: 100, Seeder: true},
 		}
-		d.Trackers = [][]string{{"https://tracker.example.org/announce"}}
+		d.Trackers = [][]string{{"https://tracker.example.org"}}
 		d.DHT = true
 	}
 	if j.StartedAt != nil {

@@ -436,7 +436,7 @@ func renderPeers(t Theme, d daemon.Details, w int, si bool) string {
 		}
 		lines = append(lines, truncate(fmt.Sprintf(fmtPeerLine, p.Addr, client, seed), w, t.G.ellipsis),
 			truncate(t.muted.Render(fmt.Sprintf(fmtPeerStats, fmt.Sprintf(fmtPercent, p.Progress),
-				fmt.Sprintf(fmtSpeed, textutil.Bytes(p.Down, si)), fmt.Sprintf(fmtSpeed, textutil.Bytes(p.Up, si)))), w, t.G.ellipsis))
+				t.G.down, fmt.Sprintf(fmtSpeed, textutil.Bytes(p.Down, si)), t.G.up, fmt.Sprintf(fmtSpeed, textutil.Bytes(p.Up, si)))), w, t.G.ellipsis))
 	}
 	return strings.Join(lines, "\n")
 }

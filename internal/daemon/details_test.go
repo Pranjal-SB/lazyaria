@@ -108,7 +108,7 @@ func TestDetailsPeersTrackersDHT(t *testing.T) {
 	r.e.details[ref] = engine.EngineDetails{
 		Peers: []engine.EnginePeer{{IP: "127.0.0.1", Port: 54681, Seeder: true, Bitfield: "ffff",
 			PeerID: "A2%2D1%2D37%2D0%2D%8Fy%DA%3A%EE%5Em%00%C2%CE"}},
-		Trackers: [][]string{{"https://user:pw@t.example/announce?passkey=1"}},
+		Trackers: [][]string{{"https://user:pw@t.example/announce?passkey=1", "%zz://bad"}, {"::"}},
 		Bitfield: "ff", Pieces: 16,
 	}
 	d, err := r.m.Details(bg, j.ID, 2)
@@ -119,7 +119,7 @@ func TestDetailsPeersTrackersDHT(t *testing.T) {
 	if d.Peers != 1 || len(d.PeerList) != 1 || d.PeerList[0] != want {
 		t.Fatalf("peers %d %+v, want %+v", d.Peers, d.PeerList, want)
 	}
-	if len(d.Trackers) != 1 || d.Trackers[0][0] != "https://***@t.example/announce?passkey=1" {
+	if len(d.Trackers) != 1 || len(d.Trackers[0]) != 1 || d.Trackers[0][0] != "https://t.example" {
 		t.Fatalf("trackers %v", d.Trackers)
 	}
 	if d.DHT != r.m.s.Load().BT.EnableDHT {
