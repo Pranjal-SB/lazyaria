@@ -48,3 +48,16 @@ func TestSeedRefusedExitsUsage(t *testing.T) {
 type errString string
 
 func (e errString) Error() string { return string(e) }
+
+// Bad usage exits 2 before any connection, with no daemon reachable.
+func TestSeedUsageWithoutDaemon(t *testing.T) {
+	d := t.TempDir()
+	for _, k := range []string{"HOME", "XDG_RUNTIME_DIR", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME"} {
+		t.Setenv(k, d)
+	}
+	for _, args := range [][]string{{"3"}, {"--minutes", "-1", "3"}, {"--ratio", "-1", "3"}} {
+		if code, _, errOut := run(t, Seed, "", args...); code != 2 {
+			t.Errorf("%v: exit %d, want 2: %s", args, code, errOut)
+		}
+	}
+}
