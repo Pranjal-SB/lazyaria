@@ -61,6 +61,24 @@ func TestInstallWritesEntries(t *testing.T) {
 	}
 }
 
+func TestInstallRemovesLeftoverScalableIcon(t *testing.T) {
+	e, _ := testEnv(t)
+	old := filepath.Join(os.Getenv("XDG_DATA_HOME"), "icons", "hicolor", "scalable", "apps", "in.psbhatnagar.lazyaria.svg")
+	if err := os.MkdirAll(filepath.Dir(old), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(old, []byte("<svg/>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	exe := fakeBin(t, filepath.Join(t.TempDir(), "lazyaria"))
+	if _, err := Install(e, exe, testIcons(), App); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(old); !os.IsNotExist(err) {
+		t.Errorf("leftover svg still there (%v)", err)
+	}
+}
+
 func TestInstallUsesStablePath(t *testing.T) {
 	e, _ := testEnv(t)
 	dir := t.TempDir()

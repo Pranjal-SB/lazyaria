@@ -93,6 +93,11 @@ func writeIcons(e browser.Env, icons fs.FS) error {
 			return err
 		}
 	}
+	// Earlier builds also installed a scalable svg that Qt launchers draw wrongly.
+	old := filepath.Join(iconsDir(e), "scalable", "apps", browser.IconName+".svg")
+	if err := os.Remove(old); err != nil && !os.IsNotExist(err) {
+		return err
+	}
 	return nil
 }
 
