@@ -103,8 +103,17 @@ func (m *Manager) apply(ctx context.Context, j *store.Job, st engine.EngineStatu
 		to = store.Active
 	case st.State == "waiting" && j.State == store.Active:
 		to = store.Queued
-	case st.State == "paused" && j.State != store.Seeding:
-		to = store.Paused
+	case st.State == "paused" && j.State == store.Active:
+		to = store.Queued // only the user's Pause makes a job paused
+	}
+	if to == store.Queued {
+		switch st.State {
+		case "active", "waiting":
+			m.released[j.ID] = true
+		case "paused":
+			delete(m.released, j.ID)
+			m.prog.forget(j.ID)
+		}
 	}
 	if to == j.State {
 		return j

@@ -122,7 +122,7 @@ func (m *Manager) resume(ctx context.Context, j *store.Job) error {
 	default:
 		return nil
 	}
-	if _, err := m.readd(ctx, j, false, "resumed"); err != nil {
+	if _, err := m.readd(ctx, j, store.Queued, "resumed"); err != nil {
 		return err // a pending retry timer stays armed
 	}
 	m.cancelRetry(j.ID)
@@ -219,7 +219,7 @@ func (m *Manager) refresh(ctx context.Context, id, uri string, set map[string]st
 	if err != nil || newRef != "" || j.State == store.Paused {
 		return j, err
 	}
-	j2, err := m.readd(ctx, j, false, "readded")
+	j2, err := m.readd(ctx, j, store.Queued, "readded")
 	if err != nil && !errors.Is(err, errDirMissing) && j.State == store.RetryWait {
 		m.armRetry(j) // the engine call failed; keep the scheduled retry
 	}

@@ -22,6 +22,7 @@ func (m *Manager) Run(ctx context.Context) error {
 	if err := m.Reconcile(ctx); err != nil {
 		m.log.Warn("reconcile at start", "err", err)
 	}
+	m.fillSlots(ctx)
 	purge := time.NewTicker(purgeEvery)
 	defer purge.Stop()
 	events := m.e.Events()
@@ -52,6 +53,7 @@ func (m *Manager) Run(ctx context.Context) error {
 		if t != nil {
 			t.Stop()
 		}
+		m.fillSlots(ctx)
 	}
 }
 
@@ -111,6 +113,9 @@ func (m *Manager) poll(ctx context.Context) {
 			continue
 		}
 		j := m.apply(ctx, polled[i], st, "")
+		if j.State == store.Queued && st.State == "paused" {
+			continue // held: aria2 reports no size or progress for it
+		}
 		if j.State == store.Active || j.State == store.Queued || j.State == store.Seeding {
 			items = append(items, m.prog.observe(j.ID, now, st))
 			down += st.Down

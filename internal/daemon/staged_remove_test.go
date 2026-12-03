@@ -73,7 +73,7 @@ func TestReaddWithoutControlFileEmptiesStaging(t *testing.T) {
 	wfile(t, user, "the user's")
 	stageFiles(t, j, map[string]string{"a.bin": "stale partial", "x.torrent": "t"})
 	j = r.m.apply(bg, j, engine.EngineStatus{State: "error", ErrorCode: 1, Done: 13, Path: filepath.Join(stagingDir(j), "a.bin")}, "")
-	if _, err := r.m.readd(bg, r.get(t, j.ID), false, "resumed"); err != nil {
+	if _, err := r.m.readd(bg, r.get(t, j.ID), store.Queued, "resumed"); err != nil {
 		t.Fatal(err)
 	}
 	if names := listDir(t, stagingDir(j)); len(names) != 0 {
@@ -95,7 +95,7 @@ func TestReaddWithoutOutKeepsControlledPartial(t *testing.T) {
 	r := newRig(t)
 	j := r.insert(t, store.Active, "old1", func(j *store.Job) { j.Name = "page" })
 	stageFiles(t, j, map[string]string{"real.iso": "early", "real.iso.aria2": "ctl"})
-	if _, err := r.m.readd(bg, j, false, "readded"); err != nil {
+	if _, err := r.m.readd(bg, j, store.Queued, "readded"); err != nil {
 		t.Fatal(err)
 	}
 	if names := listDir(t, stagingDir(j)); !slices.Equal(names, []string{"real.iso", "real.iso.aria2"}) {
@@ -131,7 +131,7 @@ func TestReaddLeavesALinkFilesPartialAlone(t *testing.T) {
 			if _, ok := controlledPartial(j); ok {
 				t.Fatal("took the link file's partial for the job's own")
 			}
-			if _, err := r.m.readd(bg, j, false, "readded"); err != nil {
+			if _, err := r.m.readd(bg, j, store.Queued, "readded"); err != nil {
 				t.Fatal(err)
 			}
 			if add := r.e.adds[len(r.e.adds)-1]; add.Out != "" || r.get(t, j.ID).Out != nil {

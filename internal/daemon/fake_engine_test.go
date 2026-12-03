@@ -37,6 +37,7 @@ type fakeEngine struct {
 	setOpts      []map[string]string // each SetOptions
 	restarted    string              // Resume and ChangeURI report it as the old file
 	pauseErr     error
+	resumeErr    map[engine.EngineRef]error // Resume fails with it
 	events       chan engine.EngineEvent
 }
 
@@ -111,6 +112,9 @@ func (f *fakeEngine) Resume(_ context.Context, ref engine.EngineRef) (string, er
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.resumed = append(f.resumed, ref)
+	if err := f.resumeErr[ref]; err != nil {
+		return "", err
+	}
 	st, ok := f.dl[ref]
 	if !ok || st.State != "paused" {
 		return "", fmt.Errorf("cannot unpause %s", ref)

@@ -53,6 +53,9 @@ type Manager struct {
 	ctx     context.Context // for retry timers; set by Run
 	retries map[string]*time.Timer
 	undo    map[string]undoRecord
+	// released holds the job IDs the scheduler (or aria2 on its own) let run
+	// that are still queued; they take a slot like an active row.
+	released map[string]bool
 
 	afterTokenRead func() // tests: runs in CaptureUndo between its read and the removal
 
@@ -71,19 +74,23 @@ func NewManager(e engine.Engine, st *store.Store, s *config.Settings, bus *Bus, 
 		e: e, st: st, bus: bus, log: log,
 		Files: &TrashFiles{},
 		now:   time.Now, free: fsinfo.FreeBytes, dev: fsinfo.Dev, trash: trash.Trash, alloc: fsinfo.Allocation, rnd: mrand.Float64,
-		ctx:     context.Background(),
-		retries: map[string]*time.Timer{},
-		undo:    map[string]undoRecord{},
-		copying: map[string]bool{},
-		kick:    make(chan struct{}, 1),
-		prog:    newProgress(),
+		ctx:      context.Background(),
+		retries:  map[string]*time.Timer{},
+		undo:     map[string]undoRecord{},
+		released: map[string]bool{},
+		copying:  map[string]bool{},
+		kick:     make(chan struct{}, 1),
+		prog:     newProgress(),
 	}
 	m.s.Store(s)
 	return m
 }
 
 // SetSettings swaps in new settings; jobs read them from their next step on.
-func (m *Manager) SetSettings(s *config.Settings) { m.s.Store(s) }
+func (m *Manager) SetSettings(s *config.Settings) {
+	m.s.Store(s)
+	m.wake() // a new max_concurrent starts jobs at once
+}
 
 // DuplicateError means the link is already in the list or in history
 // (Existing), or a finished file already sits at the target path (Path).

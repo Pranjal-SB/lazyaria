@@ -243,7 +243,7 @@ func (m *Manager) unremove(ctx context.Context, j *store.Job) error {
 	case running(j.State) && j.EngineRef != nil:
 		cp := *back
 		cp.EngineRef = nil
-		if _, err := m.readd(ctx, &cp, true, "remove-failed"); err != nil {
+		if _, err := m.readd(ctx, &cp, store.Paused, "remove-failed"); err != nil {
 			return fmt.Errorf("could not re-add the download: %w", err)
 		}
 	case j.State == store.RetryWait:

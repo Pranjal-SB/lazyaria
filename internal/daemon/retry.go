@@ -136,7 +136,7 @@ func (m *Manager) retryNow(id string) {
 	if err != nil || j.State != store.RetryWait {
 		return // paused, removed or refreshed while waiting
 	}
-	_, err = m.readd(ctx, j, false, "retry")
+	_, err = m.readd(ctx, j, store.Queued, "retry")
 	if err == nil || errors.Is(err, errDirMissing) || errors.Is(err, engine.ErrNotRunning) {
 		return // without an engine, Reconcile re-arms the timer once it is back
 	}

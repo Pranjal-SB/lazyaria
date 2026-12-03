@@ -157,7 +157,12 @@ func (m *Manager) recover(ctx context.Context, j *store.Job) error {
 		m.endSeeding(ctx, j, "seeding ended with the engine")
 		return nil
 	}
-	_, err := m.readd(ctx, j, j.State == store.Paused, "readded")
+	// A job that was running keeps running: a restart preempts nobody.
+	to := store.Queued
+	if j.State == store.Paused || j.State == store.Active {
+		to = j.State
+	}
+	_, err := m.readd(ctx, j, to, "readded")
 	if errors.Is(err, errDirMissing) {
 		return nil // recorded on the job
 	}
@@ -206,8 +211,11 @@ func (m *Manager) markDirMissing(ctx context.Context, j *store.Job) {
 
 // readd hands j to the engine again from its stored row, dropping the old
 // download's result first. why is recorded in the job's events; anything
-// but an automatic retry also resets the retry count.
-func (m *Manager) readd(ctx context.Context, j *store.Job, paused bool, why string) (*store.Job, error) {
+// but an automatic retry also resets the retry count. to is the target:
+// Queued is held in aria2 for the scheduler, Paused is the user's pause,
+// Active runs at once and takes a slot (the row is queued until aria2
+// reports it active).
+func (m *Manager) readd(ctx context.Context, j *store.Job, to store.State, why string) (*store.Job, error) {
 	ctx = context.WithoutCancel(ctx) // see Add
 	if legacy(j) {
 		return j, &BadRequestError{errors.New(legacyMsg(j))}
@@ -234,7 +242,7 @@ func (m *Manager) readd(ctx context.Context, j *store.Job, paused bool, why stri
 			j = m.set(ctx, j, "", "", func(x *store.Job) { x.Out, x.Name = &out, out })
 		}
 	}
-	req := m.request(j, paused)
+	req := m.request(j, to != store.Active)
 	req.Torrent = m.torrent(ctx, j)
 	if j.EngineRef != nil {
 		if err := m.e.Remove(ctx, refOf(j)); err != nil {
@@ -253,13 +261,18 @@ func (m *Manager) readd(ctx context.Context, j *store.Job, paused bool, why stri
 		}
 		m.prog.forget(j.ID)
 	}
+	delete(m.released, j.ID)
+	if to == store.Active {
+		m.released[j.ID] = true
+	}
 	ref, err := m.e.Add(ctx, req)
 	if err != nil {
+		delete(m.released, j.ID)
 		return j, err
 	}
 	dev, derr := m.dev(j.Dir)
 	state := store.Queued
-	if paused {
+	if to == store.Paused {
 		state = store.Paused
 	}
 	return m.change(ctx, j.ID, why, string(ref), func(x *store.Job) {
