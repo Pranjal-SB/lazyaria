@@ -107,13 +107,13 @@ func TestOpenLinkDuplicateIsAlreadyIn(t *testing.T) {
 
 func TestOpenLinkEscapesMarkup(t *testing.T) {
 	f := startFake(t)
-	f.addErr = &daemon.SkippedError{Existing: &store.Job{ID: "x", Name: "<b>x</b>&y", State: store.Done}}
+	f.addErr = &daemon.SkippedError{Existing: &store.Job{ID: "x", Name: "<b>x</b>&y Schindler's \"List\"", State: store.Done}}
 	dir := testutil.FakeXDG(t)
 	if code, _, errOut := run(t, OpenLink, "", "magnet:?xt=urn:btih:"+hash40+"&dn=%3Cb%3Ex%3C/b%3E%26y"); code != 0 {
 		t.Fatalf("code %d, %q", code, errOut)
 	}
 	log := notifyLog(t, dir)
-	if !strings.Contains(log, "&lt;b&gt;x&lt;/b&gt;&amp;y") || strings.Contains(log, "<b>") {
+	if !strings.Contains(log, "&lt;b&gt;x&lt;/b&gt;&amp;y Schindler's \"List\"") || strings.Contains(log, "<b>") || strings.Contains(log, "&#") {
 		t.Fatalf("notify log %q", log)
 	}
 }

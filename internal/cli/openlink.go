@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"html"
 	"io"
 	"net/url"
 	"os"
@@ -123,6 +122,10 @@ func cut(s string) string {
 	return s
 }
 
+// markupEscaper escapes only what a markup parser reads; quotes stay as they are
+// because gnome-shell would show an escaped one literally.
+var markupEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
+
 // notify shows a desktop notification; no notify-send, no notification.
 func notify(ctx context.Context, title, body string) {
 	path, err := exec.LookPath("notify-send")
@@ -132,5 +135,5 @@ func notify(ctx context.Context, title, body string) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	// Servers (mako, dunst, GNOME) parse the body as markup, and a name comes from the web.
-	_ = exec.CommandContext(ctx, path, "--app-name=lazyaria", "--icon="+browser.IconName, "--", html.EscapeString(title), html.EscapeString(body)).Run()
+	_ = exec.CommandContext(ctx, path, "--app-name=lazyaria", "--icon="+browser.IconName, "--", title, markupEscaper.Replace(body)).Run()
 }
