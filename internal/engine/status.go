@@ -204,6 +204,9 @@ func (e *aria2Engine) Details(ctx context.Context, ref EngineRef) (EngineDetails
 	for _, f := range s.Files {
 		d.Files = append(d.Files, EngineFile{Path: f.Path, Length: int64(f.Length), Done: int64(f.CompletedLength), Selected: f.Selected == "true"})
 	}
+	if s.Bittorrent != nil {
+		d.Trackers = s.Bittorrent.AnnounceList
+	}
 	if s.Status != "active" {
 		return d, nil
 	}
@@ -212,7 +215,7 @@ func (e *aria2Engine) Details(ctx context.Context, ref EngineRef) (EngineDetails
 		var peers []aria2.Peer
 		if e.call(ctx, "aria2.getPeers", &peers, string(ref)) == nil {
 			for _, p := range peers {
-				d.Peers = append(d.Peers, EnginePeer{IP: p.IP, Port: int64(p.Port), Down: int64(p.DownloadSpeed), Up: int64(p.UploadSpeed), Seeder: p.Seeder == "true"})
+				d.Peers = append(d.Peers, EnginePeer{IP: p.IP, Port: int64(p.Port), Down: int64(p.DownloadSpeed), Up: int64(p.UploadSpeed), Seeder: p.Seeder == "true", PeerID: p.PeerID, Bitfield: p.Bitfield})
 			}
 		}
 		return d, nil

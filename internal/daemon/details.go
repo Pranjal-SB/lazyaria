@@ -2,6 +2,8 @@ package daemon
 
 import (
 	"context"
+	"net"
+	"strconv"
 	"time"
 
 	"github.com/Pranjal-SB/lazyaria/internal/store"
@@ -14,7 +16,10 @@ type Details struct {
 	Files    []DetailFile  `json:"files"`
 	Servers  []string      `json:"servers"` // current URIs, credentials stripped
 	Peers    int           `json:"peers"`
-	Segments []int         `json:"segments"` // percent done per cell; null when unknown
+	PeerList []DetailPeer  `json:"peer_list"` // while the torrent runs; Peers stays the count
+	Trackers [][]string    `json:"trackers"`  // tiers, userinfo masked
+	DHT      bool          `json:"dht"`       // bt.enable_dht
+	Segments []int         `json:"segments"`  // percent done per cell; null when unknown
 	Pieces   int           `json:"pieces"`
 	Events   []DetailEvent `json:"events"` // the newest 20, oldest first
 }
@@ -24,6 +29,15 @@ type DetailFile struct {
 	Length   int64  `json:"length"`
 	Done     int64  `json:"done"`
 	Selected bool   `json:"selected"`
+}
+
+type DetailPeer struct {
+	Addr     string `json:"addr"`   // host:port
+	Client   string `json:"client"` // "" when the peer id names no known client
+	Down     int64  `json:"down"`
+	Up       int64  `json:"up"`
+	Progress int    `json:"progress"` // percent of the torrent the peer has
+	Seeder   bool   `json:"seeder"`
 }
 
 type DetailEvent struct {
@@ -118,6 +132,21 @@ func (m *Manager) Details(ctx context.Context, id string, cells int) (Details, e
 		d.Servers = append(d.Servers, clean)
 	}
 	d.Peers, d.Pieces = len(ed.Peers), ed.Pieces
+	if j.Kind == "torrent" || j.Kind == "magnet" {
+		d.DHT = m.s.Load().BT.EnableDHT
+		for _, t := range ed.Trackers {
+			tier := make([]string, len(t))
+			for i, u := range t {
+				tier[i] = textutil.MaskURL(u)
+			}
+			d.Trackers = append(d.Trackers, tier)
+		}
+		for _, p := range ed.Peers {
+			d.PeerList = append(d.PeerList, DetailPeer{Addr: net.JoinHostPort(p.IP, strconv.FormatInt(p.Port, 10)),
+				Client: peerClient(p.PeerID), Down: p.Down, Up: p.Up, Seeder: p.Seeder,
+				Progress: peerProgress(p.Bitfield, ed.Pieces, p.Seeder)})
+		}
+	}
 	d.Segments = Segments(ed.Bitfield, ed.Pieces, cells)
 	return d, nil
 }

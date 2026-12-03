@@ -105,6 +105,8 @@ type EnginePeer struct {
 	Port     int64
 	Down, Up int64
 	Seeder   bool
+	PeerID   string // as aria2 gives it: percent-encoded
+	Bitfield string // hex, high bit first = piece 0
 }
 
 // EngineDetails is the heavy per-download view: Servers for HTTP/FTP, Peers
@@ -116,6 +118,7 @@ type EngineDetails struct {
 	Peers    []EnginePeer
 	Bitfield string // hex, high bit first = piece 0
 	Pieces   int
+	Trackers [][]string // bittorrent.announceList: tiers of URLs, in order
 }
 
 // ErrInvalidOption is returned for a per-job option outside AllowedOptions.

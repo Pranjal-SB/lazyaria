@@ -2,9 +2,11 @@ package engine
 
 import (
 	"context"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Pranjal-SB/lazyaria/internal/aria2"
 )
@@ -42,5 +44,19 @@ func TestCleanMessage(t *testing.T) {
 		if got := cleanMessage(in); got != want {
 			t.Errorf("cleanMessage(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// A paused torrent has no peers, but its tracker list is there.
+func TestDetailsTrackersReal(t *testing.T) {
+	e, dir := startEngine(t)
+	announce := "http://127.0.0.1:1/announce"
+	ref := add(t, e, AddRequest{Torrent: makeTorrent(announce, "t.bin", []byte("hello")), Dir: dir, Paused: true})
+	d, err := e.Details(ctxT(t, 5*time.Second), ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := [][]string{{announce}}; !reflect.DeepEqual(d.Trackers, want) {
+		t.Fatalf("trackers %v, want %v", d.Trackers, want)
 	}
 }

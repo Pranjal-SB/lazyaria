@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -318,6 +319,40 @@ func TestSetOptionsRejectsDisallowed(t *testing.T) {
 	for _, c := range f.calls {
 		if c == "aria2.getOption" || c == "aria2.changeOption" {
 			t.Fatalf("rpc call %s made", c)
+		}
+	}
+}
+
+func TestDetailsPeersAndTrackers(t *testing.T) {
+	status := func(st string) string {
+		return `[[{"gid":"abc","status":"` + st + `","dir":"/d","files":[],"bittorrent":{"announceList":[["http://a/announce","http://b/announce"],["udp://c/announce"]]}}]]`
+	}
+	for _, st := range []string{"active", "paused"} {
+		_, e := startFake(t, func(m string, n int) string {
+			switch m {
+			case "system.multicall":
+				return `"result":` + status(st)
+			case "aria2.getPeers":
+				return `"result":[{"peerId":"A2%2D1%2D37%2D0%2D%8Fy%DA%3A%EE%5Em%00%C2%CE","ip":"127.0.0.1","port":"54681","bitfield":"ffff","seeder":"true","downloadSpeed":"0","uploadSpeed":"0","amChoking":"false"}]`
+			}
+			return `"result":"OK"`
+		})
+		d, err := e.Details(context.Background(), "abc")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := [][]string{{"http://a/announce", "http://b/announce"}, {"udp://c/announce"}}; !reflect.DeepEqual(d.Trackers, want) {
+			t.Fatalf("%s: trackers %v, want %v", st, d.Trackers, want)
+		}
+		if st == "paused" {
+			if len(d.Peers) != 0 {
+				t.Fatalf("paused torrent has peers %v", d.Peers)
+			}
+			continue
+		}
+		want := EnginePeer{IP: "127.0.0.1", Port: 54681, Seeder: true, PeerID: "A2%2D1%2D37%2D0%2D%8Fy%DA%3A%EE%5Em%00%C2%CE", Bitfield: "ffff"}
+		if len(d.Peers) != 1 || d.Peers[0] != want {
+			t.Fatalf("peers %+v, want %+v", d.Peers, want)
 		}
 	}
 }

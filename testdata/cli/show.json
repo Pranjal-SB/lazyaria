@@ -57,6 +57,9 @@
     "https://example.com/debian.iso"
   ],
   "peers": 0,
+  "peer_list": null,
+  "trackers": null,
+  "dht": false,
   "segments": [
     100,
     100,

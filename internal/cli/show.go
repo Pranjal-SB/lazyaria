@@ -90,6 +90,18 @@ func printDetails(out io.Writer, d daemon.Details) {
 	if d.Peers > 0 {
 		row("peers", fmt.Sprint(d.Peers))
 	}
+	for _, p := range d.PeerList {
+		client := p.Client
+		if client == "" {
+			client = "unknown"
+		}
+		row("peers", fmt.Sprintf("%s  %s  %d%%", p.Addr, client, p.Progress))
+	}
+	for _, tier := range d.Trackers {
+		for _, u := range tier {
+			row("trackers", u)
+		}
+	}
 	for _, s := range d.Servers {
 		row("server", textutil.MaskURL(s))
 	}

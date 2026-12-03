@@ -105,6 +105,7 @@ type Peer struct {
 	DownloadSpeed Int64  `json:"downloadSpeed"`
 	UploadSpeed   Int64  `json:"uploadSpeed"`
 	Seeder        string `json:"seeder"`
+	Bitfield      string `json:"bitfield"` // hex, padded to whole bytes
 }
 
 // DisplayName is the torrent name, else the first file's path.

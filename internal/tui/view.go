@@ -10,11 +10,12 @@ import (
 
 // Hit-test layer ids are "<kind>:<id>".
 const (
-	layerRow   = "row:"
-	layerTab   = "tab:"
-	layerBtn   = "btn:"
-	layerPane  = "pane:"
-	layerModal = "modal:" // alone: the dialog's background
+	layerRow     = "row:"
+	layerTab     = "tab:"
+	layerBtn     = "btn:"
+	layerPane    = "pane:"
+	layerDetView = "detv:"
+	layerModal   = "modal:" // alone: the dialog's background
 )
 
 // Layer depths. Hit-test layers lie under the drawn screen (z 0), so they
@@ -84,6 +85,13 @@ func (m Model) layers() []*lipgloss.Layer {
 	if d := l.details; d.w > 0 {
 		det := pane(m.theme, titleDetails, m.detailsView(l), d.w, d.h, false)
 		hitBox(layerPane+"details", d.x, d.y, d.w, d.h, zPane)
+		if j := m.selected(); j != nil && isTorrent(j) {
+			x := d.x + 2
+			for i, w := range m.detTabWidths() {
+				hitBox(layerDetView+strconv.Itoa(i), x, d.y+1, w, 1, zRow)
+				x += w + detTabGap
+			}
+		}
 		if d.y == l.list.y {
 			panes = lipgloss.JoinHorizontal(lipgloss.Top, list, det)
 		} else {

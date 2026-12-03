@@ -24,6 +24,7 @@ const (
 	actAdd      = "add"
 	actDetDown  = "details_down"
 	actDetUp    = "details_up"
+	actDetView  = "details_view"
 	actQuit     = "quit"
 	actFilter   = "filter"
 	actSettings = "settings"
@@ -68,6 +69,7 @@ var keyTable = []keyDef{
 	{actDetails, []string{"enter"}, helpDetails},
 	{actDetDown, []string{"J"}, helpDetDown},
 	{actDetUp, []string{"K"}, helpDetUp},
+	{actDetView, []string{"v"}, helpDetView},
 	{actAdd, []string{"a"}, helpAdd},
 	{actFilter, []string{"/"}, helpFilter},
 	{actToggle, []string{"space"}, helpToggle},

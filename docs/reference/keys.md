@@ -44,6 +44,7 @@ dialogs, forms and the settings screen cannot be changed.
 | `details` | `enter` | open or close details on a narrow terminal |
 | `details_down` | `J` | scroll details down |
 | `details_up` | `K` | scroll details up |
+| `details_view` | `v` | switch the details pane: info, peers, trackers |
 | `add` | `a` | add a download |
 | `filter` | `/` | filter downloads by name or link |
 | `pause_resume` | `space` | pause or resume |

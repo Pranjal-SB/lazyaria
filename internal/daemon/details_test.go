@@ -100,3 +100,35 @@ func TestDetailsNoPieces(t *testing.T) {
 		t.Fatalf("segments %v, err %v; want none", d.Segments, err)
 	}
 }
+
+func TestDetailsPeersTrackersDHT(t *testing.T) {
+	r := newRig(t)
+	j := r.torrentRow(t, store.Active, nil)
+	ref := r.ref(t, j.ID)
+	r.e.details[ref] = engine.EngineDetails{
+		Peers: []engine.EnginePeer{{IP: "127.0.0.1", Port: 54681, Seeder: true, Bitfield: "ffff",
+			PeerID: "A2%2D1%2D37%2D0%2D%8Fy%DA%3A%EE%5Em%00%C2%CE"}},
+		Trackers: [][]string{{"https://user:pw@t.example/announce?passkey=1"}},
+		Bitfield: "ff", Pieces: 16,
+	}
+	d, err := r.m.Details(bg, j.ID, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := DetailPeer{Addr: "127.0.0.1:54681", Client: "aria2 1.37.0", Progress: 100, Seeder: true}
+	if d.Peers != 1 || len(d.PeerList) != 1 || d.PeerList[0] != want {
+		t.Fatalf("peers %d %+v, want %+v", d.Peers, d.PeerList, want)
+	}
+	if len(d.Trackers) != 1 || d.Trackers[0][0] != "https://***@t.example/announce?passkey=1" {
+		t.Fatalf("trackers %v", d.Trackers)
+	}
+	if d.DHT != r.m.s.Load().BT.EnableDHT {
+		t.Fatalf("dht %v", d.DHT)
+	}
+
+	h := r.add(t, AddParams{URIs: []string{"http://example.com/a.iso"}})
+	hd, err := r.m.Details(bg, h.ID, 2)
+	if err != nil || hd.PeerList != nil || hd.Trackers != nil || hd.DHT {
+		t.Fatalf("http job: %+v, err %v", hd, err)
+	}
+}

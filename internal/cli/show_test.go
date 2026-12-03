@@ -61,3 +61,24 @@ func TestShowFinishedNoPieceCount(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q: %s; want the map without a piece count", code, out, errOut)
 	}
 }
+
+func TestShowPeersAndTrackers(t *testing.T) {
+	f := startFake(t)
+	f.jobs = sampleJobs()
+	f.details = daemon.Details{Peers: 1,
+		PeerList: []daemon.DetailPeer{{Addr: "127.0.0.1:54681", Client: "aria2 1.37.0", Progress: 100, Seeder: true}},
+		Trackers: [][]string{{"http://a/announce", "http://b/announce"}, {"udp://c/announce"}}}
+	code, out, errOut := run(t, Show, "", "1")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut)
+	}
+	for _, want := range []string{"127.0.0.1:54681  aria2 1.37.0  100%", "trackers  http://a/announce", "udp://c/announce"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("show lacks %q:\n%s", want, out)
+		}
+	}
+	code, out, errOut = run(t, Show, "", "--json", "1")
+	if code != 0 || !strings.Contains(out, `"peer_list"`) || !strings.Contains(out, `"trackers"`) {
+		t.Fatalf("exit %d, stdout %q: %s", code, out, errOut)
+	}
+}

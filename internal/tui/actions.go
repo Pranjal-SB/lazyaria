@@ -95,6 +95,10 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 		m.detTop = min(m.detTop+1, m.detailsMaxTop())
 	case actDetUp:
 		m.detTop = max(m.detTop-1, 0)
+	case actDetView:
+		if j := m.selected(); j != nil && isTorrent(j) {
+			m.detView, m.detTop = (m.detView+1)%3, 0
+		}
 	case actPauseAll:
 		return m, m.pauseAll()
 	case actResumeAll:

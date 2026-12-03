@@ -3,11 +3,12 @@
   Downloading 3   Waiting 3   [1mFinished 2[m   [31mProblems 1[m
   [90m────────────────────────────[34m━━━━━━━━━━[90m──────────────────────────────────────────────────────────────────────────────[m
 [34m╭─[m [34;1mFinished[m [34m───────────────────────────────────────────────────────────────────╮[90m╭─[m [90mDetails[m [90m────────────────────────────╮[m
-[34m│▌[m [32m↑[m [90m#8[m [1mdebian-13.0.0-amd64-netinst.iso[m                              [90m700.0 MiB[m [34m│[90m│[m [1mdebian-13.0.0-amd64-netinst.iso[m      [90m│[m
-[34m│▌[m  [32mseeding[m   [90m↑ 512.0 KiB/s[m                                                    [34m│[90m│[m #8 · [32m↑ seeding[m                       [90m│[m
-[34m│[m                                                                              [34m│[90m│[m 700.0 MiB                            [90m│[m
-[34m│[m  [32m✓[m [90m#9[m paper.pdf                                                      [90m1.2 MiB[m [34m│[90m│[m                                      [90m│[m
-[34m│[m   [32mdone[90m 2 min ago[m                                                             [34m│[90m│[m [90mSaved to[m                             [90m│[m
+[34m│▌[m [32m↑[m [90m#8[m [1mdebian-13.0.0-amd64-netinst.iso[m                              [90m700.0 MiB[m [34m│[90m│[m [34;1minfo[m   [90mpeers 12[m   [90mtrackers 0[m         [90m│[m
+[34m│▌[m  [32mseeding[m   [90m↑ 512.0 KiB/s[m                                                    [34m│[90m│[m [1mdebian-13.0.0-amd64-netinst.iso[m      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m #8 · [32m↑ seeding[m                       [90m│[m
+[34m│[m  [32m✓[m [90m#9[m paper.pdf                                                      [90m1.2 MiB[m [34m│[90m│[m 700.0 MiB                            [90m│[m
+[34m│[m   [32mdone[90m 2 min ago[m                                                             [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m [90mSaved to[m                             [90m│[m
 [34m│[m                                                                              [34m│[90m│[m ]8;;file://box/home/me/Downloads/home/me/Downloads]8;;                   [90m│[m
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m [90mDownloaded from[m                      [90m│[m
@@ -27,6 +28,5 @@
 [34m│[m                                                                              [34m│[90m│[m 100%  100.0 MiB  part-b.deb          [90m│[m
 [34m│[m                                                                              [34m│[90m│[m 100%  100.0 MiB  part-c.deb          [90m│[m
 [34m│[m                                                                              [34m│[90m│[m 100%  100.0 MiB  part-d.deb          [90m│[m
-[34m│[m                                                                              [34m│[90m│[m 100%  100.0 MiB  part-e.deb          [90m│[m
 [34m╰──────────────────────────────────────────────────────────────────────────────╯[90m╰──────────────────────────────────────╯[m
  [31m✗ [m1 failed, press 4 to see                                             [1ma[m [90madd[m   [1mx[m [90mremove[m   [1m,[m [90msettings[m   [1m?[m [90mkeys[m   [1mq[m [90mquit[m

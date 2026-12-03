@@ -3,7 +3,6 @@ package tui
 import (
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -116,6 +115,10 @@ func (m Model) click(kind, id string) (Model, tea.Cmd) {
 		if m.selectRow(id) {
 			return m.rowClicked(id)
 		}
+	case kind == "detv":
+		if i, err := strconv.Atoi(id); err == nil && i >= 0 && i < 3 {
+			m.detView, m.detTop = i, 0
+		}
 	case kind == "tab":
 		if i, err := strconv.Atoi(id); err == nil && i < m.tabsShown() {
 			m.tab, m.selMoved = i, time.Time{}
@@ -141,7 +144,8 @@ func (m Model) detailsMaxTop() int {
 	if l.details.w == 0 {
 		return 0
 	}
-	return max(strings.Count(m.detailsText(l), "\n")+1-(l.details.h-2), 0)
+	_, body := m.detailsParts(l)
+	return max(len(body)-(l.details.h-2-m.pinned()), 0)
 }
 
 // arm lets a dialog's buttons take clicks once the pointer is on another

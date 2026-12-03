@@ -332,23 +332,128 @@ func plural(n int, one, many string) string {
 	return fmt.Sprintf(many, n)
 }
 
-// detailsView is the pane's lines from the scroll offset on.
-func (m Model) detailsView(l layout) string {
-	lines := strings.Split(m.detailsText(l), "\n")
-	return strings.Join(lines[min(m.detTop, len(lines)-1):], "\n")
+// The torrent views of the details pane.
+const (
+	detInfo = iota
+	detPeers
+	detTrackers
+	detTabGap = 3 // cells between the switcher's labels
+)
+
+func isTorrent(j *store.Job) bool { return j.Kind == "torrent" || j.Kind == "magnet" }
+
+// pinned is how many lines the pane keeps above the scrolling text: the
+// switcher of a torrent.
+func (m Model) pinned() int {
+	if j := m.selected(); j != nil && isTorrent(j) {
+		return 1
+	}
+	return 0
 }
 
-// detailsText is all of the pane's lines, padded.
-func (m Model) detailsText(l layout) string {
+// detTabLabels are the switcher's labels, the counts in them.
+func (m Model) detTabLabels() []string {
+	d := m.selectedDetails()
+	n := 0
+	for _, t := range d.Trackers {
+		n += len(t)
+	}
+	return []string{tabDetInfo, fmt.Sprintf(fmtTabDetPeers, d.Peers), fmt.Sprintf(fmtTabDetTrackers, n)}
+}
+
+func (m Model) detTabWidths() []int {
+	var ws []int
+	for _, l := range m.detTabLabels() {
+		ws = append(ws, lipgloss.Width(l))
+	}
+	return ws
+}
+
+// detailsView is the pane's lines: a torrent's switcher, then the text from
+// the scroll offset on.
+func (m Model) detailsView(l layout) string {
+	head, body := m.detailsParts(l)
+	body = body[min(m.detTop, len(body)-1):]
+	if m.pinned() == 0 {
+		return strings.Join(body, "\n")
+	}
+	return head + "\n" + strings.Join(body, "\n")
+}
+
+// detailsParts is all of the pane's lines, padded: the switcher (torrents
+// only) and the scrolling text of the current view.
+func (m Model) detailsParts(l layout) (string, []string) {
 	d := m.selectedDetails()
 	if d.Job == nil {
-		return ""
+		return "", []string{""}
 	}
-	s := renderDetails(m.theme, d, detailOpts{width: l.details.w - 4, si: m.o.Settings.UI.Units == "si",
-		links: m.o.Settings.UI.OSCLinks && !m.dumb, now: m.now()})
+	w := l.details.w - 4
+	var s, head string
+	switch view := m.detView; {
+	case !isTorrent(d.Job) || view == detInfo:
+		s = renderDetails(m.theme, d, detailOpts{width: w, si: m.o.Settings.UI.Units == "si",
+			links: m.o.Settings.UI.OSCLinks && !m.dumb, now: m.now()})
+	case view == detPeers:
+		s = renderPeers(m.theme, d, w, m.o.Settings.UI.Units == "si")
+	default:
+		s = renderTrackers(m.theme, d, w)
+	}
+	if isTorrent(d.Job) {
+		var tabs []string
+		for i, t := range m.detTabLabels() {
+			if i == m.detView {
+				t = m.theme.accent.Bold(true).Render(t)
+			} else {
+				t = m.theme.muted.Render(t)
+			}
+			tabs = append(tabs, t)
+		}
+		head = " " + strings.Join(tabs, strings.Repeat(" ", detTabGap))
+	}
 	lines := strings.Split(s, "\n")
 	for i := range lines {
 		lines[i] = " " + lines[i]
 	}
+	return head, lines
+}
+
+// renderPeers lists the connected peers, the fastest first.
+func renderPeers(t Theme, d daemon.Details, w int, si bool) string {
+	if len(d.PeerList) == 0 {
+		return t.muted.Render(lipgloss.Wrap(textNoPeers, w, " "))
+	}
+	peers := slices.Clone(d.PeerList)
+	slices.SortStableFunc(peers, func(a, b daemon.DetailPeer) int { return int(b.Down - a.Down) })
+	var lines []string
+	for _, p := range peers {
+		client := p.Client
+		if client == "" {
+			client = textUnknownClient
+		}
+		seed := ""
+		if p.Seeder {
+			seed = " " + textSeedMark
+		}
+		lines = append(lines, truncate(fmt.Sprintf(fmtPeerLine, p.Addr, client, seed), w, t.G.ellipsis),
+			truncate(t.muted.Render(fmt.Sprintf(fmtPeerStats, fmt.Sprintf(fmtPercent, p.Progress),
+				fmt.Sprintf(fmtSpeed, textutil.Bytes(p.Down, si)), fmt.Sprintf(fmtSpeed, textutil.Bytes(p.Up, si)))), w, t.G.ellipsis))
+	}
+	return strings.Join(lines, "\n")
+}
+
+// renderTrackers lists the announce tiers, then whether DHT is on.
+func renderTrackers(t Theme, d daemon.Details, w int) string {
+	var lines []string
+	for i, tier := range d.Trackers {
+		lines = append(lines, t.muted.Render(fmt.Sprintf(fmtTier, i+1)))
+		for _, u := range tier {
+			lines = append(lines, midTrunc(u, w, t.G.ellipsis))
+		}
+	}
+	dht := textDHTOff
+	if d.DHT {
+		dht = textDHTOn
+	}
+	lines = append(lines, "", dht, t.muted.Render(lipgloss.Wrap(textTrackersNote, w, " ")))
 	return strings.Join(lines, "\n")
 }

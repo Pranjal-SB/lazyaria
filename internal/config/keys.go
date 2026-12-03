@@ -7,7 +7,7 @@ package config
 var KeyActions = []string{
 	"down", "up", "top", "bottom", "page_up", "page_down",
 	"tab_1", "tab_2", "tab_3", "tab_4", "next_tab", "prev_tab",
-	"details", "details_down", "details_up",
+	"details", "details_down", "details_up", "details_view",
 	"add", "filter", "pause_resume", "remove",
 	"pause_all", "resume_all", "stop_seeding", "refresh",
 	"open", "open_folder", "copy_link", "copy_path", "limit", "global_limit", "seed_limits",

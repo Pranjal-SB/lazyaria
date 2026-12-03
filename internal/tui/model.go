@@ -69,6 +69,7 @@ type Model struct {
 	selMoved    time.Time // when the daemon last moved the selection to another job
 	help        bool      // the key help is open
 	detTop      int       // the first details line shown
+	detView     int       // the torrent view the pane shows: detInfo, detPeers or detTrackers
 	dumb        bool      // TERM=dumb: ASCII glyphs, no links
 	filter      filter    // the search that / opens
 	upd         updateUI  // the update notice and What's new screen

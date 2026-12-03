@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -266,4 +267,111 @@ func TestDetailsSlowCallStillUpdates(t *testing.T) {
 		t.Fatalf("%d details calls ran at once, want 1", n)
 	}
 	u.quit(t)
+}
+
+// peersDetails is torrentDetails with one peer and two tiers of trackers.
+func peersDetails() daemon.Details {
+	d := torrentDetails()
+	d.Peers = 1
+	d.PeerList = []daemon.DetailPeer{{Addr: "127.0.0.1:54681", Client: "aria2 1.37.0", Down: 2 * mib, Up: 512 * kib, Progress: 100, Seeder: true}}
+	d.Trackers = [][]string{{"http://a.example/announce", "http://b.example/announce"}, {"udp://c.example/announce"}}
+	d.DHT = true
+	return d
+}
+
+// torrentModel has the seeding torrent selected with its details in.
+func torrentModel(t *testing.T, w, h int, d daemon.Details) Model {
+	t.Helper()
+	m := update(sampleModel(t, w, h), key("3"))
+	m.det = d
+	m.det.Job = m.selected()
+	if m.selected() == nil || m.selected().Kind != "torrent" {
+		t.Fatalf("selected %+v, want the torrent", m.selected())
+	}
+	return m
+}
+
+func paneText(m Model) string { return ansi.Strip(m.detailsView(m.layout())) }
+
+// flat is the pane's text on one line, so a wrapped sentence still matches.
+func flat(m Model) string { return strings.Join(strings.Fields(paneText(m)), " ") }
+
+func TestDetailsViewSwitch(t *testing.T) {
+	m := torrentModel(t, 120, 40, peersDetails())
+	lines := strings.Split(paneText(m), "\n")
+	for _, want := range []string{tabDetInfo, fmt.Sprintf(fmtTabDetPeers, 1), fmt.Sprintf(fmtTabDetTrackers, 3)} {
+		if !strings.Contains(lines[0], want) {
+			t.Fatalf("first line %q lacks %q", lines[0], want)
+		}
+	}
+	m = update(m, key("v"))
+	out := paneText(m)
+	for _, want := range []string{"127.0.0.1:54681", "aria2 1.37.0", "100%", "2.0 MiB/s", "512.0 KiB/s", textSeedMark} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("peers view lacks %q:\n%s", want, out)
+		}
+	}
+	m = update(m, key("v"))
+	out = flat(m)
+	for _, want := range []string{fmt.Sprintf(fmtTier, 1), fmt.Sprintf(fmtTier, 2), "http://a.example/announce", "udp://c.example/announce", textDHTOn, textTrackersNote} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("trackers view lacks %q:\n%s", want, out)
+		}
+	}
+	m = update(m, key("v"))
+	if m.detView != detInfo || !strings.Contains(paneText(m), headSavedTo) {
+		t.Fatalf("view %d, want the info view:\n%s", m.detView, paneText(m))
+	}
+
+	l := m.layout()
+	x := l.details.x + 2 + len(tabDetInfo) + 3 + 1
+	m = click(m, x, l.details.y+1)
+	if m.detView != detPeers {
+		t.Fatalf("view %d after a click on the peers label, want %d", m.detView, detPeers)
+	}
+}
+
+func TestDetailsViewNoPeers(t *testing.T) {
+	d := peersDetails()
+	d.PeerList, d.Peers = nil, 0
+	m := update(torrentModel(t, 120, 40, d), key("v"))
+	if out := flat(m); !strings.Contains(out, textNoPeers) {
+		t.Fatalf("no-peers view:\n%s", out)
+	}
+}
+
+func TestDetailsViewHTTP(t *testing.T) {
+	m := sampleModel(t, 120, 24) // the first tab selects an HTTP job
+	m.det = httpDetails()
+	m.det.Job = m.selected()
+	if m.selected().Kind == "torrent" {
+		t.Fatal("selected a torrent")
+	}
+	before := paneText(m)
+	if strings.Contains(before, tabDetInfo) {
+		t.Fatalf("an HTTP job shows the switcher:\n%s", before)
+	}
+	if m = update(m, key("v")); m.detView != detInfo || paneText(m) != before {
+		t.Fatalf("v changed an HTTP job's pane (view %d)", m.detView)
+	}
+
+	// The switcher line is pinned: scrolling to the end still shows the last line of every view.
+	m = torrentModel(t, 120, 24, peersDetails())
+	for v := range 3 {
+		m.detView, m.detTop = v, 0
+		if v == detInfo && m.detailsMaxTop() == 0 {
+			t.Fatal("the info view fits; the test needs it to scroll")
+		}
+		for range 100 {
+			m = update(m, key("J"))
+		}
+		lines := strings.Split(strings.TrimRight(paneText(m), "\n"), "\n")
+		if !strings.Contains(lines[0], tabDetInfo) {
+			t.Fatalf("view %d scrolled the switcher away: %q", v, lines[0])
+		}
+		_, body := m.detailsParts(m.layout())
+		if last := strings.TrimSpace(ansi.Strip(body[len(body)-1])); last != "" && !strings.Contains(paneText(m), last) {
+			t.Fatalf("view %d: last line %q not reachable:\n%s", v, last, paneText(m))
+		}
+	}
 }
