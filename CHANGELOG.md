@@ -16,6 +16,19 @@ All notable changes to this project are listed here. The format follows
   with "cannot be paused now"; lazyaria asks aria2 again, or takes the new
   state into account.
 
+### Added
+
+- `laria desktop install|uninstall|status`: lazyaria in the app list, and
+  magnet links and .torrent files open in lazyaria with a notification.
+  The installer, the first-run screen and a settings tab offer it, and
+  `laria doctor` checks it.
+- `laria daemon stop`.
+
+### Fixed
+
+- `.torrent` files given as `file://` links with spaces or other encoded
+  characters in the name.
+
 ## [0.2.1] - 2026-12-02
 
 ### Added

@@ -97,13 +97,16 @@ kill -HUP "$(lazyaria status --json | jq .pid)"
 
 ## Stop it now
 
-There is no `stop` command. Pause or remove what is running, and the
-daemon stops after 30 seconds. To stop it at once, end the process; it
-shuts down aria2 cleanly first:
-
 ```sh
-kill "$(lazyaria status --json | jq .pid)"
+lazyaria daemon stop
 ```
+
+This saves the session, waits for the daemon to exit, and prints
+`stopped`. If the daemon is not running, it says so and exits with 0.
+Under the systemd user service, use `systemctl --user stop lazyaria`
+instead: `daemon stop` refuses, because systemd would start the daemon
+again. An open terminal interface waits for a key instead of starting the
+daemon again.
 
 Running downloads are not lost. The next start picks them up again.
 
