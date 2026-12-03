@@ -3,18 +3,7 @@
 All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.2.2] - 2026-12-03
-
-### Changed
-
-- The Firefox add-on now needs Firefox 140 or newer, the first version that
-  knows the `data_collection_permissions` key it declares.
-
-### Fixed
-
-- Refreshing a download that is just starting or finishing no longer fails
-  with "cannot be paused now"; lazyaria asks aria2 again, or takes the new
-  state into account.
+## [Unreleased]
 
 ### Added
 
@@ -29,6 +18,19 @@ All notable changes to this project are listed here. The format follows
 
 - `.torrent` files given as `file://` links with spaces or other encoded
   characters in the name.
+
+## [0.2.2] - 2026-12-03
+
+### Changed
+
+- The Firefox add-on now needs Firefox 140 or newer, the first version that
+  knows the `data_collection_permissions` key it declares.
+
+### Fixed
+
+- Refreshing a download that is just starting or finishing no longer fails
+  with "cannot be paused now"; lazyaria asks aria2 again, or takes the new
+  state into account.
 
 ## [0.2.1] - 2026-12-02
 
