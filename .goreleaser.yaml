@@ -93,21 +93,3 @@ aurs:
       install -Dm644 ./lazyaria.crx "${pkgdir}/usr/share/lazyaria/lazyaria.crx"
       install -Dm644 ./LICENSE "${pkgdir}/usr/share/licenses/lazyaria-bin/LICENSE"
       install -Dm644 ./NOTICE "${pkgdir}/usr/share/licenses/lazyaria-bin/NOTICE"
-
-changelog:
-  sort: asc
-  groups:
-    - title: Features
-      regexp: '^feat(\(.+\))?!?:'
-      order: 0
-    - title: Fixes
-      regexp: '^fix(\(.+\))?!?:'
-      order: 1
-    - title: Documentation
-      regexp: '^docs(\(.+\))?!?:'
-      order: 2
-  filters:
-    exclude:
-      - '^chore(\(.+\))?!?:'
-      - '^test(\(.+\))?!?:'
-      - '^ci(\(.+\))?!?:'
