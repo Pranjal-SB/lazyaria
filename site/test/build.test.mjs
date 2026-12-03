@@ -135,3 +135,10 @@ test('the monogram icons are published and linked from the home and docs pages',
   }
   assert.ok(!readFileSync(join(dist, 'index.html'), 'utf8').includes('href="data:,"'));
 });
+
+test('the changelog page renders CHANGELOG.md under one heading', () => {
+  const html = readFileSync(join(dist, 'changelog/index.html'), 'utf8');
+  const top = readFileSync(join(site, '../CHANGELOG.md'), 'utf8').match(/^## \[(\d+\.\d+\.\d+)\]/m)[1];
+  assert.match(html, new RegExp(`<h2[^>]*>\\[${top.replaceAll('.', '\\.')}\\]`));
+  assert.equal(html.match(/<h1[ >]/g).length, 1);
+});

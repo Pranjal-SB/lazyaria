@@ -85,6 +85,7 @@ export default defineConfig({
           ],
         },
         'docs/comparison',
+        { label: 'Changelog', link: '/changelog/' },
       ],
     }),
   ],

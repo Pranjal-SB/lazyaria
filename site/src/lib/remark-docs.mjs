@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, relative, resolve } from 'node:path';
 import { docUrl } from './docs-paths.mjs';
 
+const changelogFile = resolve(fileURLToPath(new URL('../../../CHANGELOG.md', import.meta.url)));
 const docsRoot = resolve(fileURLToPath(new URL('../../../docs', import.meta.url)));
 
 // Two changes so the Markdown reads well on GitHub and on the site:
@@ -12,7 +13,8 @@ export function docsPlugin(ctx) {
   if (!ctx.fileURL) return null;
   const file = fileURLToPath(ctx.fileURL);
   const dir = dirname(file);
-  if (relative(docsRoot, file).startsWith('..')) return null;
+  const changelog = file === changelogFile;
+  if (!changelog && relative(docsRoot, file).startsWith('..')) return null;
   let sawH1 = false;
   return {
     name: 'docs-links-and-title',
@@ -22,6 +24,7 @@ export function docsPlugin(ctx) {
       c.removeNode(node);
     },
     link(node, c) {
+      if (changelog) return;
       const m = /^([^#?]*\.md)(#.*)?$/.exec(node.url);
       if (!m || /^[a-z][a-z0-9+.-]*:/i.test(node.url) || node.url.startsWith('/')) return;
       const target = relative(docsRoot, resolve(dir, m[1]));

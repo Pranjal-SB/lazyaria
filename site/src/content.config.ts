@@ -15,6 +15,10 @@ export const collections = {
     }),
     schema: docsSchema(),
   }),
+  // The repository's CHANGELOG.md, shown at /changelog/ (src/pages/changelog.astro).
+  changelog: defineCollection({
+    loader: glob({ base: '..', pattern: 'CHANGELOG.md' }),
+  }),
   // Body text of each homepage feature (no front matter); the list and the titles are in src/data/features.json.
   features: defineCollection({
     loader: glob({ base: './src/content/features', pattern: '*.md' }),
