@@ -229,3 +229,9 @@ func (s *Store) FindByNameSize(ctx context.Context, name string, size int64, sta
 	}
 	return slices.MaxFunc(js, func(x, y *Job) int { return x.CreatedAt.Compare(y.CreatedAt) }), nil
 }
+
+// PriorityRange is the lowest and highest priority of any row (0, 0 for none).
+func (s *Store) PriorityRange(ctx context.Context) (lo, hi int, err error) {
+	err = s.db.QueryRowContext(ctx, `SELECT coalesce(min(priority), 0), coalesce(max(priority), 0) FROM jobs`).Scan(&lo, &hi)
+	return
+}

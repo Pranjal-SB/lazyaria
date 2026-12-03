@@ -116,9 +116,11 @@ const cols = `id, kind, engine, engine_ref, state, error_kind, error_code, error
 	queue, priority, retry_count, retry_at, referrer, created_at, started_at, finished_at, removed_at,
 	staged, publish, num, capture_token, capture_from`
 
-// smartOrder: needs-attention, active, waiting, then finished newest first.
+// smartOrder: needs-attention, active, waiting in queue order (priority), then
+// finished newest first.
 const smartOrder = `ORDER BY CASE state WHEN 'error' THEN 0 WHEN 'active' THEN 1
 	WHEN 'queued' THEN 2 WHEN 'paused' THEN 2 WHEN 'retry-wait' THEN 2 ELSE 3 END,
+	CASE WHEN state IN ('queued','paused','retry-wait') THEN priority END,
 	CASE WHEN state IN ('seeding','done') THEN finished_at END DESC, created_at, id`
 
 type scanner interface{ Scan(...any) error }
@@ -263,6 +265,10 @@ func (s *Store) InsertJob(ctx context.Context, j *Job, keys ...string) error {
 		return err
 	}
 	j.Num = num
+	// Bottom of the queue; keeps every priority unique.
+	if err := tx.QueryRowContext(ctx, `SELECT coalesce(max(priority), 0) + 1 FROM jobs`).Scan(&j.Priority); err != nil {
+		return err
+	}
 	a, err := args(j, keys...)
 	if err != nil {
 		return err

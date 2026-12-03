@@ -90,8 +90,8 @@ func TestMigration0003Backfill(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	if v, _ := s.version(); v != 4 {
-		t.Fatalf("version %d, want 4", v)
+	if v, _ := s.version(); v != 5 {
+		t.Fatalf("version %d, want 5", v)
 	}
 	for i, id := range []string{ids[1], ids[2], ids[0]} {
 		got, err := s.GetJob(ctx, id)
