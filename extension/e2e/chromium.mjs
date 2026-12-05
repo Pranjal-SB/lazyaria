@@ -1,5 +1,6 @@
 // Drives a Chromium-family browser started with --remote-debugging-port.
 // usage: node chromium.mjs <port> <extension id> eval <js>   run js in an extension page and print the result as JSON
+//        node chromium.mjs <port> <extension id> sw <js>     run js in the extension's service worker and print the result as JSON
 //        node chromium.mjs <port> <extension id> open <url>  open a page in a new tab
 // Used by the browser end-to-end tests only; it is not part of the extension.
 const [port, extId, cmd, arg] = process.argv.slice(2);
@@ -35,6 +36,20 @@ if (cmd === "open") {
   if (r.exceptionDetails) { console.error(JSON.stringify(r.exceptionDetails)); process.exit(1); }
   console.log(JSON.stringify(r.result.value ?? null));
   await send("Target.closeTarget", { targetId });
+} else if (cmd === "sw") {
+  // The extension's service worker: unlike an extension page, it does not clear the badge on open.
+  let target;
+  for (let i = 0; ; i++) {
+    const { targetInfos } = must(await send("Target.getTargets"));
+    target = targetInfos.find((t) => t.type === "service_worker" && t.url.startsWith(`chrome-extension://${extId}/`));
+    if (target) break;
+    if (i === 100) { console.error("the extension's service worker did not start"); process.exit(1); }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  const { sessionId } = must(await send("Target.attachToTarget", { targetId: target.targetId, flatten: true }));
+  const r = must(await send("Runtime.evaluate", { expression: arg, awaitPromise: true, returnByValue: true }, sessionId));
+  if (r.exceptionDetails) { console.error(JSON.stringify(r.exceptionDetails)); process.exit(1); }
+  console.log(JSON.stringify(r.result.value ?? null));
 } else {
   console.error("unknown command"); process.exit(2);
 }

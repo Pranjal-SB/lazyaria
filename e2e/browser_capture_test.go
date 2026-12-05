@@ -269,6 +269,11 @@ func (r *chromRig) eval(js string) string {
 	return nodeRun(r.t, "chromium.mjs", r.port, browser.ChromiumID(), "eval", js)
 }
 
+// sw runs js in the extension's service worker, where reading the badge does not clear it.
+func (r *chromRig) sw(js string) string {
+	return nodeRun(r.t, "chromium.mjs", r.port, browser.ChromiumID(), "sw", js)
+}
+
 func (r *chromRig) open(url string) {
 	nodeRun(r.t, "chromium.mjs", r.port, browser.ChromiumID(), "open", url)
 }
@@ -326,9 +331,16 @@ func browserCapture(t *testing.T, binName, uddName, from string) {
 	r := startChromium(t, e, binName, uddName, "ok")
 	r.open(srv.URL + "/page")
 	wantCaptured(t, e, r.bdl, data, from)
-	// The "Sent to lazyaria" notification stored its Undo action.
+	// The capture counted on the toolbar icon. Read it in the worker: opening the popup clears it.
+	if got := r.sw("chrome.action.getBadgeText({})"); got != `"1"` {
+		t.Errorf("badge %s, want 1", got)
+	}
+	// The "Sent to lazyaria" notification stored its Undo action. This eval opens the popup.
 	if got := r.eval(`chrome.storage.session.get(null).then(v => Object.entries(v).filter(([k]) => k.startsWith("n:")).map(([, x]) => x.actions.join()).join(";"))`); got != `"undo"` {
 		t.Errorf("stored notification actions %s, want undo", got)
+	}
+	if got := r.sw("chrome.action.getBadgeText({})"); got != `""` {
+		t.Errorf("opening the popup did not clear the badge (%s)", got)
 	}
 }
 

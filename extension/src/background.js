@@ -9,6 +9,7 @@ import { captureMessage, nameHint } from "./request.js";
 import { feedback } from "./messages.js";
 import { sendHost } from "./host.js";
 import { markUndone, remember } from "./recent.js";
+import { MISSES, applyBadge, badgeLook, nextState } from "./badge.js";
 import * as notify from "./notify.js";
 
 const api = globalThis.browser ?? globalThis.chrome;
@@ -83,6 +84,7 @@ async function left(item, why) {
   try {
     const u = new URL(inflightKey(item));
     if (!u.hostname) return; // blob: and data: have no host
+    if (MISSES.has(why)) badge("missed");
     let name = nameHint(item);
     if (!name) {
       const seg = u.pathname.slice(u.pathname.lastIndexOf("/") + 1);
@@ -92,6 +94,35 @@ async function left(item, why) {
   } catch {
     // never throws into a download handler
   }
+}
+
+// One chain for every count change, so two captures at once cannot lose a count.
+let shown = badgeLook(undefined); // the look last applied, so a pulse restore cannot paint a stale colour
+let badgeChain = Promise.resolve();
+function badge(event) {
+  const run = badgeChain.then(async () => {
+    const { badge: state } = await api.storage.session.get("badge");
+    const next = nextState(state, event);
+    await api.storage.session.set({ badge: next });
+    const look = badgeLook(next);
+    shown = look;
+    await applyBadge(api.action, look);
+    if (event === "caught") pulse(api.action);
+  });
+  badgeChain = run.catch(() => {});
+  return run.catch(() => {});
+}
+
+// Three white flashes tell the eye a count changed; a failure to flash changes nothing.
+function pulse(action) {
+  (async () => {
+    for (let i = 0; i < 3; i++) {
+      await action.setBadgeBackgroundColor({ color: "#ffffff" }).catch(() => {});
+      await new Promise((ok) => setTimeout(ok, 200));
+      await action.setBadgeBackgroundColor({ color: shown.color }).catch(() => {});
+      if (i < 2) await new Promise((ok) => setTimeout(ok, 200));
+    }
+  })().catch(() => {});
 }
 
 // Chromium: a download the extension never resolved in onDeterminingFilename.
@@ -122,6 +153,7 @@ async function report(item, reply, fb) {
     at: Date.now(),
   };
   if (fb.fallback) return notify.show(fb, {});
+  badge("caught");
   await remember(api.storage.local, entry, RECENT_MAX);
   const extra = { token: entry.token, url, name: nameHint(item), item: slim(item) };
   if (fb.kind === "asked") {

@@ -4,11 +4,17 @@ import { createPoller, isLive, diffRows } from "./poll.js";
 import { recentParts, neverFlags, stateLook } from "./rows.js";
 import { versionNote } from "./version.js";
 import { firstPending, removePending, startPending } from "./pending.js";
+import { applyBadge, badgeLook, nextState } from "./badge.js";
 
 const api = globalThis.browser ?? globalThis.chrome;
 const VERSION = api.runtime.getManifest().version;
 const $ = (id) => document.getElementById(id);
 $("docs").href = DOCS_URL;
+
+// Opening the popup is seeing the captures: clear the toolbar count it covers.
+const seen = nextState(undefined, "seen");
+api.storage.session.set({ badge: seen }).catch(() => {});
+applyBadge(api.action, badgeLook(seen)).catch(() => {});
 
 async function addNeverSite(host) {
   const { neverSites = [] } = await api.storage.local.get("neverSites");
