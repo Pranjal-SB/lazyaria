@@ -83,6 +83,18 @@ test("without a posted predicate nothing is skipped as a post", () => {
   assert.equal(skipReason(item(), ctx()), null);
   assert.equal(skipReason(item(), ctx({ posted: () => false })), null);
 });
+test("a POST that redirects to a GET file is captured", () => {
+  const it = { url: "https://a.test/bulk?u=x", finalUrl: "https://b.test/d/f.mkv", startTime: now };
+  assert.equal(skipReason(it, ctx({ posted: (u) => u === "https://a.test/bulk?u=x" })), null);
+});
+test("a file served by a POST stays in the browser", () => {
+  const it = { url: "https://a.test/bulk?u=x", finalUrl: "https://b.test/d/f.mkv", startTime: now };
+  assert.equal(skipReason(it, ctx({ posted: (u) => u === "https://b.test/d/f.mkv" })), "post");
+});
+test("no finalUrl: the posted url stays in the browser", () => {
+  const it = { url: "https://a.test/dl" };
+  assert.equal(skipReason(it, ctx({ posted: (u) => u === "https://a.test/dl" })), "post");
+});
 test("post wins over inflight", () => {
   const u = "https://dl.example.com/f.iso";
   assert.equal(skipReason(item(), ctx({ posted: () => true, inflight: new Set([u]) })), "post");

@@ -109,6 +109,35 @@ func postSite(t *testing.T, data []byte) *httptest.Server {
 	return srv
 }
 
+// postRedirectSite submits a form (POST) to /go, which answers 303 See Other to /file. Only a
+// POST reaches /go and only a GET gets the file, as on sites that hand the download to a redirect.
+func postRedirectSite(t *testing.T, data []byte) *httptest.Server {
+	t.Helper()
+	mux := http.NewServeMux()
+	mux.HandleFunc("/page", func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `<!doctype html><title>t</title><form id=f method=post action="/go"><input name=a value=1></form><script>setTimeout(()=>document.getElementById("f").submit(),500)</script>`)
+	})
+	mux.HandleFunc("/go", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "post only", http.StatusMethodNotAllowed)
+			return
+		}
+		http.Redirect(w, r, "/file", http.StatusSeeOther)
+	})
+	mux.HandleFunc("/file", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "get only", http.StatusMethodNotAllowed)
+			return
+		}
+		w.Header().Set("Content-Disposition", `attachment; filename="f.bin"`)
+		w.Header().Set("Content-Type", "application/octet-stream")
+		http.ServeContent(w, r, "f.bin", time.Time{}, bytes.NewReader(data))
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
 func needBrowser(t *testing.T, bin string) string {
 	t.Helper()
 	if os.Getenv("E2E_BROWSER") != "1" {
@@ -319,6 +348,18 @@ func TestBrowserCaptureFormPostStaysInBrowser(t *testing.T) {
 	r := startChromium(t, e, "chromium", "chromium", "ok")
 	r.open(srv.URL + "/page")
 	wantBrowserTookIt(t, e, r.bdl, data)
+}
+
+// A form submit that redirects to a GET file: lazyaria can fetch the final url, so it captures it.
+func TestBrowserCaptureFormPostRedirectIsCaptured(t *testing.T) {
+	t.Parallel()
+	data := payload(512<<10, 0x7b)
+	srv := postRedirectSite(t, data)
+	e := newEnv(t, fastPoll)
+	e.ok("status")
+	r := startChromium(t, e, "chromium", "chromium", "ok")
+	r.open(srv.URL + "/page")
+	wantCaptured(t, e, r.bdl, data, "chromium")
 }
 
 // The same url from two tabs at once: lazyaria gets one job, the browser keeps nothing.
