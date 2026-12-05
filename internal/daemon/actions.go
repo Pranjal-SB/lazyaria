@@ -106,6 +106,7 @@ func (m *Manager) resume(ctx context.Context, j *store.Job) error {
 		if j.EngineRef != nil {
 			restarted, err := m.e.Resume(ctx, refOf(j))
 			if err == nil {
+				m.released[j.ID] = true // aria2 runs it now; the scheduler must not unpause it again
 				m.warnRestarted(j.ID, restarted)
 				m.to(ctx, j, store.Queued, "", nil)
 				return nil
