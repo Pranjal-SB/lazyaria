@@ -67,7 +67,8 @@ stops it when it exits. You do not run or configure aria2 yourself.
   later for the failure kinds in `retry.auto_retry`, waiting longer each
   time (`retry.backoff_base`, `retry.backoff_factor`). By default it does
   this only when the server says it is busy (HTTP 429, "too many
-  requests").
+  requests"). Each retry after a 429 halves the download's connections,
+  down to one.
 
 ## What lazyaria does not change
 

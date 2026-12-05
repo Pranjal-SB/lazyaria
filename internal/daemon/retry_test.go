@@ -53,6 +53,65 @@ func TestBackoffSchedule(t *testing.T) {
 	}
 }
 
+func TestFewerConnectionsHalves(t *testing.T) {
+	got := fewerConnections(nil, 16, 16)
+	if got["split"] != "8" || got["max-connection-per-server"] != "8" {
+		t.Fatalf("first halving: %v", got)
+	}
+	got = fewerConnections(got, 16, 16)
+	if got["split"] != "4" || got["max-connection-per-server"] != "4" {
+		t.Fatalf("second halving: %v", got)
+	}
+	got = fewerConnections(map[string]string{"split": "1", "max-connection-per-server": "1"}, 16, 16)
+	if got["split"] != "1" || got["max-connection-per-server"] != "1" {
+		t.Fatalf("never below one: %v", got)
+	}
+}
+
+func TestFewerConnectionsKeepsOtherOptions(t *testing.T) {
+	in := map[string]string{"referer": "x", "split": "5"}
+	got := fewerConnections(in, 16, 16)
+	if got["referer"] != "x" || got["split"] != "2" || got["max-connection-per-server"] != "8" {
+		t.Fatalf("options: %v", got)
+	}
+	if len(in) != 2 || in["split"] != "5" {
+		t.Fatalf("input mutated: %v", in)
+	}
+}
+
+func TestRateLimitedRetryLowersConnections(t *testing.T) {
+	t.Run("setting", func(t *testing.T) {
+		r := newRig(t)
+		j := r.add(t, AddParams{URIs: []string{"http://example.com/a.iso"}})
+		r.fail429(t, j.ID)
+		got := r.get(t, j.ID)
+		if got.State != store.RetryWait {
+			t.Fatalf("state %s, want retry-wait", got.State)
+		}
+		if got.Options["split"] != "8" || got.Options["max-connection-per-server"] != "8" {
+			t.Fatalf("retry options: %v", got.Options)
+		}
+		r.m.fireRetry(j.ID)
+		if adds, _ := r.e.count(); adds != 2 {
+			t.Fatalf("engine adds %d, want 2", adds)
+		}
+		req := r.e.adds[1]
+		if req.Options["split"] != "8" || req.Options["max-connection-per-server"] != "8" {
+			t.Fatalf("engine add options: %v", req.Options)
+		}
+	})
+
+	t.Run("job value", func(t *testing.T) {
+		r := newRig(t)
+		j := r.add(t, AddParams{URIs: []string{"http://example.com/a.iso"}, Options: map[string]string{"split": "2"}})
+		r.fail429(t, j.ID)
+		got := r.get(t, j.ID)
+		if got.Options["split"] != "1" || got.Options["max-connection-per-server"] != "8" {
+			t.Fatalf("retry options: %v", got.Options)
+		}
+	})
+}
+
 func TestRetryRespectsUserPause(t *testing.T) {
 	r := newRig(t)
 	r.m.s.Load().Retry.BackoffBase = "50ms"

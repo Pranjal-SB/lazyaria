@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
+	"strconv"
 	"time"
 
 	"github.com/Pranjal-SB/lazyaria/internal/config"
@@ -50,11 +52,36 @@ func (m *Manager) retryLater(ctx context.Context, j *store.Job, st engine.Engine
 	j = m.to(ctx, j, store.RetryWait, fmt.Sprintf("%s, attempt %d at %s", kind, attempt, at.Format(time.RFC3339)), func(x *store.Job) {
 		setErr(x, kind, st)
 		x.RetryCount, x.RetryAt = attempt, &at
+		if kind == "rate-limited" {
+			s := m.s.Load()
+			x.Options = fewerConnections(x.Options, s.Downloads.Split, s.Downloads.ConnectionsPerServer)
+		}
 	})
 	if j.State == store.RetryWait {
 		m.armRetry(j)
 	}
 	return j
+}
+
+// fewerConnections returns a copy of opts with the connection counts halved,
+// from the job's own value or the setting, never below one.
+func fewerConnections(opts map[string]string, split, perServer int) map[string]string {
+	out := maps.Clone(opts)
+	if out == nil {
+		out = map[string]string{}
+	}
+	half := func(k string, def int) {
+		n := def
+		if v, ok := out[k]; ok {
+			if p, err := strconv.Atoi(v); err == nil && p > 0 {
+				n = p
+			}
+		}
+		out[k] = strconv.Itoa(max(1, n/2))
+	}
+	half("split", split)
+	half("max-connection-per-server", perServer)
+	return out
 }
 
 // armRetry starts j's timer for its retry_at; a time in the past fires at
