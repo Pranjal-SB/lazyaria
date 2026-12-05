@@ -348,6 +348,9 @@ func TestBrowserCaptureFormPostStaysInBrowser(t *testing.T) {
 	r := startChromium(t, e, "chromium", "chromium", "ok")
 	r.open(srv.URL + "/page")
 	wantBrowserTookIt(t, e, r.bdl, data)
+	if got := r.eval(`chrome.storage.local.get("recent").then(v => v.recent[0].outcome + ":" + v.recent[0].why)`); got != `"left:post"` {
+		t.Errorf("recent entry %s, want left:post", got)
+	}
 }
 
 // A form submit that redirects to a GET file: lazyaria can fetch the final url, so it captures it.

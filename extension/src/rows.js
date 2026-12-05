@@ -21,7 +21,21 @@ export function neverFlags(entries, neverSites) {
   });
 }
 
+// Why the browser kept a download, in the popup's words.
+const WHY = {
+  old: "started before lazyaria saw it",
+  post: "the file is the answer to a form",
+  error: "lazyaria did not answer",
+  "no-access": "no access to this site",
+  refused: "lazyaria could not take it",
+  unseen: "the browser did not show it to lazyaria",
+};
+export function whyText(why) {
+  return WHY[why] || "unknown reason";
+}
+
 function word(entry, item) {
+  if (entry.outcome === "left") return `left in browser: ${whyText(entry.why)}`;
   if (entry.outcome === "undone") return "downloaded in the browser";
   if (!entry.token) return entry.outcome === "refreshed" ? "link refreshed" : "already in lazyaria";
   if (!item) return "gone";

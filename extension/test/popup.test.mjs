@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recentRow, recentParts, neverFlags, stateLook } from "../src/rows.js";
+import { recentRow, recentParts, neverFlags, stateLook, whyText } from "../src/rows.js";
 
 const entry = (over = {}) => ({ token: "t".repeat(32), name: "f.iso", outcome: "started", ...over });
 
@@ -44,6 +44,24 @@ test("recentParts splits the name from the state, and recentRow joins them", () 
   const e = entry();
   assert.deepEqual(recentParts(e, { state: "done" }), { name: "f.iso", state: "done" });
   assert.equal(recentRow(e, { state: "done" }), "f.iso · done");
+});
+
+test("a download left in the browser says why", () => {
+  const e = entry({ name: "f", token: "", outcome: "left", why: "post" });
+  assert.deepEqual(recentParts(e, undefined), { name: "f", state: "left in browser: the file is the answer to a form" });
+  assert.equal(recentRow(e, undefined), "f · left in browser: the file is the answer to a form");
+});
+test("an unknown reason for a left download says unknown reason", () => {
+  assert.equal(recentParts(entry({ token: "", outcome: "left", why: "nope" }), undefined).state, "left in browser: unknown reason");
+});
+test("every left reason has its words", () => {
+  assert.equal(whyText("old"), "started before lazyaria saw it");
+  assert.equal(whyText("post"), "the file is the answer to a form");
+  assert.equal(whyText("error"), "lazyaria did not answer");
+  assert.equal(whyText("no-access"), "no access to this site");
+  assert.equal(whyText("refused"), "lazyaria could not take it");
+  assert.equal(whyText("unseen"), "the browser did not show it to lazyaria");
+  assert.equal(whyText("other"), "unknown reason");
 });
 
 test("the never-capture button is offered once per host, on its newest row", () => {

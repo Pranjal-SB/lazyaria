@@ -76,6 +76,41 @@ function claim(item) {
   return reason;
 }
 
+// What a download the browser keeps looks like in the popup's recent list. No url, query or cookie.
+const NOT_RECORDED = new Set(["disabled", "incognito", "site", "self", "scheme", "inflight"]);
+async function left(item, why) {
+  if (NOT_RECORDED.has(why) || item.incognito) return;
+  try {
+    const u = new URL(inflightKey(item));
+    if (!u.hostname) return; // blob: and data: have no host
+    let name = nameHint(item);
+    if (!name) {
+      const seg = u.pathname.slice(u.pathname.lastIndexOf("/") + 1);
+      try { name = decodeURIComponent(seg); } catch { name = seg; }
+    }
+    await remember(api.storage.local, { token: "", name, host: u.hostname, outcome: "left", why, at: Date.now() }, RECENT_MAX);
+  } catch {
+    // never throws into a download handler
+  }
+}
+
+// Chromium: a download the extension never resolved in onDeterminingFilename.
+// shortcut: in memory only, a worker restart forgets pending ids; persist in storage.session if misses go unrecorded.
+const unseen = new Set();
+if (!isFirefox) {
+  api.downloads.onCreated.addListener((item) => {
+    if (item.byExtensionId === api.runtime.id || item.incognito || !enabled) return;
+    unseen.add(item.id);
+  });
+  api.downloads.onChanged.addListener((delta) => {
+    if (!delta.filename || !unseen.has(delta.id)) return;
+    unseen.delete(delta.id);
+    api.downloads.search({ id: delta.id })
+      .then((items) => (items && items[0] ? left(items[0], "unseen") : undefined))
+      .catch(() => {});
+  });
+}
+
 // What the host did with a capture, for the popup and the notification.
 async function report(item, reply, fb) {
   const url = inflightKey(item);
@@ -130,13 +165,14 @@ const shared = { runs: running, key: inflightKey, claim, release, capture };
 // until lazyaria answers; on an error it is called, so the browser finishes
 // the original request (POST bodies and one-time links survive).
 api.downloads.onDeterminingFilename?.addListener((item, suggest) => {
+  unseen.delete(item.id);
   let done = false;
   const pass = () => { if (!done) { done = true; suggest(); } };
   ready
     .then(() => handleItem(item, {
       ...shared,
-      skip: pass,
-      fallback: pass,
+      skip: (i, why) => { left(i, why); pass(); },
+      fallback: (i, why) => { left(i, why); pass(); },
       accept: async () => {
         done = true; // the held download is cancelled, not suggested
         await removeFromBrowser(item.id);
@@ -154,8 +190,8 @@ if (isFirefox) {
       ...shared,
       hold: (i) => api.downloads.pause(i.id).catch(() => {}),
       allowed: (i) => mayRead(i, (q) => api.permissions.contains(q)),
-      skip: async () => {},
-      fallback: (i) => api.downloads.resume(i.id).catch(() => {}),
+      skip: async (i, why) => { left(i, why); },
+      fallback: (i, why) => { left(i, why); return api.downloads.resume(i.id).catch(() => {}); },
       accept: (i) => removeFromBrowser(i.id),
     }).catch(() => api.downloads.resume(item.id).catch(() => {}));
   });
