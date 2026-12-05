@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Pranjal-SB/lazyaria/internal/engine"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
@@ -24,6 +25,9 @@ type failure struct {
 // classify maps an aria2 error. status is the HTTP status if one is known,
 // fresh means the download never received a byte.
 func classify(code, status int, msg string, fresh bool) failure {
+	if strings.Contains(msg, "SSL/TLS handshake failure") {
+		return failure{kind: "tls"}
+	}
 	switch code {
 	case 7:
 		return failure{ignore: true} // unfinished at shutdown; Reconcile resumes it
@@ -86,6 +90,8 @@ func (m *Manager) failed(ctx context.Context, j *store.Job, st engine.EngineStat
 func setErr(x *store.Job, kind string, st engine.EngineStatus) {
 	code, msg := st.ErrorCode, st.ErrorMsg
 	switch {
+	case kind == "tls":
+		msg += " The server's certificate could not be checked. If the site opens in your browser, the server is likely missing part of its certificate chain; download it in the browser, or tell the site owner."
 	case kind == "exists" && code == 11:
 		msg += " Another download in aria2 is writing the same file; wait for it to finish or remove one of them, then retry."
 	case kind == "exists":
