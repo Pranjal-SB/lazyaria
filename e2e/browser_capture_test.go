@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -335,6 +336,9 @@ func browserCapture(t *testing.T, binName, uddName, from string) {
 	if got := r.sw("chrome.action.getBadgeText({})"); got != `"1"` {
 		t.Errorf("badge %s, want 1", got)
 	}
+	if n, err := strconv.Atoi(r.sw("chrome.notifications.getAll().then(o => Object.keys(o).length)")); err != nil || n < 1 {
+		t.Errorf("no capture notification (%v)", err)
+	}
 	// The "Sent to lazyaria" notification stored its Undo action. This eval opens the popup.
 	if got := r.eval(`chrome.storage.session.get(null).then(v => Object.entries(v).filter(([k]) => k.startsWith("n:")).map(([, x]) => x.actions.join()).join(";"))`); got != `"undo"` {
 		t.Errorf("stored notification actions %s, want undo", got)
@@ -360,6 +364,14 @@ func TestBrowserCaptureFormPostStaysInBrowser(t *testing.T) {
 	r := startChromium(t, e, "chromium", "chromium", "ok")
 	r.open(srv.URL + "/page")
 	wantBrowserTookIt(t, e, r.bdl, data)
+	// A form submit is a miss: `!` on the icon and a notification saying the browser kept it.
+	waitFor(t, 10*time.Second, "the left-in-browser badge", func() bool {
+		return r.sw("chrome.action.getBadgeText({})") == `"!"`
+	})
+	waitFor(t, 10*time.Second, "the left-in-browser notification", func() bool {
+		n, err := strconv.Atoi(r.sw("chrome.notifications.getAll().then(o => Object.keys(o).length)"))
+		return err == nil && n >= 1
+	})
 	if got := r.eval(`chrome.storage.local.get("recent").then(v => v.recent[0].outcome + ":" + v.recent[0].why)`); got != `"left:post"` {
 		t.Errorf("recent entry %s, want left:post", got)
 	}

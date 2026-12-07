@@ -6,7 +6,7 @@ import { resumeStranded } from "./recover.js";
 import { addPending, startPending } from "./pending.js";
 import { getCookies, slim, downloadOptions } from "./cookies.js";
 import { captureMessage, nameHint } from "./request.js";
-import { feedback } from "./messages.js";
+import { feedback, leftFeedback } from "./messages.js";
 import { sendHost } from "./host.js";
 import { markUndone, remember } from "./recent.js";
 import { MISSES, applyBadge, badgeLook, nextState } from "./badge.js";
@@ -91,6 +91,8 @@ async function left(item, why) {
       try { name = decodeURIComponent(seg); } catch { name = seg; }
     }
     await remember(api.storage.local, { token: "", name, host: u.hostname, outcome: "left", why, at: Date.now() }, RECENT_MAX);
+    // report() already told the user about a refused capture; one notification per miss.
+    if (MISSES.has(why) && why !== "refused") notify.show(leftFeedback(name, why), {}).catch(() => {});
   } catch {
     // never throws into a download handler
   }

@@ -144,6 +144,10 @@ $("notnow").addEventListener("click", async () => {
 api.permissions.contains({ origins: ["<all_urls>"] }).then((ok) => {
   $("perm").hidden = ok;
 });
+// Firefox has no getPermissionLevel; the optional call skips it.
+api.notifications.getPermissionLevel?.().then((l) => {
+  $("notif").hidden = l !== "denied";
+}).catch(() => {});
 $("grant").addEventListener("click", async () => {
   if (await api.permissions.request({ origins: ["<all_urls>"] })) $("perm").hidden = true;
 });

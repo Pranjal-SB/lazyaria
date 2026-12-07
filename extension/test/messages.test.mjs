@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { feedback } from "../src/messages.js";
+import { feedback, leftFeedback } from "../src/messages.js";
 import { versionNote } from "../src/version.js";
 
 const ok = (outcome, name = "f.iso") => ({ ok: true, protocol: 1, version: "0.2.0", outcome, item: { name } });
@@ -48,6 +48,19 @@ test("Firefox text says what a click does", () => {
   assert.equal(feedback(ok("asked"), { buttonsSupported: false }).text, "f.iso\nClick to start.");
   assert.equal(feedback(ok("duplicate"), { buttonsSupported: false }).text, "f.iso\nClick to download again.");
   assert.equal(feedback(ok("refreshed"), { buttonsSupported: false }).text, "f.iso");
+});
+
+test("leftFeedback names the file and why it stayed", () => {
+  const f = leftFeedback("f.iso", "post");
+  assert.equal(f.kind, "left");
+  assert.equal(f.title, "Left in the browser");
+  assert.equal(f.text, "f.iso\nthe file is the answer to a form");
+  assert.deepEqual(f.buttons, []);
+  assert.deepEqual(f.actions, []);
+  assert.equal(f.fallback, false);
+});
+test("leftFeedback without a name gives just the reason", () => {
+  assert.equal(leftFeedback("", "error").text, "lazyaria did not answer");
 });
 
 test("versionNote: same version is quiet", () => {

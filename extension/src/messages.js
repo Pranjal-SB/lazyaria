@@ -1,4 +1,5 @@
 // What to tell the user about a host reply.
+import { whyText } from "./rows.js";
 
 const BUTTONS = {
   started: { title: "Download in the browser instead", action: "undo" },
@@ -36,4 +37,17 @@ export function feedback(reply, ctx) {
   else if (b) text = `${name}\nClick to ${b.title[0].toLowerCase()}${b.title.slice(1)}.`;
   // actions: what a click does, first one on the notification body; set even with no buttons.
   return { kind: outcome, title: TITLES[outcome], text, buttons, actions: b ? [b.action] : [], fallback: false };
+}
+
+// A download the browser kept: nothing to click, just the file and the reason.
+export function leftFeedback(name, why) {
+  const reason = whyText(why);
+  return {
+    kind: "left",
+    title: "Left in the browser",
+    text: name ? `${name}\n${reason}` : reason,
+    buttons: [],
+    actions: [],
+    fallback: false,
+  };
 }
