@@ -3,6 +3,24 @@
 All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.4] - Unreleased
+
+### Added
+
+- The toolbar popup lists downloads that stayed in the browser, with
+  the reason. The toolbar icon counts new captures, and shows `!` when
+  a download was left in the browser by mistake, with a notification
+  for it.
+
+### Fixed
+
+- Downloads behind a "checking your browser" page, or behind a form
+  that redirects to the file, are captured.
+- A retry after "too many requests" (HTTP 429) uses half the
+  connections.
+- A server with an incomplete certificate chain fails with kind `tls`
+  and says so.
+
 ## [0.2.3] - 2026-12-03
 
 ### Added

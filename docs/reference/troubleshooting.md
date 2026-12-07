@@ -155,7 +155,8 @@ in brackets. `lazyaria list --json` adds a short `error_kind`.
 |---|---|---|
 | `status=403` or `status=410`, kind `link-expired` | The link stopped working. | Get a new link and run `lazyaria refresh`. See [Refresh an expired link](../guides/refresh-an-expired-link.md). |
 | `Reached max-file-not-found count=3`, kind `not-found` | The server says the file does not exist. | Check the link. |
-| kind `rate-limited` | The server said "too many requests" (HTTP 429). | Nothing: lazyaria retries later by itself, a few times. |
+| kind `rate-limited` | The server said "too many requests" (HTTP 429). | Nothing: lazyaria retries later by itself, a few times, each time with half the connections. |
+| `SSL/TLS handshake failure`, kind `tls` | The server's certificate could not be checked; most often the server leaves out part of its certificate chain (browsers fetch the missing part, aria2 does not). | Download it in the browser, or tell the site owner. |
 | `Invalid range header` | The server ignored the request to continue from the middle, so the download cannot resume. | Remove the job with `--delete-files` and add the link again, or use another server. |
 | kind `disk-full` | The disk filled up. lazyaria paused the other downloads to the same folder. | Free some space, then `lazyaria resume` them. |
 | `... is missing or on a different drive; mount it and retry`, kind `dir-missing` | The drive the download was writing to is not mounted. | Mount it, then `lazyaria resume` the job. |

@@ -39,9 +39,20 @@ pick `extension/dist/firefox/manifest.json`.
 
 ## Known limits
 
-- A download that follows a form submit (any method but GET or HEAD) stays in the browser, because
-  lazyaria would re-request it with GET and lose the form body. The extension learns this from
-  `webRequest` (observe only) and remembers it for 60 s, in memory. If the worker is killed
+- The form check is on the URL that served the file (`finalUrl`, else `url`). A POST that got a
+  301, 302 or 303 is captured, because the browser fetched the final URL with GET. A 307 or 308
+  keeps the POST, so that download stays in the browser; it is logged under the final URL.
+  `webRequest` (observe only) records POSTs for 60 s, in memory. If the worker is killed
   between the submit and the download, the download is captured and fails; this is rare.
 - A Firefox event page killed mid-capture leaves the download paused; it is resumed the next
   time the extension starts, so it may download in the browser if lazyaria had also taken it.
+
+## Popup rows and badge
+
+- A download the browser keeps gets a popup row with one reason: `old`, `post`, `error`,
+  `no-access`, `refused` or `unseen`. Your own choices leave no row: capture off, a private
+  window, the never list, lazyaria's own downloads, non-HTTP schemes, and an in-flight repeat.
+  On Chromium, `unseen` is an `onCreated` with no `onDeterminingFilename`.
+- The toolbar badge lives in `storage.session`: a green count of new captures, and an orange
+  `!` for a download left by mistake (`post`, `error`, `refused`, `unseen`, `no-access`).
+  Opening the popup clears both.

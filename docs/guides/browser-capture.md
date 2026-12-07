@@ -43,6 +43,15 @@ lazyaria. A notification says "Sent to lazyaria". Click "Download in the
 browser instead" on it to undo this: lazyaria drops the job and the
 browser downloads the file itself.
 
+The toolbar icon shows a green count of new captures, and an orange
+`!` when a download was left in the browser by mistake. Opening the
+popup clears the count and the `!`.
+
+If no notification appears, check that your desktop is not in a
+do-not-disturb mode: it hides them, and the icon still counts. If the
+popup says "Notifications are off for lazyaria in this browser", allow
+notifications for the extension in the browser's settings.
+
 To make lazyaria sit between the click and the download, set
 `capture.confirm` to `ask`:
 
@@ -96,10 +105,35 @@ Some things are never captured: downloads in a private (incognito)
 window, and downloads that are not an HTTP, HTTPS or FTP link, such as
 a `blob:` link.
 
-Downloads that a page starts by submitting a form (POST) stay in the
-browser and work there as usual. lazyaria would have to ask the site
-again with a plain GET request, which loses the form data, so it does
-not take them.
+A download that is the answer to a form stays in the browser and works
+there as usual. lazyaria can only fetch it again with a plain request,
+which loses the form data, so it does not take it. A form that only
+leads on to a file, as a "checking your browser" page does, is captured.
+
+## When a download stays in the browser
+
+Sometimes a download stays in the browser. The toolbar popup lists it
+with the reason, on a line like `left in browser: lazyaria did not answer`.
+
+- `started before lazyaria saw it`: the download began before the
+  extension could hold it. Click the link again to have lazyaria take it.
+- `the file is the answer to a form`: lazyaria can only fetch it with a
+  plain request, which loses the form data.
+- `lazyaria did not answer`: lazyaria did not reply to the extension.
+  Check that lazyaria runs, then click the link again.
+- `no access to this site`: the extension cannot read this site. In
+  Firefox, allow lazyaria on all sites, as described above.
+- `lazyaria could not take it`: lazyaria refused the download, for
+  example because the link is not one it downloads.
+- `the browser did not show it to lazyaria`: the browser started the
+  download in a way the extension did not see.
+
+A missed download also gives a "Left in the browser" notification and
+the `!` on the toolbar icon.
+
+Capture switched off, a private window and a site on the never list
+leave no row in the popup: you chose to keep those downloads in the
+browser.
 
 ## One-time links
 
