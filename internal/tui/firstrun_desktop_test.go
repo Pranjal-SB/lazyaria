@@ -174,7 +174,7 @@ func TestFirstRunDesktopTightGolden(t *testing.T) {
 	refused.fail = map[string]error{"ConfigSet": errors.New("config refused")}
 	for _, tc := range []goldenCase{
 		{name: "firstrun_all_80x24_ansi", d: sampleDaemon(), wait: labelDeskApp},
-		{name: "firstrun_all_err_80x24_ansi", d: refused, keys: []tea.Msg{key("enter")}, wait: "config refused"},
+		{name: "firstrun_all_err_80x24_ansi", d: refused, ready: "Connect browsers", keys: []tea.Msg{key("enter")}, wait: "config refused"},
 	} {
 		tc.w, tc.h, tc.profile = 80, 24, colorprofile.ANSI
 		tc.set = func(o *Options) {

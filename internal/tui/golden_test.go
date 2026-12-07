@@ -76,6 +76,7 @@ type goldenCase struct {
 	d       *fakeDaemon
 	profile colorprofile.Profile
 	set     func(o *Options)
+	ready   string // text to wait for before the keys, when a screen opens after an async reply
 	keys    []tea.Msg
 	wait    string // text to wait for after the keys, when they fetch something
 	settle  string // text to wait for after the first key, before the others
@@ -109,6 +110,11 @@ func runGolden(t *testing.T, tc goldenCase) {
 	}
 	u := startTUI(t, o, tc.w, tc.h, tea.WithEnvironment([]string{"TERM=xterm-256color"}))
 	u.waitFor(t, textEngine)
+	if tc.ready != "" {
+		// A key pressed before its screen opens is swallowed by whatever was
+		// on the model at the time, so wait until the screen is really there.
+		u.waitFor(t, tc.ready)
+	}
 	for i, k := range tc.keys {
 		u.Send(k)
 		if i == 0 && tc.settle != "" {
