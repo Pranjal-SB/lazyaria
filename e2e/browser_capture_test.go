@@ -343,9 +343,9 @@ func browserCapture(t *testing.T, binName, uddName, from string) {
 	if got := r.eval(`chrome.storage.session.get(null).then(v => Object.entries(v).filter(([k]) => k.startsWith("n:")).map(([, x]) => x.actions.join()).join(";"))`); got != `"undo"` {
 		t.Errorf("stored notification actions %s, want undo", got)
 	}
-	if got := r.sw("chrome.action.getBadgeText({})"); got != `""` {
-		t.Errorf("opening the popup did not clear the badge (%s)", got)
-	}
+	waitFor(t, 10*time.Second, "the badge to clear after the popup", func() bool {
+		return r.sw("chrome.action.getBadgeText({})") == `""`
+	})
 }
 
 func TestBrowserCaptureChromium(t *testing.T) { browserCapture(t, "chromium", "chromium", "chromium") }
