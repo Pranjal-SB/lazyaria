@@ -1,7 +1,7 @@
 ---
 title: Capture downloads from your browser
 parent: Guides
-nav_order: 6
+nav_order: 7
 ---
 
 # Capture downloads from your browser

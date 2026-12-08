@@ -35,7 +35,7 @@ type Settings struct {
 type DownloadsSettings struct {
 	Dir                  string `toml:"dir" default:"" live:"false" kind:"dir" help:"Download directory; empty uses the XDG download dir or ~/Downloads."`
 	RememberLastDir      bool   `toml:"remember_last_dir" default:"true" live:"true" help:"Offer the last used directory for new jobs." unused:"true"`
-	MaxConcurrent        int    `toml:"max_concurrent" default:"5" live:"true" min:"1" help:"Maximum downloads running at once."`
+	MaxConcurrent        int    `toml:"max_concurrent" default:"5" live:"true" min:"1" help:"Maximum downloads running at once; seeding torrents do not count. An attached aria2 (engine.attach_url) also applies its own limit, which does count seeding."`
 	ConnectionsPerServer int    `toml:"connections_per_server" default:"16" live:"true" min:"1" max:"16" help:"Connections per server (aria2 caps this at 16)."`
 	Split                int    `toml:"split" default:"16" live:"true" min:"1" help:"Pieces a file is split into."`
 	MinSplitSize         string `toml:"min_split_size" default:"4M" live:"true" kind:"size" help:"Do not split pieces smaller than this."`

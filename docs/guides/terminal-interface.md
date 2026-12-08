@@ -99,6 +99,9 @@ The other links are added either way. A link that cannot be added stays
 in the field with the reason, so you can fix it and press `enter` again;
 the ones that were added are not added twice.
 
+`ctrl+o` loads links from a file. The file can be a text file with links
+in any format, or a `.torrent` file; its links go into the link field.
+
 ## Pause and resume
 
 `space` pauses the selected download, or resumes it when it is paused or
@@ -108,6 +111,19 @@ download allows.
 `P` pauses every download and `R` resumes them all. If aria2 has stopped
 and could not start again by itself, `R` also restarts it. `S` stops
 seeding the selected torrent; it then counts as finished.
+
+## The queue
+
+Waiting downloads start in queue order. `T` moves the selected waiting
+download to the top, `+` and `-` move it one place, and `B` puts it at
+the bottom; the right-click menu has the same items. See
+[The queue](../concepts/the-queue.md).
+
+## Torrents
+
+`s` sets when the selected torrent stops seeding, `f` turns first and
+last pieces first on or off, and `v` switches the details between a
+torrent's info, peers and trackers. See [Torrents](torrents.md).
 
 ## Remove a download
 

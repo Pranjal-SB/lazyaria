@@ -3,6 +3,30 @@
 All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- Queue order you can change: `T` to the top, `+` and `-` one place,
+  `B` to the bottom, the right-click menu, or
+  `laria move <job>... top|up|down|bottom`.
+- Seeding torrents no longer take one of `downloads.max_concurrent`'s
+  download slots.
+- Per-torrent seeding limits with `s` or
+  `laria seed --ratio R --minutes M <job>`.
+- Peers and trackers views in the details pane of a torrent (`v`).
+- First and last pieces first (`f`, `laria first-last <job> on|off`,
+  `bt.first_last_pieces`).
+- Load links from a file in the add form with `ctrl+o`: a text file with
+  links in any format, or a `.torrent` file.
+
+### Changed
+
+- Downloads wait in lazyaria's queue, not aria2's.
+- Resume puts a paused download back in line instead of starting it at
+  once.
+- A database upgrade means an automatic rollback to 0.2 is refused.
+
 ## [0.2.4] - 2026-12-07
 
 ### Added

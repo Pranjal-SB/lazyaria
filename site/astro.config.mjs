@@ -66,13 +66,19 @@ export default defineConfig({
             'docs/guides/use-from-scripts',
             'docs/guides/updates',
             'docs/guides/speed-limits',
+            'docs/guides/torrents',
             'docs/guides/browser-capture',
             'docs/guides/desktop',
           ],
         },
         {
           label: 'Concepts',
-          items: ['docs/concepts/the-daemon', 'docs/concepts/files', 'docs/concepts/the-engine'],
+          items: [
+            'docs/concepts/the-daemon',
+            'docs/concepts/the-queue',
+            'docs/concepts/files',
+            'docs/concepts/the-engine',
+          ],
         },
         {
           label: 'Reference',

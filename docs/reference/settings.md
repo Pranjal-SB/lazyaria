@@ -57,7 +57,7 @@ warning.
 |---|---|---|---|
 | `downloads.dir` | empty | restart | Download directory; empty uses the XDG download dir or ~/Downloads. |
 | `downloads.remember_last_dir` | `true` | now | Offer the last used directory for new jobs. *Not used yet.* |
-| `downloads.max_concurrent` | `5` | now | Maximum downloads running at once. |
+| `downloads.max_concurrent` | `5` | now | Maximum downloads running at once; seeding torrents do not count. An attached aria2 (engine.attach_url) also applies its own limit, which does count seeding. |
 | `downloads.connections_per_server` | `16` | now | Connections per server (aria2 caps this at 16). |
 | `downloads.split` | `16` | now | Pieces a file is split into. |
 | `downloads.min_split_size` | `4M` | now | Do not split pieces smaller than this. |

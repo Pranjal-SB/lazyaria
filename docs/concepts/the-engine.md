@@ -1,7 +1,7 @@
 ---
 title: The engine
 parent: Concepts
-nav_order: 3
+nav_order: 4
 ---
 
 # The engine
@@ -50,6 +50,12 @@ stops it when it exits. You do not run or configure aria2 yourself.
 - **Log.** aria2 writes its own log to `aria2.log`, next to lazyaria's log
   (see [Files and paths](../reference/files-and-paths.md)). When aria2
   starts and the file is over 4 MiB, it is emptied first.
+
+With `engine.attach_url`, lazyaria uses an aria2 that is already running
+instead of starting one, and it never stops that aria2. lazyaria still
+keeps its queue; the attached aria2's own `max-concurrent-downloads`
+applies as well, and that limit counts seeding torrents, unlike
+`downloads.max_concurrent`. See [The queue](the-queue.md).
 
 ## What lazyaria changes
 
