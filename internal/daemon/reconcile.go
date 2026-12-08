@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 
+	"github.com/Pranjal-SB/lazyaria/internal/aria2"
 	"github.com/Pranjal-SB/lazyaria/internal/engine"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 )
@@ -21,6 +23,7 @@ func (m *Manager) Reconcile(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("reconcile: %w", err)
 	}
+	clear(m.released) // rebuilt from what the engine actually runs
 	known := make(map[string]engine.EngineStatus, len(list))
 	for _, s := range list {
 		known[string(s.Ref)] = s
@@ -31,6 +34,11 @@ func (m *Manager) Reconcile(ctx context.Context) error {
 	}
 	var down error
 	left := 0
+	if !m.Attach {
+		if err := m.holdWaiting(ctx, js, known); engineDown(err) {
+			down = err
+		}
+	}
 	for _, j := range js {
 		if legacy(j) {
 			m.stopLegacy(ctx, j)
@@ -81,6 +89,35 @@ func (m *Manager) Reconcile(ctx context.Context) error {
 	m.trashOrphans(ctx, js)
 	if down != nil {
 		return fmt.Errorf("reconcile: engine unavailable, %d jobs left for the next pass: %w", left, down)
+	}
+	return nil
+}
+
+// holdWaiting takes over the queue an earlier lazyaria left in aria2: its
+// waiting downloads are paused so the scheduler starts them in order, and
+// aria2's own limit is raised so it never queues one on its own.
+func (m *Manager) holdWaiting(ctx context.Context, js []*store.Job, known map[string]engine.EngineStatus) error {
+	for _, j := range js {
+		if j.State != store.Queued || j.EngineRef == nil {
+			continue
+		}
+		st, ok := known[*j.EngineRef]
+		if !ok || st.State != "waiting" {
+			continue
+		}
+		if err := m.e.Pause(ctx, refOf(j)); err != nil {
+			if engineDown(err) {
+				return err
+			}
+			m.log.Warn("pause a waiting download of a previous run", "job", j.ID, "err", err)
+			continue
+		}
+		st.State = "paused"
+		known[string(refOf(j))] = st
+	}
+	// Pausing first keeps aria2 from starting the old queue when the limit rises.
+	if err := m.e.SetGlobalOptions(ctx, map[string]string{"max-concurrent-downloads": strconv.Itoa(aria2.MaxConcurrent)}); err != nil {
+		m.log.Warn("raise aria2's download limit", "err", err)
 	}
 	return nil
 }

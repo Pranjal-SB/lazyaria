@@ -35,6 +35,8 @@ type fakeEngine struct {
 	changeRef    engine.EngineRef    // ChangeURI result when set
 	changeErr    error
 	setOpts      []map[string]string // each SetOptions
+	globalOpts   []map[string]string // each SetGlobalOptions
+	calls        []string            // pause:<ref> and global, in call order
 	restarted    string              // Resume and ChangeURI report it as the old file
 	pauseErr     error
 	resumeErr    map[engine.EngineRef]error // Resume fails with it
@@ -98,6 +100,7 @@ func (f *fakeEngine) Pause(_ context.Context, ref engine.EngineRef) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.paused = append(f.paused, ref)
+	f.calls = append(f.calls, "pause:"+string(ref))
 	if f.pauseErr != nil {
 		return f.pauseErr
 	}
@@ -179,8 +182,14 @@ func (f *fakeEngine) Details(_ context.Context, ref engine.EngineRef) (engine.En
 	return f.details[ref], nil
 }
 
-func (f *fakeEngine) SetGlobalLimit(context.Context, int64, int64) error             { return nil }
-func (f *fakeEngine) SetGlobalOptions(context.Context, map[string]string) error      { return nil }
+func (f *fakeEngine) SetGlobalLimit(context.Context, int64, int64) error { return nil }
+func (f *fakeEngine) SetGlobalOptions(_ context.Context, o map[string]string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, "global")
+	f.globalOpts = append(f.globalOpts, maps.Clone(o))
+	return nil
+}
 func (f *fakeEngine) SetLimit(context.Context, engine.EngineRef, int64, int64) error { return nil }
 func (f *fakeEngine) SetOptions(_ context.Context, _ engine.EngineRef, o map[string]string) error {
 	f.mu.Lock()
