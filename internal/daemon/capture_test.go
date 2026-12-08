@@ -207,7 +207,7 @@ func tokenJob(t *testing.T, r *rig, tok string) *store.Job {
 	return js[0]
 }
 
-func TestCaptureStartResumes(t *testing.T) {
+func TestCaptureStartQueues(t *testing.T) {
 	r := captureRig(t)
 	r.m.s.Load().Capture.Confirm = "ask"
 	it := captured(t, r)
@@ -217,6 +217,12 @@ func TestCaptureStartResumes(t *testing.T) {
 	}
 	if got.State != store.Queued || strings.Contains(got.Label, "waiting for you") || got.Token != it.Token {
 		t.Fatalf("%+v", got)
+	}
+	if len(r.e.resumed) != 0 {
+		t.Fatalf("CaptureStart resumed in the engine: %v", r.e.resumed)
+	}
+	if row := tokenJob(t, r, it.Token); row.State != store.Queued {
+		t.Fatalf("row state %s, want queued", row.State)
 	}
 	if got2, err := r.m.CaptureStart(bg, it.Token); err != nil || got2.State != store.Queued {
 		t.Fatalf("a second start: %+v %v", got2, err)

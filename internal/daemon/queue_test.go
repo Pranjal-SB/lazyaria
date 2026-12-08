@@ -3,6 +3,7 @@ package daemon
 import (
 	"context"
 	"errors"
+	"strconv"
 	"testing"
 	"time"
 
@@ -295,17 +296,157 @@ func TestRecoverModes(t *testing.T) {
 	}
 }
 
-// A user's Resume starts the download in aria2 itself; the scheduler must
-// not unpause it again (aria2 would refuse, and the re-add restarts it).
-func TestUserResumeCountsAsReleased(t *testing.T) {
+// A job the scheduler released is running in aria2; a later pass must not
+// unpause it again (aria2 would refuse, and the re-add restarts it).
+func TestReleasedJobIsNotUnpausedAgain(t *testing.T) {
 	r := newRig(t)
 	j := r.row(t, store.Paused, "paused", "g1", nil)
 	if err := r.resume([]string{j.ID}); err != nil {
 		t.Fatal(err)
 	}
+	if r.released(j.ID) || len(r.e.resumed) != 0 {
+		t.Fatalf("resume started the job: resumed %v released %v", r.e.resumed, r.released(j.ID))
+	}
+	r.m.fillSlots(bg)
 	r.m.fillSlots(bg)
 	if len(r.e.adds) != 0 || len(r.e.resumed) != 1 || !r.released(j.ID) {
 		t.Fatalf("adds %d resumed %v released %v", len(r.e.adds), r.e.resumed, r.released(j.ID))
+	}
+}
+
+// Resuming a paused job only puts it back in line; the engine is not called.
+func TestResumePausedOnlyQueues(t *testing.T) {
+	r := newRig(t)
+	j := r.row(t, store.Paused, "paused", "g1", nil)
+	before := r.get(t, j.ID)
+	if err := r.m.Resume(bg, []string{j.ID}); err != nil {
+		t.Fatal(err)
+	}
+	got := r.get(t, j.ID)
+	if got.State != store.Queued || got.Priority != before.Priority {
+		t.Fatalf("state %s priority %d, want queued priority %d", got.State, got.Priority, before.Priority)
+	}
+	if len(r.e.resumed) != 0 || len(r.e.adds) != 0 {
+		t.Fatalf("engine resumed %v adds %v", r.e.resumed, r.e.adds)
+	}
+	if r.released(j.ID) {
+		t.Fatal("a queued job is not released before the scheduler starts it")
+	}
+}
+
+// The resumed job waits for a free slot and keeps its place in the line.
+func TestResumedJobWaitsForSlot(t *testing.T) {
+	r := newRig(t)
+	r.m.s.Load().Downloads.MaxConcurrent = 1
+	act := r.row(t, store.Active, "active", "a1", func(j *store.Job) { j.Staged = false })
+	paused := r.row(t, store.Paused, "paused", "g1", nil)
+	held := r.held(t, "g2")
+	r.order(t, paused, held)
+	if err := r.m.Resume(bg, []string{paused.ID}); err != nil {
+		t.Fatal(err)
+	}
+	r.m.fillSlots(bg)
+	if len(r.e.resumed) != 0 {
+		t.Fatalf("resumed %v, want none while the slot is taken", r.e.resumed)
+	}
+	r.e.setState("a1", "complete")
+	r.event("a1", engine.KindComplete)
+	if got := r.stateOf(t, act); got == store.Active {
+		t.Fatalf("state %s, want the active job finished", got)
+	}
+	r.m.fillSlots(bg)
+	if len(r.e.resumed) != 1 || r.e.resumed[0] != "g1" {
+		t.Fatalf("resumed %v, want the resumed job first", r.e.resumed)
+	}
+}
+
+// Resuming all paused jobs keeps queue order when the slots open.
+func TestResumeAllKeepsOrder(t *testing.T) {
+	r := newRig(t)
+	r.m.s.Load().Downloads.MaxConcurrent = 3
+	a := r.row(t, store.Paused, "paused", "g1", nil)
+	b := r.row(t, store.Paused, "paused", "g2", nil)
+	c := r.row(t, store.Paused, "paused", "g3", nil)
+	r.order(t, b, c, a) // priorities 1, 2, 3
+	if err := r.m.ResumeAll(bg); err != nil {
+		t.Fatal(err)
+	}
+	for _, j := range []*store.Job{a, b, c} {
+		if got := r.stateOf(t, j); got != store.Queued {
+			t.Fatalf("state %s, want queued", got)
+		}
+	}
+	r.m.fillSlots(bg)
+	want := []engine.EngineRef{"g2", "g3", "g1"}
+	if len(r.e.resumed) != len(want) {
+		t.Fatalf("resumed %v, want %v", r.e.resumed, want)
+	}
+	for i := range want {
+		if r.e.resumed[i] != want[i] {
+			t.Fatalf("resumed %v, want %v", r.e.resumed, want)
+		}
+	}
+}
+
+func TestPauseHeldIsDatabaseOnly(t *testing.T) {
+	r := newRig(t)
+	j := r.held(t, "g1")
+	if err := r.m.Pause(bg, []string{j.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.stateOf(t, j); got != store.Paused {
+		t.Fatalf("state %s, want paused", got)
+	}
+	if len(r.e.paused) != 0 {
+		t.Fatalf("engine paused %v", r.e.paused)
+	}
+}
+
+func TestPauseAllHeldCheap(t *testing.T) {
+	r := newRig(t)
+	for i := range 50 {
+		r.held(t, "g"+strconv.Itoa(i))
+	}
+	if err := r.m.PauseAll(bg); err != nil {
+		t.Fatal(err)
+	}
+	if len(r.e.paused) != 0 {
+		t.Fatalf("engine paused %v", r.e.paused)
+	}
+}
+
+func TestPauseReleased(t *testing.T) {
+	r := newRig(t)
+	q := r.held(t, "g1")
+	a := r.row(t, store.Active, "active", "g2", nil)
+	r.m.released[q.ID] = true
+	r.m.released[a.ID] = true
+	if err := r.m.Pause(bg, []string{q.ID, a.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if len(r.e.paused) != 2 || r.e.paused[0] != "g1" || r.e.paused[1] != "g2" {
+		t.Fatalf("engine paused %v", r.e.paused)
+	}
+	if r.released(q.ID) || r.released(a.ID) {
+		t.Fatal("a paused job stays released")
+	}
+	if r.stateOf(t, q) != store.Paused || r.stateOf(t, a) != store.Paused {
+		t.Fatal("jobs not paused")
+	}
+}
+
+// Resuming an errored job re-adds it held for the scheduler, as before.
+func TestResumeErrorReaddsHeld(t *testing.T) {
+	r := newRig(t)
+	j := r.row(t, store.Error, "error", "g1", nil)
+	if err := r.m.Resume(bg, []string{j.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(r.e.adds); n != 1 || !r.e.adds[n-1].Paused {
+		t.Fatalf("adds %+v, want one held add", r.e.adds)
+	}
+	if got := r.stateOf(t, j); got != store.Queued {
+		t.Fatalf("state %s, want queued", got)
 	}
 }
 

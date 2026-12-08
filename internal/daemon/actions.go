@@ -79,11 +79,13 @@ func (m *Manager) ResumeAll(ctx context.Context) error {
 func (m *Manager) pause(ctx context.Context, j *store.Job) error {
 	switch j.State {
 	case store.Active, store.Queued:
-		if j.EngineRef != nil {
+		// A held job aria2 never started is only a database write.
+		if j.EngineRef != nil && (j.State == store.Active || m.released[j.ID]) {
 			if err := m.e.Pause(ctx, refOf(j)); err != nil && !m.lost(ctx, refOf(j)) {
 				return err
 			}
 		}
+		delete(m.released, j.ID)
 	case store.RetryWait:
 		m.cancelRetry(j.ID)
 	default:
@@ -104,16 +106,10 @@ func (m *Manager) resume(ctx context.Context, j *store.Job) error {
 	switch j.State {
 	case store.Paused:
 		if j.EngineRef != nil {
-			restarted, err := m.e.Resume(ctx, refOf(j))
-			if err == nil {
-				m.released[j.ID] = true // aria2 runs it now; the scheduler must not unpause it again
-				m.warnRestarted(j.ID, restarted)
-				m.to(ctx, j, store.Queued, "", nil)
-				return nil
-			}
-			if !m.lost(ctx, refOf(j)) {
-				return err
-			}
+			// Back in line: the scheduler starts it, and re-adds it held
+			// when aria2 no longer knows it.
+			m.to(ctx, j, store.Queued, "", nil)
+			return nil
 		}
 	case store.Queued:
 		if j.EngineRef != nil {

@@ -194,6 +194,7 @@ func TestRefreshPausedReaddFailsIsLogged(t *testing.T) {
 	if err := r.m.Resume(bg, []string{j.ID}); err != nil {
 		t.Fatal(err)
 	}
+	r.m.fillSlots(bg) // aria2 lost it; the scheduler re-adds it from the new link
 	if adds, _ := r.e.count(); adds != 2 || r.e.adds[1].URIs[0] != "http://mirror.example.com/a.iso" {
 		t.Fatalf("resume did not add the job again from the new link: %d %+v", adds, r.e.adds)
 	}
@@ -236,6 +237,9 @@ func TestBatchSkipsAfterEngineDown(t *testing.T) {
 	var ids []string
 	for _, u := range []string{"a", "b", "c"} {
 		j := r.add(t, AddParams{URIs: []string{"http://example.com/" + u}})
+		ref := r.ref(t, j.ID)
+		r.e.setState(ref, "active")
+		r.event(ref, engine.KindStart) // paused jobs are database-only; these must reach the engine
 		ids = append(ids, j.ID)
 	}
 	down := &pauseDown{fakeEngine: r.e}
@@ -271,6 +275,7 @@ func TestResumeLogsFileLeftBehind(t *testing.T) {
 	if err := r.m.Resume(bg, []string{j.ID}); err != nil {
 		t.Fatal(err)
 	}
+	r.m.fillSlots(bg) // the scheduler starts the resumed job
 	if !strings.Contains(logs.String(), "level=WARN") || !strings.Contains(logs.String(), "path=/dl/a.iso") {
 		t.Fatalf("the old file was not logged: %q", logs.String())
 	}

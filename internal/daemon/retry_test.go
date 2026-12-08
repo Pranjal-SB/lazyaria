@@ -132,6 +132,7 @@ func TestRetryRespectsUserPause(t *testing.T) {
 	if err := r.m.Resume(bg, []string{j.ID}); err != nil {
 		t.Fatal(err)
 	}
+	r.m.fillSlots(bg) // aria2 still has the failed download; the scheduler re-adds it
 	if adds, _ := r.e.count(); adds != 2 {
 		t.Fatalf("resume did not re-add: %d adds", adds)
 	}
