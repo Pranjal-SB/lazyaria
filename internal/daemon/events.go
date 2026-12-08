@@ -218,9 +218,11 @@ func (m *Manager) adopt(ctx context.Context, j *store.Job, st engine.EngineStatu
 	// followed, so only a magnet link is not one.
 	link := len(j.URIs) > 0 && jobKind(j.URIs, nil) != "magnet"
 	bt := false
+	var childSt engine.EngineStatus
 	if link {
 		if sts, err := m.e.Status(ctx, []engine.EngineRef{st.FollowedBy}); err == nil {
-			bt = sts[0].IsBT
+			childSt = sts[0]
+			bt = childSt.IsBT
 		}
 	}
 	j2, err := m.change(ctx, j.ID, "adopted", child, func(x *store.Job) {
@@ -248,6 +250,14 @@ func (m *Manager) adopt(ctx context.Context, j *store.Job, st engine.EngineStatu
 	}
 	if err := m.e.Remove(ctx, parent); err != nil {
 		m.log.Warn("drop magnet metadata download", "ref", parent, "err", err)
+	}
+	// A link's .torrent or metalink starts its payload with the link's
+	// options, so it is held. The link was running here (or held and
+	// released by the scheduler): the payload takes the same slot.
+	if childSt.State == "paused" && (j.State == store.Active || m.released[j.ID]) {
+		if _, err := m.e.Resume(ctx, st.FollowedBy); err != nil {
+			m.log.Warn("start the followed download", "ref", child, "err", err)
+		}
 	}
 	return j2
 }

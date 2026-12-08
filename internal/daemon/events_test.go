@@ -278,3 +278,53 @@ func TestDoneBytesKept(t *testing.T) {
 		t.Fatalf("after a rename out %q done %v", *j.Out, *j.DoneBytes)
 	}
 }
+
+// A link job that was running when its .torrent completes leaves the
+// followed download paused; the scheduler started the link, so it starts
+// the payload too.
+func TestAdoptReleasesHeldChild(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		row  store.State
+	}{{"active", store.Active}, {"released", store.Queued}} {
+		t.Run(c.name, func(t *testing.T) {
+			r := newRig(t)
+			j := r.insert(t, c.row, "p1", func(x *store.Job) { x.URIs = []string{"http://x/a.torrent"} })
+			if c.row == store.Active {
+				r.e.setState("p1", "active")
+			} else {
+				r.e.setState("p1", "paused")
+				r.m.released[j.ID] = true
+			}
+			r.e.set("X", func(s *engine.EngineStatus) { s.State, s.IsBT = "paused", true })
+			r.e.set("p1", func(s *engine.EngineStatus) { s.State, s.FollowedBy = "complete", "X" })
+			r.event("p1", engine.KindComplete)
+			got := r.get(t, j.ID)
+			if got.EngineRef == nil || *got.EngineRef != "X" {
+				t.Fatalf("ref %v, want X", got.EngineRef)
+			}
+			if len(r.e.resumed) != 1 || r.e.resumed[0] != "X" {
+				t.Fatalf("resumed %v, want [X]", r.e.resumed)
+			}
+		})
+	}
+}
+
+// A job the user paused stays paused when its .torrent completes.
+func TestAdoptKeepsPausedJobChild(t *testing.T) {
+	r := newRig(t)
+	j := r.insert(t, store.Paused, "p1", func(x *store.Job) { x.URIs = []string{"http://x/a.torrent"} })
+	r.e.set("X", func(s *engine.EngineStatus) { s.State, s.IsBT = "paused", true })
+	r.e.set("p1", func(s *engine.EngineStatus) { s.State, s.FollowedBy = "complete", "X" })
+	r.event("p1", engine.KindComplete)
+	got := r.get(t, j.ID)
+	if got.EngineRef == nil || *got.EngineRef != "X" {
+		t.Fatalf("ref %v, want X", got.EngineRef)
+	}
+	if got.State != store.Paused {
+		t.Fatalf("state %s, want paused", got.State)
+	}
+	if len(r.e.resumed) != 0 {
+		t.Fatalf("resumed %v, want nothing", r.e.resumed)
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Pranjal-SB/lazyaria/internal/aria2"
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/fsinfo"
 )
@@ -104,7 +105,9 @@ func (b *confBuilder) base(s *config.Settings, p config.Paths, port int, secret 
 	}
 	b.add("file-allocation", alloc)
 	b.add("dir", p.DownloadDir)
-	b.int("max-concurrent-downloads", s.Downloads.MaxConcurrent)
+	// lazyaria counts downloads itself (seeding torrents excluded); aria2
+	// must never queue one. Fixed, so a running aria2's value is never changed.
+	b.int("max-concurrent-downloads", aria2.MaxConcurrent)
 	b.int("split", s.Downloads.Split)
 	b.int("max-connection-per-server", s.Downloads.ConnectionsPerServer)
 	b.size("min-split-size", s.Downloads.MinSplitSize)

@@ -308,3 +308,47 @@ func TestUserResumeCountsAsReleased(t *testing.T) {
 		t.Fatalf("adds %d resumed %v released %v", len(r.e.adds), r.e.resumed, r.released(j.ID))
 	}
 }
+
+func TestNeverMoreThanMaxConcurrent(t *testing.T) {
+	r := newRig(t)
+	r.m.s.Load().Downloads.MaxConcurrent = 2
+	var js []*store.Job
+	for i := range 5 {
+		j := r.add(t, AddParams{URIs: []string{"http://example.com/" + string(rune('a'+i)) + ".iso"}})
+		if _, err := r.st.UpdateJob(bg, j.ID, func(x *store.Job) error { x.Staged = false; return nil }); err != nil {
+			t.Fatal(err)
+		}
+		js = append(js, j)
+	}
+	if len(r.e.resumed) != 0 {
+		t.Fatalf("adds started downloads: %v", r.e.resumed)
+	}
+	r.m.fillSlots(bg)
+	r.m.fillSlots(bg)
+	if len(r.e.resumed) != 2 {
+		t.Fatalf("resumed %v, want two", r.e.resumed)
+	}
+	for _, j := range js[:2] {
+		ref := r.ref(t, j.ID)
+		r.e.setState(ref, "active")
+		r.event(ref, engine.KindStart)
+		if got := r.stateOf(t, j); got != store.Active {
+			t.Fatalf("job %s: state %s, want active", j.ID, got)
+		}
+	}
+	for _, j := range js[2:] {
+		if r.stateOf(t, j) != store.Queued || r.released(j.ID) {
+			t.Fatalf("held job %s: state %s released %v", j.ID, r.stateOf(t, j), r.released(j.ID))
+		}
+	}
+	ref := r.ref(t, js[0].ID)
+	r.e.setState(ref, "complete")
+	r.event(ref, engine.KindComplete)
+	r.m.fillSlots(bg)
+	if len(r.e.resumed) != 3 || r.e.resumed[2] != r.ref(t, js[2].ID) {
+		t.Fatalf("resumed %v, want the next by priority", r.e.resumed)
+	}
+	if !r.released(js[2].ID) {
+		t.Fatal("the next job was not released")
+	}
+}

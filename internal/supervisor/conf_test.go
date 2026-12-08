@@ -57,6 +57,7 @@ func TestWriteConf(t *testing.T) {
 	s, p := testSettings(t)
 	s.BT.SeedRatio = 1.5
 	s.BT.SeedMinutes = 0
+	s.Downloads.MaxConcurrent = 3 // aria2's own limit is fixed: lazyaria queues
 	s.Engine.Aria2ExtraArgs = []string{"--max-tries=3", "--check-integrity"}
 	secret := "0123456789abcdef0123456789abcdef"
 	if err := WriteConf(p.AriaConf, s, p, 41234, secret); err != nil {
@@ -71,20 +72,21 @@ func TestWriteConf(t *testing.T) {
 	}
 	m := confLines(t, p.AriaConf)
 	want := map[string]string{
-		"enable-rpc":         "true",
-		"rpc-listen-all":     "false",
-		"rpc-listen-port":    "41234",
-		"rpc-secret":         secret,
-		"seed-time":          "0",
-		"seed-ratio":         "1.5",
-		"dir":                p.DownloadDir,
-		"log":                filepath.Join(p.StateDir, "aria2.log"),
-		"dht-file-path":      p.DHT,
-		"daemon":             "false",
-		"disk-cache":         "67108864",
-		"auto-save-interval": "10",
-		"retry-wait":         "10",
-		"check-integrity":    "true",
+		"enable-rpc":               "true",
+		"rpc-listen-all":           "false",
+		"rpc-listen-port":          "41234",
+		"rpc-secret":               secret,
+		"seed-time":                "0",
+		"seed-ratio":               "1.5",
+		"dir":                      p.DownloadDir,
+		"log":                      filepath.Join(p.StateDir, "aria2.log"),
+		"dht-file-path":            p.DHT,
+		"daemon":                   "false",
+		"disk-cache":               "67108864",
+		"auto-save-interval":       "10",
+		"retry-wait":               "10",
+		"check-integrity":          "true",
+		"max-concurrent-downloads": "1000",
 	}
 	for k, v := range want {
 		if got := m[k]; len(got) == 0 || got[len(got)-1] != v {

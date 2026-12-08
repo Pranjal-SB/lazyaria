@@ -7,6 +7,11 @@ import (
 	"strconv"
 )
 
+// MaxConcurrent is aria2's max-concurrent-downloads. lazyaria counts
+// downloads itself (seeding torrents excluded), so aria2 must never queue
+// one: the value is fixed, written once to the conf and never changed.
+const MaxConcurrent = 1000
+
 // Int64 decodes aria2's numbers, which arrive as JSON strings. An empty
 // string or null is 0; a bare JSON number is accepted too.
 type Int64 int64

@@ -458,3 +458,64 @@ func TestAddFirstLastDefault(t *testing.T) {
 		}
 	}
 }
+
+func TestAddIsHeld(t *testing.T) {
+	r := newRig(t)
+	j := r.add(t, AddParams{URIs: []string{"http://example.com/a.iso"}})
+	if !r.e.adds[0].Paused {
+		t.Fatal("the add reached aria2 running")
+	}
+	if got := r.get(t, j.ID); got.State != store.Queued {
+		t.Fatalf("state %s, want queued", got.State)
+	}
+	r.m.fillSlots(bg)
+	if len(r.e.resumed) != 1 || r.e.resumed[0] != r.ref(t, j.ID) {
+		t.Fatalf("resumed %v", r.e.resumed)
+	}
+}
+
+func TestAddStartPausedIsPaused(t *testing.T) {
+	r := newRig(t)
+	j := r.add(t, AddParams{URIs: []string{"http://example.com/a.iso"}, StartPaused: true})
+	if !r.e.adds[0].Paused {
+		t.Fatal("the add reached aria2 running")
+	}
+	if got := r.get(t, j.ID); got.State != store.Paused {
+		t.Fatalf("state %s, want paused", got.State)
+	}
+	r.m.fillSlots(bg)
+	if len(r.e.resumed) != 0 {
+		t.Fatalf("resumed %v, want nothing", r.e.resumed)
+	}
+}
+
+func TestAddConfirmAskIsPaused(t *testing.T) {
+	r := newRig(t)
+	r.m.s.Load().Capture.Confirm = "ask"
+	j := r.add(t, AddParams{URIs: []string{"http://example.com/a.iso"}, Confirm: true})
+	if !r.e.adds[0].Paused {
+		t.Fatal("the add reached aria2 running")
+	}
+	if got := r.get(t, j.ID); got.State != store.Paused {
+		t.Fatalf("state %s, want paused", got.State)
+	}
+	r.m.fillSlots(bg)
+	if len(r.e.resumed) != 0 {
+		t.Fatalf("resumed %v, want nothing", r.e.resumed)
+	}
+}
+
+func TestAddUnconfirmedNotReleased(t *testing.T) {
+	r := newRig(t)
+	r.m.e = &downEngine{fakeEngine: r.e}
+	j, err := r.m.Add(bg, AddParams{URIs: []string{"http://example.com/a.iso"}, Dir: r.dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := r.get(t, j.ID); got.State != store.Queued {
+		t.Fatalf("state %s, want queued", got.State)
+	}
+	if r.released(j.ID) {
+		t.Fatal("an unconfirmed add was released")
+	}
+}

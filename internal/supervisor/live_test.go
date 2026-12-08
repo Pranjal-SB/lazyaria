@@ -12,11 +12,13 @@ func TestChangedOptions(t *testing.T) {
 		t.Fatal(err)
 	}
 	cur := *prev
+	// The download count is lazyaria's now: aria2 keeps its fixed limit.
 	cur.Downloads.MaxConcurrent = 2
+	cur.Downloads.Split = 4
 	cur.Limits.GlobalDown = "1M"
 	p := config.Paths{StateDir: t.TempDir(), DownloadDir: t.TempDir()}
 	got := ChangedOptions(prev, &cur, p)
-	want := map[string]string{"max-concurrent-downloads": "2", "max-overall-download-limit": "1048576"}
+	want := map[string]string{"split": "4", "max-overall-download-limit": "1048576"}
 	if len(got) != len(want) {
 		t.Fatalf("ChangedOptions = %v, want %v", got, want)
 	}

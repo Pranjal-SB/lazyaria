@@ -170,7 +170,8 @@ func (m *Manager) add(ctx context.Context, p AddParams, x addExtra) (*store.Job,
 	m.bus.Publish(Event{Type: "job.added", Job: m.decorate(j)})
 	m.lifecycleFrame(ctx)
 	// The staging folder is new and empty, so continue=true adopts nothing.
-	req := m.request(j, paused)
+	// Every job enters aria2 held; the scheduler starts it in queue order.
+	req := m.request(j, true)
 	ref, err := m.e.Add(ctx, req)
 	if engineDown(err) {
 		// The add may or may not have landed under the job's gid; the poll

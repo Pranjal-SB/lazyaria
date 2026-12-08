@@ -124,6 +124,10 @@ func TestReaddKeepsGID(t *testing.T) {
 	if got != ref {
 		t.Fatalf("re-add changed the ref: %s -> %s", ref, got)
 	}
+	// A download that was not running comes back held.
+	if _, err := e.Resume(ctxT(t, 5*time.Second), ref); err != nil {
+		t.Fatal(err)
+	}
 	waitEvent(t, e, ref, KindComplete, 20*time.Second)
 	checkSHA(t, status(t, e, ref).Path)
 }
@@ -153,6 +157,12 @@ func TestChangeURIOnError(t *testing.T) {
 
 	got, _, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("fresh.bin", testutil.ModeOK), nil)
 	if err != nil {
+		t.Fatal(err)
+	}
+	if held := status(t, e, got); held.State != "paused" {
+		t.Fatalf("a download refreshed out of error must come back held, got %s", held.State)
+	}
+	if _, err := e.Resume(ctxT(t, 5*time.Second), got); err != nil {
 		t.Fatal(err)
 	}
 	waitEvent(t, e, got, KindComplete, 20*time.Second)
@@ -186,6 +196,12 @@ func TestChangeURIAfterQuickError(t *testing.T) {
 
 	got, _, err := e.ChangeURI(ctxT(t, 10*time.Second), ref, fs.URL("fresh.bin", testutil.ModeOK), nil)
 	if err != nil {
+		t.Fatal(err)
+	}
+	if held := status(t, e, got); held.State != "paused" {
+		t.Fatalf("a download refreshed out of error must come back held, got %s", held.State)
+	}
+	if _, err := e.Resume(ctxT(t, 5*time.Second), got); err != nil {
 		t.Fatal(err)
 	}
 	waitEvent(t, e, got, KindComplete, 20*time.Second)

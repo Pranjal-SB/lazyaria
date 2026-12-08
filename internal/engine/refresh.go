@@ -103,6 +103,9 @@ func (e *aria2Engine) ChangeURI(ctx context.Context, ref EngineRef, uri string, 
 					delete(opts, k)
 				}
 			}
+			// A download in error was not running, so it comes back held;
+			// the daemon's scheduler starts it.
+			opts["pause"] = "true"
 			return e.readd(ctx, ref, &s, clean, auth, opts)
 		case "removed":
 			return "", "", fmt.Errorf("refresh %s: the download was removed; add the link again", ref)

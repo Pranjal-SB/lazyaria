@@ -112,7 +112,13 @@ func TestUnknownSize_NoPrecheck_RestartInStaging(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	waitJob(t, st, j.ID, 10*time.Second, func(j *store.Job) bool { return srv.Served("norange.bin") > 256<<10 })
+	// The marker appears on the daemon's poll after aria2 starts, which the
+	// scheduler may delay a little; wait for it, then assert the folder set.
+	marker := filepath.Join(root, "dl", "norange.bin.laria")
+	waitJob(t, st, j.ID, 10*time.Second, func(j *store.Job) bool {
+		_, err := os.Stat(marker)
+		return srv.Served("norange.bin") > 256<<10 && err == nil
+	})
 	if got, _ := st.GetJob(bg, j.ID); got.State == store.Paused || got.State == store.Done {
 		t.Fatalf("state %s before restart", got.State)
 	}
