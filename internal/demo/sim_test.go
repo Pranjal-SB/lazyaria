@@ -149,7 +149,7 @@ func TestSimMove(t *testing.T) {
 		s.jobs = append(s.jobs, x)
 		ids = append(ids, x.j.ID)
 	}
-	if _, err := s.Move(nil, []string{ids[2]}, "top"); err != nil {
+	if _, err := s.Move(context.Background(), []string{ids[2]}, "top"); err != nil {
 		t.Fatal(err)
 	}
 	snap, _ := s.List(context.Background(), false, 0)
