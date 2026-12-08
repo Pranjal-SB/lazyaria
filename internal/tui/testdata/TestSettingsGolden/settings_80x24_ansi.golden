@@ -6,7 +6,7 @@
 [34m│[m  remember_last_dir         true                      [90mdefault (not used yet)[m  [34m│[m
 [34m│[m    [90mOffer the last used directory for new jobs.[m                               [34m│[m
 [34m│[m  max_concurrent            3                         [90mfile[m                    [34m│[m
-[34m│[m    [90mMaximum downloads running at once.[m                                        [34m│[m
+[34m│[m    [90mMaximum downloads running at once; seeding torrents do not count. An atta…[34m│[m
 [34m│[m  connections_per_server    16                        [90mdefault[m                 [34m│[m
 [34m│[m    [90mConnections per server (aria2 caps this at 16).[m                           [34m│[m
 [34m│[m  split                     16                        [90mdefault[m                 [34m│[m

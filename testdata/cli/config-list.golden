@@ -40,7 +40,7 @@
     "source": "default",
     "live": true,
     "enum": [],
-    "help": "Maximum downloads running at once.",
+    "help": "Maximum downloads running at once; seeding torrents do not count. An attached aria2 (engine.attach_url) also applies its own limit, which does count seeding.",
     "not_used_yet": false
   },
   {
