@@ -41,6 +41,8 @@ commands:
             daemon and engine status
   pause|resume <job>...
             a job is its number (14 or #14) or the start of its id
+  move <job>... top|up|down|bottom
+            change which waiting download starts next
   remove [--delete-files] <job>...
             prints an undo command that works for remove.undo_seconds
   undo <token>
@@ -199,6 +201,13 @@ Flags:
 
 ```text
   -f	keep printing new lines
+```
+
+## move
+
+```text
+move <job>... top|up|down|bottom
+          change which waiting download starts next
 ```
 
 ## pause

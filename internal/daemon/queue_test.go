@@ -3,6 +3,9 @@ package daemon
 import (
 	"context"
 	"errors"
+	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -491,5 +494,212 @@ func TestNeverMoreThanMaxConcurrent(t *testing.T) {
 	}
 	if !r.released(js[2].ID) {
 		t.Fatal("the next job was not released")
+	}
+}
+
+func TestReorder(t *testing.T) {
+	mk := func() []*store.Job {
+		var list []*store.Job
+		for i, id := range []string{"a", "b", "c", "d", "e"} {
+			list = append(list, &store.Job{ID: id, Priority: i + 1})
+		}
+		return list
+	}
+	for _, tc := range []struct {
+		name string
+		pick []string
+		to   string
+		want map[string]int
+	}{
+		{"top one", []string{"d"}, "top", map[string]int{"d": 0}},
+		{"top two", []string{"b", "d"}, "top", map[string]int{"b": -1, "d": 0}},
+		{"bottom two", []string{"a", "c"}, "bottom", map[string]int{"a": 6, "c": 7}},
+		{"up one", []string{"c"}, "up", map[string]int{"b": 3, "c": 2}},
+		{"up two", []string{"b", "c"}, "up", map[string]int{"b": 1, "c": 2, "a": 3}},
+		{"up at the top", []string{"a"}, "up", map[string]int{}},
+		{"down at the bottom", []string{"e"}, "down", map[string]int{}},
+		{"down two", []string{"a", "b"}, "down", map[string]int{"c": 1, "a": 2, "b": 3}},
+	} {
+		pick := map[string]bool{}
+		for _, id := range tc.pick {
+			pick[id] = true
+		}
+		got := reorder(mk(), pick, tc.to, 1, 5)
+		if !maps.Equal(got, tc.want) {
+			t.Errorf("%s: reorder = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestMoveTopStartsNext(t *testing.T) {
+	r := newRig(t)
+	r.m.s.Load().Downloads.MaxConcurrent = 1
+	act := r.row(t, store.Active, "active", "a1", nil)
+	var held []*store.Job
+	for i := range 3 {
+		held = append(held, r.held(t, fmt.Sprintf("p%d", i+1)))
+	}
+	res, err := r.m.Move(bg, []string{held[2].ID}, "top")
+	if err != nil || !slices.Equal(res.Moved, []string{held[2].ID}) || len(res.Skipped) != 0 {
+		t.Fatalf("Move = %+v, %v", res, err)
+	}
+	// The running download finishes; the moved one takes the slot next.
+	if _, err := r.st.UpdateJob(bg, act.ID, func(j *store.Job) error { j.State = store.Done; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	r.m.fillSlots(bg)
+	if len(r.e.resumed) != 1 || r.e.resumed[0] != "p3" {
+		t.Fatalf("resumed %v, want p3", r.e.resumed)
+	}
+}
+
+func TestMoveSkipsNotWaiting(t *testing.T) {
+	r := newRig(t)
+	var ids []string
+	for _, row := range []struct {
+		state store.State
+		ref   string
+	}{{store.Active, "a1"}, {store.Done, "d1"}, {store.Removed, "r1"}} {
+		ids = append(ids, r.row(t, row.state, "complete", row.ref, nil).ID)
+	}
+	rel := r.held(t, "q1")
+	r.m.mu.Lock()
+	r.m.released[rel.ID] = true
+	r.m.mu.Unlock()
+	before := r.get(t, rel.ID).Priority
+	ids = append(ids, "nope", rel.ID)
+	res, err := r.m.Move(bg, ids, "top")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(res.Skipped, ids) || len(res.Moved) != 0 {
+		t.Fatalf("Move = %+v", res)
+	}
+	if j := r.get(t, rel.ID); j.State != store.Queued || j.Priority != before {
+		t.Fatalf("queued row changed: %s priority %d, want %d", j.State, j.Priority, before)
+	}
+}
+
+func TestMoveKeepsPlaceAfterResume(t *testing.T) {
+	r := newRig(t)
+	var js []*store.Job
+	for i := range 3 {
+		js = append(js, r.held(t, fmt.Sprintf("p%d", i+1)))
+	}
+	first := func() string {
+		t.Helper()
+		q, err := r.st.ListJobs(bg, store.Filter{States: []store.State{store.Queued, store.Paused, store.RetryWait}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return q[0].ID
+	}
+	if _, err := r.m.Move(bg, []string{js[2].ID}, "top"); err != nil {
+		t.Fatal(err)
+	}
+	if got := first(); got != js[2].ID {
+		t.Fatalf("first %q, want the moved job", got)
+	}
+	if err := r.m.Pause(bg, []string{js[2].ID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.resume([]string{js[2].ID}); err != nil {
+		t.Fatal(err)
+	}
+	if got := first(); got != js[2].ID {
+		t.Fatalf("after pause and resume, first %q", got)
+	}
+	r.fail429(t, js[2].ID)
+	if got := r.get(t, js[2].ID).State; got != store.RetryWait {
+		t.Fatalf("state %s, want retry-wait", got)
+	}
+	r.m.fireRetry(js[2].ID)
+	if got := first(); got != js[2].ID {
+		t.Fatalf("after the retry, first %q", got)
+	}
+}
+
+func TestMovePrioritiesUnique(t *testing.T) {
+	r := newRig(t)
+	var js []*store.Job
+	for i := range 5 {
+		js = append(js, r.held(t, fmt.Sprintf("p%d", i+1)))
+	}
+	for _, mv := range []struct {
+		ids []string
+		to  string
+	}{
+		{[]string{js[0].ID}, "bottom"},
+		{[]string{js[4].ID, js[3].ID}, "top"},
+		{[]string{js[1].ID}, "down"},
+		{[]string{js[2].ID}, "up"},
+	} {
+		if _, err := r.m.Move(bg, mv.ids, mv.to); err != nil {
+			t.Fatal(err)
+		}
+	}
+	q, err := r.st.ListJobs(bg, store.Filter{States: []store.State{store.Queued, store.Paused, store.RetryWait}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[int]string{}
+	for _, j := range q {
+		if prev, ok := seen[j.Priority]; ok {
+			t.Fatalf("%s and %s share priority %d", prev, j.ID, j.Priority)
+		}
+		seen[j.Priority] = j.ID
+	}
+}
+
+func TestMoveBadDirection(t *testing.T) {
+	r := newRig(t)
+	j := r.held(t, "p1")
+	res, err := r.m.Move(bg, []string{j.ID}, "sideways")
+	var bad *BadRequestError
+	if !errors.As(err, &bad) || bad.Error() != "move to top, up, down or bottom" {
+		t.Fatalf("err %v, want a bad request naming the directions", err)
+	}
+	if len(res.Moved) != 0 || len(res.Skipped) != 0 {
+		t.Fatalf("Move = %+v", res)
+	}
+}
+
+func TestMoveEvents(t *testing.T) {
+	r := newRig(t)
+	sub := r.bus.Subscribe(false)
+	defer sub.Close()
+	a, b, c := r.held(t, "a1"), r.held(t, "b1"), r.held(t, "c1")
+	if _, err := r.m.Move(bg, []string{c.ID}, "up"); err != nil {
+		t.Fatal(err)
+	}
+	evs, err := r.st.Events(bg, c.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(evs, func(e store.Event) bool { return e.Kind == "moved" && e.Detail == "up" }) {
+		t.Fatalf("the moved job's events %+v, want moved/up", evs)
+	}
+	for _, id := range []string{a.ID, b.ID} {
+		evs, err := r.st.Events(bg, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if slices.ContainsFunc(evs, func(e store.Event) bool { return e.Kind == "moved" }) {
+			t.Fatalf("the neighbour got a moved event: %+v", evs)
+		}
+	}
+	updated := false
+	for {
+		select {
+		case e := <-sub.Events():
+			if e.Type == "job.updated" && e.Job != nil && e.Job.ID == b.ID {
+				updated = true
+			}
+		default:
+			if !updated {
+				t.Fatal("no job.updated reached the bus for the neighbour")
+			}
+			return
+		}
 	}
 }

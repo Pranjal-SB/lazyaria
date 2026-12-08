@@ -117,6 +117,14 @@ func (c *Client) SetFirstLast(ctx context.Context, ids []string, on bool) error 
 	return c.call(ctx, "jobs.set_first_last", FirstLastParams{IDs: ids, On: on}, nil)
 }
 
+// Move moves waiting downloads to the top, up one, down one or to the
+// bottom of the queue; see daemon.MoveResult.
+func (c *Client) Move(ctx context.Context, ids []string, to string) (daemon.MoveResult, error) {
+	var r daemon.MoveResult
+	err := c.call(ctx, "jobs.move", MoveParams{IDs: ids, To: to}, &r)
+	return r, err
+}
+
 func (c *Client) Status(ctx context.Context) (Status, error) {
 	var r Status
 	err := c.call(ctx, "daemon.status", nil, &r)

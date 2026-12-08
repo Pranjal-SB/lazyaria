@@ -458,6 +458,77 @@ func (s *Sim) SetSeedLimits(_ context.Context, ids []string, ratio *float64, min
 	return nil
 }
 
+// Move reorders the waiting jobs the four ways the daemon does: to the
+// top, up one, down one or to the bottom. Several ids keep their relative
+// order.
+func (s *Sim) Move(_ context.Context, ids []string, to string) (daemon.MoveResult, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	res := daemon.MoveResult{Skipped: []string{}}
+	pick := map[string]bool{}
+	for _, id := range ids {
+		if x := s.find(id); x != nil && rank(x.j.State) == 2 && !pick[id] {
+			pick[id] = true
+		} else {
+			res.Skipped = append(res.Skipped, id)
+		}
+	}
+	if len(pick) == 0 {
+		return res, nil
+	}
+	var wait []int // s.jobs indexes of the waiting jobs, in list order
+	for i, x := range s.jobs {
+		if rank(x.j.State) == 2 {
+			wait = append(wait, i)
+		}
+	}
+	swap := func(a, b int) { wait[a], wait[b] = wait[b], wait[a] }
+	slots := slices.Clone(wait) // the waiting slots, in their old order
+	switch to {
+	case "top", "bottom":
+		var picked, rest []int
+		for _, i := range wait {
+			if pick[s.jobs[i].j.ID] {
+				picked = append(picked, i)
+			} else {
+				rest = append(rest, i)
+			}
+		}
+		if to == "top" {
+			wait = append(picked, rest...)
+		} else {
+			wait = append(rest, picked...)
+		}
+	case "up":
+		for k := 1; k < len(wait); k++ {
+			if pick[s.jobs[wait[k]].j.ID] && !pick[s.jobs[wait[k-1]].j.ID] {
+				swap(k, k-1)
+			}
+		}
+	case "down":
+		for k := len(wait) - 2; k >= 0; k-- {
+			if pick[s.jobs[wait[k]].j.ID] && !pick[s.jobs[wait[k+1]].j.ID] {
+				swap(k, k+1)
+			}
+		}
+	}
+	// Put the waiting jobs back in their slots, in the new order.
+	reordered := make([]*job, len(wait))
+	for k, i := range wait {
+		reordered[k] = s.jobs[i]
+	}
+	for k := range wait {
+		s.jobs[slots[k]] = reordered[k]
+	}
+	for _, id := range ids {
+		if pick[id] {
+			res.Moved = append(res.Moved, id)
+			s.emit("job.updated", s.find(id).j)
+		}
+	}
+	return res, nil
+}
+
 func (s *Sim) SetFirstLast(_ context.Context, ids []string, on bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

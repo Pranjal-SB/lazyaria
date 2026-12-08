@@ -40,6 +40,7 @@ var commands = map[string]func(ctx context.Context, args []string, out, errOut i
 	"status":     cli.Status,
 	"pause":      cli.Pause,
 	"resume":     cli.Resume,
+	"move":       cli.Move,
 	"remove":     cli.Remove,
 	"refresh":    cli.Refresh,
 	"seed":       cli.Seed,
@@ -76,6 +77,8 @@ commands:
             daemon and engine status
   pause|resume <job>...
             a job is its number (14 or #14) or the start of its id
+  move <job>... top|up|down|bottom
+            change which waiting download starts next
   remove [--delete-files] <job>...
             prints an undo command that works for remove.undo_seconds
   undo <token>

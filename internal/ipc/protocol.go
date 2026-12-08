@@ -41,6 +41,8 @@ type Handler interface {
 	Remove(ctx context.Context, ids []string, deleteFiles bool) (token string, kept []string, err error)
 	Undo(ctx context.Context, token string) error
 	RefreshURI(ctx context.Context, id, uri string) (*store.Job, error)
+	// Move reorders waiting downloads; see daemon.Manager.Move.
+	Move(ctx context.Context, ids []string, to string) (daemon.MoveResult, error)
 	// Capture adds a download the browser extension sent; only a capture
 	// connection may call it.
 	Capture(ctx context.Context, p daemon.CaptureParams) (daemon.CaptureResult, error)
@@ -170,6 +172,12 @@ type SeedParams struct {
 type FirstLastParams struct {
 	IDs []string `json:"ids"`
 	On  bool     `json:"on"`
+}
+
+// MoveParams moves waiting downloads within the queue ("jobs.move").
+type MoveParams struct {
+	IDs []string `json:"ids"`
+	To  string   `json:"to"` // top, up, down or bottom
 }
 
 type DetailsParams struct {

@@ -255,3 +255,22 @@ func TestActionsOpenFolderAndLimit(t *testing.T) {
 		}
 	}
 }
+
+func TestMoveActionListed(t *testing.T) {
+	for st, want := range map[store.State]bool{
+		store.Queued:    true,
+		store.Paused:    true,
+		store.RetryWait: true,
+		store.Active:    false,
+		store.Error:     false,
+		store.Seeding:   false,
+		store.Done:      false,
+		store.Removed:   false,
+	} {
+		r := newRig(t)
+		j := r.insert(t, st, "", nil)
+		if got := slices.Contains(Actions(j), ActMove); got != want {
+			t.Errorf("%s: move listed %v, want %v", st, got, want)
+		}
+	}
+}

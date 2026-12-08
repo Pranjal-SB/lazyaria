@@ -3,6 +3,7 @@ package demo
 import (
 	"context"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -137,5 +138,28 @@ func TestManyConnectionsReachEveryPiece(t *testing.T) {
 		if !p {
 			t.Fatalf("piece %d of %d is undone at 100%%", i, len(x.pieces))
 		}
+	}
+}
+
+func TestSimMove(t *testing.T) {
+	s := New(func() time.Time { return epoch })
+	var ids []string
+	for _, name := range []string{"a.bin", "b.bin", "c.bin"} {
+		x := s.newJob(name, 1<<20, store.Queued)
+		s.jobs = append(s.jobs, x)
+		ids = append(ids, x.j.ID)
+	}
+	if _, err := s.Move(nil, []string{ids[2]}, "top"); err != nil {
+		t.Fatal(err)
+	}
+	snap, _ := s.List(context.Background(), false, 0)
+	var waiting []string
+	for _, j := range snap.Jobs {
+		if j.State == store.Queued {
+			waiting = append(waiting, j.Name)
+		}
+	}
+	if !slices.Equal(waiting, []string{"c.bin", "a.bin", "b.bin"}) {
+		t.Fatalf("waiting order %q", waiting)
 	}
 }

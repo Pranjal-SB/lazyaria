@@ -21,6 +21,7 @@ const (
 	ActLimit       = "limit"
 	ActSeedLimits  = "seed_limits"
 	ActFirstLast   = "first_last"
+	ActMove        = "move"
 )
 
 // Summary is the totals a client shows over the whole list.
@@ -115,6 +116,9 @@ func Actions(j *store.Job) []string {
 	}
 	if (j.Kind == "torrent" || j.Kind == "magnet") && j.State != store.Seeding && j.State != store.Done {
 		a = append(a, ActFirstLast)
+	}
+	if j.State == store.Queued || j.State == store.Paused || j.State == store.RetryWait {
+		a = append(a, ActMove)
 	}
 	return a
 }

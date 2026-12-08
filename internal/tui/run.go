@@ -34,6 +34,7 @@ type Daemon interface {
 	ResumeAll(ctx context.Context) error
 	RestartEngine(ctx context.Context) error
 	StopSeeding(ctx context.Context, ids ...string) error
+	Move(ctx context.Context, ids []string, to string) (daemon.MoveResult, error)
 	Search(ctx context.Context, query string, limit, offset int) ([]*store.Job, error)
 	ConfigList(ctx context.Context) ([]ipc.ConfigEntry, error)
 	ConfigSet(ctx context.Context, key, value string) error

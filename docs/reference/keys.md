@@ -61,6 +61,10 @@ dialogs, forms and the settings screen cannot be changed.
 | `global_limit` | `L` | speed limit for all downloads |
 | `seed_limits` | `s` | set when a torrent stops seeding |
 | `first_last` | `f` | first and last pieces first, on or off |
+| `move_top` | `T` | move the waiting download to the top of the queue |
+| `move_up` | `+` | move it up one |
+| `move_down` | `-` | move it down one |
+| `move_bottom` | `B` | move it to the bottom of the queue |
 | `undo` | `u` | undo a remove while its note shows |
 | `settings` | `,` | change settings |
 | `whats_new` | `n` | show what is new in lazyaria |

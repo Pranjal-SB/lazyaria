@@ -30,11 +30,12 @@ type fakeDaemon struct {
 	fr      chan daemon.Frame
 	pause   func(ids []string) // nil: record only
 	add     func(ctx context.Context, p daemon.AddParams) (*store.Job, error)
-	details map[string]daemon.Details                // by job id; others get no extras
-	refresh func(id, uri string) (*store.Job, error) // nil: the snapshot's job, uri added
-	found   []*store.Job                             // Search's results; nil: snapshot jobs whose name holds the query
-	config  []ipc.ConfigEntry                        // ConfigList's reply
-	gate    chan struct{}                            // non-nil: Search replies once it is closed
+	move    func(ids []string, to string) daemon.MoveResult // nil: nothing moved
+	details map[string]daemon.Details                       // by job id; others get no extras
+	refresh func(id, uri string) (*store.Job, error)        // nil: the snapshot's job, uri added
+	found   []*store.Job                                    // Search's results; nil: snapshot jobs whose name holds the query
+	config  []ipc.ConfigEntry                               // ConfigList's reply
+	gate    chan struct{}                                   // non-nil: Search replies once it is closed
 
 	detailsCalls atomic.Int32
 
@@ -184,6 +185,17 @@ func (f *fakeDaemon) SetFirstLast(_ context.Context, ids []string, on bool) erro
 	return f.do("SetFirstLast", fmt.Sprintf("firstlast %s %t", strings.Join(ids, ","), on))
 }
 
+func (f *fakeDaemon) Move(_ context.Context, ids []string, to string) (daemon.MoveResult, error) {
+	f.record("move " + strings.Join(ids, " ") + " " + to)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var res daemon.MoveResult
+	if f.move != nil {
+		res = f.move(ids, to)
+	}
+	return res, f.fail["Move"]
+}
+
 func (f *fakeDaemon) PauseAll(context.Context) error  { return f.do("PauseAll", "pause all") }
 func (f *fakeDaemon) ResumeAll(context.Context) error { return f.do("ResumeAll", "resume all") }
 func (f *fakeDaemon) RestartEngine(context.Context) error {
@@ -268,6 +280,9 @@ func (panicDaemon) SetSeedLimits(context.Context, []string, *float64, *int) erro
 }
 func (panicDaemon) SetFirstLast(context.Context, []string, bool) error {
 	panic("SetFirstLast called")
+}
+func (panicDaemon) Move(context.Context, []string, string) (daemon.MoveResult, error) {
+	panic("Move called")
 }
 func (panicDaemon) PauseAll(context.Context) error               { panic("PauseAll called") }
 func (panicDaemon) ResumeAll(context.Context) error              { panic("ResumeAll called") }

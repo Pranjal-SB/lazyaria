@@ -293,6 +293,8 @@ func (m Model) update(msg tea.Msg) (Model, tea.Cmd) {
 		m.gotNotes(msg)
 	case doneMsg:
 		return m.done(msg)
+	case moveMsg:
+		return m.moved(msg)
 	case promptDoneMsg:
 		return m.promptDone(msg)
 	case globalLimitsMsg:

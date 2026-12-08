@@ -240,3 +240,16 @@ func TestCaptureRoleCannotSetFirstLast(t *testing.T) {
 		t.Fatalf("err = %v, want forbidden", err)
 	}
 }
+
+func TestCaptureRoleCannotMove(t *testing.T) {
+	f := newFake()
+	c, _ := serve(t, f)
+	c.Role = RoleCapture
+	ctx := context.Background()
+	if _, _, err := c.Hello(ctx, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Move(ctx, []string{"a"}, "top"); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("err = %v, want forbidden", err)
+	}
+}

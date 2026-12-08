@@ -200,7 +200,10 @@ func (f *fakeHandler) SetSeedLimits(context.Context, []string, *float64, *int) e
 	return nil
 }
 func (f *fakeHandler) SetFirstLast(context.Context, []string, bool) error { return nil }
-func (f *fakeHandler) StopSeeding(context.Context, []string) error        { return nil }
+func (f *fakeHandler) Move(context.Context, []string, string) (daemon.MoveResult, error) {
+	return daemon.MoveResult{}, nil
+}
+func (f *fakeHandler) StopSeeding(context.Context, []string) error { return nil }
 
 func (f *fakeHandler) Snapshot(_ context.Context, flt store.Filter) daemon.Snapshot {
 	f.mu.Lock()

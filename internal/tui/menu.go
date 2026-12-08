@@ -46,6 +46,12 @@ func (m Model) menuItems(j *store.Job) []menuItem {
 	case allows(j, daemon.ActResume):
 		out = append(out, menuItem{actToggle, menuResume, m.keyFor(actToggle), daemon.ActResume})
 	}
+	if allows(j, daemon.ActMove) {
+		add(actMoveTop, menuMoveTop)
+		add(actMoveUp, menuMoveUp)
+		add(actMoveDown, menuMoveDown)
+		add(actMoveBottom, menuMoveBottom)
+	}
 	if allows(j, daemon.ActStopSeeding) {
 		add(actStopSeeding, menuStopSeeding)
 	}

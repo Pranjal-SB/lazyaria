@@ -51,6 +51,8 @@ type fake struct {
 	firstLast  []firstLastCall
 	undone     []string // tokens passed to Undo
 	kept       []string // folders Remove reports kept
+	moves      []moveCall
+	moveResult daemon.MoveResult // Move answers this
 	overrides  map[string]string
 	restarts   int
 
@@ -171,6 +173,19 @@ func (f *fake) RefreshURI(_ context.Context, id, uri string) (*store.Job, error)
 	defer f.mu.Unlock()
 	f.refreshed = append(f.refreshed, id, uri)
 	return nil, f.refreshErr
+}
+
+// moveCall is one Move: the job ids in the order given, and the direction.
+type moveCall struct {
+	ids []string
+	to  string
+}
+
+func (f *fake) Move(_ context.Context, ids []string, to string) (daemon.MoveResult, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.moves = append(f.moves, moveCall{ids, to})
+	return f.moveResult, nil
 }
 func (f *fake) SetLimit(context.Context, string, int64, int64) error { return nil }
 func (f *fake) SetSeedLimits(_ context.Context, ids []string, ratio *float64, minutes *int) error {

@@ -90,6 +90,16 @@ func (c *conn) methods() handler.Map {
 		"jobs.set_first_last": handler.New(func(ctx context.Context, p FirstLastParams) (empty, error) {
 			return ok(h.SetFirstLast(ctx, p.IDs, p.On))
 		}),
+		"jobs.move": handler.New(func(ctx context.Context, p MoveParams) (daemon.MoveResult, error) {
+			r, err := h.Move(ctx, p.IDs, p.To)
+			if r.Moved == nil {
+				r.Moved = []string{} // [] on the wire, never null
+			}
+			if r.Skipped == nil {
+				r.Skipped = []string{}
+			}
+			return r, toWire(err)
+		}),
 		"jobs.details": handler.New(func(ctx context.Context, p DetailsParams) (daemon.Details, error) {
 			d, err := h.Details(ctx, p.ID, p.Cells)
 			d.Job = redact(d.Job)
