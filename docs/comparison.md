@@ -21,20 +21,20 @@ writing, and what lazyaria does not do today.
   machines without a desktop.
 - **Internet Download Manager (IDM).** A paid Windows app with its own
   engine, deep browser integration and video capture. lazyaria runs on
-  Linux, has no browser integration and cannot download from video pages.
+  Linux, captures downloads from Chromium, Helium, Firefox and Zen, and
+  cannot download from video pages yet.
 - **Surge.** A terminal download manager written in Go, with its own HTTP
-  engine, a terminal interface and a browser extension. lazyaria has no
-  browser extension. It adds torrents and magnet links through aria2, and
-  its command line is meant for scripts as much as for people.
+  engine, a terminal interface and a browser extension. lazyaria also has
+  a browser extension, and adds torrents and magnet links through aria2.
+  Its command line is meant for scripts as much as for people.
 
 ## What lazyaria does not do today
 
-- The terminal interface covers the everyday tasks: add, pause, resume,
-  remove and undo, and details. Refreshing a link and changing settings
-  need the command line for now.
-- There is no browser integration, and no downloading from video sites.
-- There is no graphical app, and no Windows support.
-- There are no packages or prebuilt binaries; you build it from source.
+- There is no downloading from video sites yet.
+- There is no graphical app, and no Windows support. macOS and FreeBSD
+  builds exist, but nobody tests them yet.
+- There are prebuilt binaries and an install script, but no distribution
+  packages yet.
 - It cannot be controlled over the network. The daemon only listens on a
   local socket that only your user can open.
 

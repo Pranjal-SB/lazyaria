@@ -10,9 +10,9 @@ lazyaria is a download manager for the terminal. It keeps a list of
 downloads and runs them with aria2, in a background process that only runs
 while there is work to do.
 
-lazyaria is at 0.1, its first release. These pages describe what works today: the
-terminal interface, which `lazyaria` opens with no command, and the
-command line, which works next to it.
+These pages describe what works in 0.3: the terminal interface, which
+`lazyaria` opens with no command, the command line that works next to it,
+and browser capture.
 
 ## Getting started
 
@@ -30,12 +30,18 @@ One task per page.
   the settings screen and changing the keys.
 - [Refresh an expired link](guides/refresh-an-expired-link.md): give a
   download a new link and keep what it has.
-- [Speed limits](guides/speed-limits.md): limit one download, or all of
-  them together.
-- [Capture downloads from your browser](guides/browser-capture.md): send
-  the downloads you start in Chromium or Helium to lazyaria.
 - [Use lazyaria from scripts](guides/use-from-scripts.md): exit codes,
   `--wait`, links on standard input, JSON output.
+- [Updates](guides/updates.md): how lazyaria checks for and installs a
+  new version.
+- [Speed limits](guides/speed-limits.md): limit one download, or all of
+  them together.
+- [Torrents](guides/torrents.md): seeding limits, the peer and tracker
+  views, and the order of the pieces.
+- [Capture downloads from your browser](guides/browser-capture.md): send
+  the downloads you start in Chromium, Helium, Firefox or Zen to lazyaria.
+- [Open magnet links and torrents with lazyaria](guides/desktop.md): the
+  app-list entry and the magnet and `.torrent` handlers.
 
 ## Concepts
 
@@ -45,6 +51,8 @@ How lazyaria works, and why.
   when you need it and stops when you do not.
 - [Where files go](concepts/files.md): the download folder, unfinished
   downloads, names that are taken, removing files and undo.
+- [The queue](concepts/the-queue.md): how downloads wait, what takes a
+  slot, and how to change the order.
 - [The engine](concepts/the-engine.md): how lazyaria uses aria2.
 - [How lazyaria compares](comparison.md): other download managers, and
   what lazyaria does not do yet.
