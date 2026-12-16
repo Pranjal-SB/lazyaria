@@ -1,0 +1,2 @@
+[generic] file: Downloading webpage
+ERROR: Unsupported URL: https://example.com/file
