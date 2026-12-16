@@ -16,12 +16,16 @@ import (
 )
 
 // reportServer names every reply report.pdf by Content-Disposition, answers
-// the first request with 503 and then serves data.
+// the first download request with 503 and then serves data. A HEAD probe
+// of the link is answered plainly and not counted.
 func reportServer(t *testing.T, data []byte) (*httptest.Server, *atomic.Int32) {
 	t.Helper()
 	hits := new(atomic.Int32)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Disposition", `attachment; filename="report.pdf"`)
+		if r.Method == http.MethodHead {
+			return
+		}
 		if hits.Add(1) == 1 {
 			http.Error(w, "busy", http.StatusServiceUnavailable)
 			return

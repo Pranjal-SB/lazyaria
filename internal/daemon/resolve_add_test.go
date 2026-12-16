@@ -121,6 +121,27 @@ func TestResolveAddPlainLinkUntouched(t *testing.T) {
 	}
 }
 
+func TestResolveAddDetectsToolsOnlyForPages(t *testing.T) {
+	detects := 0
+	for _, tc := range []struct {
+		page        bool
+		wantDetects int
+		wantRuns    int
+	}{{false, 0, 0}, {true, 1, 1}} {
+		r, runs := videoRig(t, "single.json", true, tc.page)
+		detect := r.m.video.detect
+		r.m.video.detect = func(ctx context.Context, s config.Settings) ytdlp.Report {
+			detects++
+			return detect(ctx, s)
+		}
+		detects = 0
+		r.add(t, AddParams{URIs: []string{"https://example.com/download?id=3"}})
+		if detects != tc.wantDetects || *runs != tc.wantRuns {
+			t.Errorf("page=%v: detects=%d runs=%d, want %d and %d", tc.page, detects, *runs, tc.wantDetects, tc.wantRuns)
+		}
+	}
+}
+
 func TestResolveAddUnsupportedFallsBack(t *testing.T) {
 	r, runs := videoRig(t, "unsupported.txt", true, true)
 	j := r.add(t, AddParams{URIs: []string{"https://example.com/page"}})

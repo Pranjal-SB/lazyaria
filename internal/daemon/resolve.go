@@ -355,15 +355,15 @@ func (m *Manager) resolveAdd(ctx context.Context, p AddParams, cookies []cookieR
 	if !p.Video && hasFileExt(page) {
 		return p, x, nil
 	}
+	if !p.Video && !m.video.isPage(ctx, page) {
+		return p, x, nil
+	}
 	s := m.s.Load()
 	rep := m.video.detectTools(ctx, *s)
 	if !rep.Found() {
 		if p.Video {
 			return bad(noYtdlpMessage)
 		}
-		return p, x, nil
-	}
-	if !p.Video && !m.video.isPage(ctx, page) {
 		return p, x, nil
 	}
 	sel, err := ytdlp.Selector(s.Video.Default)
