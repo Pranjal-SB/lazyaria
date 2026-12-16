@@ -45,6 +45,15 @@ func TestDetectMissing(t *testing.T) {
 	}
 }
 
+func TestDetectRuntimeWithoutYtdlp(t *testing.T) {
+	dir := t.TempDir()
+	fake(t, dir, "node", "echo v22.1.0")
+	r := Detect(context.Background(), settings(t, dir))
+	if r.Found() || !r.Runtime.OK || r.Runtime.Name != "node" {
+		t.Fatalf("report = %+v", r)
+	}
+}
+
 func TestDetectYtdlp(t *testing.T) {
 	dir := t.TempDir()
 	bin := fake(t, dir, "yt-dlp", ytdlpScript("2026.12.12", true))

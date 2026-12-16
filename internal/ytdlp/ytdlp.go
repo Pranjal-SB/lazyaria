@@ -50,13 +50,15 @@ func (r Report) Stale() bool { return r.AgeDays > StaleDays }
 var now = time.Now
 
 // Detect looks for yt-dlp and a runtime according to the video settings.
-// A missing tool is not an error: the report just has empty fields.
+// A missing tool is not an error: the report just has empty fields. The
+// runtime is probed even when yt-dlp is missing.
 func Detect(ctx context.Context, s config.Settings) Report {
 	var r Report
 	bin := s.Video.YtdlpPath
 	if bin == "" {
 		bin = "yt-dlp"
 	}
+	r.Runtime = detectRuntime(ctx, s.Video.JSRuntime)
 	path, ok := lookPath(bin)
 	if !ok {
 		return r
@@ -70,7 +72,6 @@ func Detect(ctx context.Context, s config.Settings) Report {
 		}
 	}
 	r.EJS = hasEJS(ctx, path)
-	r.Runtime = detectRuntime(ctx, s.Video.JSRuntime)
 	return r
 }
 
