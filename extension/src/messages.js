@@ -39,6 +39,21 @@ export function feedback(reply, ctx) {
   return { kind: outcome, title: TITLES[outcome], text, buttons, actions: b ? [b.action] : [], fallback: false };
 }
 
+// A page the host refused: the daemon's message is the whole story (the
+// video-module error shows verbatim). An answer it took stays silent.
+export function pageFeedback(reply) {
+  if (reply && reply.ok) return null;
+  return {
+    kind: "page",
+    title: "lazyaria could not take this page",
+    text: reply && reply.error && reply.error.text
+      ? reply.error.text
+      : "lazyaria sent an answer this extension does not understand. Update lazyaria and restart the browser.",
+    buttons: [],
+    actions: [],
+  };
+}
+
 // A download the browser kept: nothing to click, just the file and the reason.
 export function leftFeedback(name, why) {
   const reason = whyText(why);

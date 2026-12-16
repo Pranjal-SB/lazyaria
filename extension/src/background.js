@@ -6,7 +6,8 @@ import { resumeStranded } from "./recover.js";
 import { addPending, startPending } from "./pending.js";
 import { getCookies, slim, downloadOptions } from "./cookies.js";
 import { captureMessage, nameHint } from "./request.js";
-import { feedback, leftFeedback } from "./messages.js";
+import { registerMenus, pageMessage, pageCanCapture } from "./menu.js";
+import { feedback, leftFeedback, pageFeedback } from "./messages.js";
 import { sendHost } from "./host.js";
 import { markUndone, remember } from "./recent.js";
 import { MISSES, applyBadge, badgeLook, nextState } from "./badge.js";
@@ -262,5 +263,18 @@ async function hello() {
   const reply = await sendHost({ type: "hello", protocol: PROTOCOL, version: VERSION });
   await api.storage.local.set({ hostState: { reply, at: Date.now() } });
 }
+
+// The context menu: send the page (or a plain http(s) media url) to the resolver.
+// An answer the daemon took stays silent; a refusal toasts its message verbatim.
+async function capturePage(url, tab) {
+  if (!pageCanCapture(url)) return;
+  const reply = await sendHost(await pageMessage({ url, cookieStoreId: tab && tab.cookieStoreId }, {
+    getAll: (q) => api.cookies.getAll(q),
+    isFirefox,
+    version: VERSION,
+  }));
+  if (!reply.ok) await notify.show(pageFeedback(reply), {});
+}
+registerMenus(api, capturePage);
 api.runtime.onStartup.addListener(hello);
 api.runtime.onInstalled.addListener(hello);
