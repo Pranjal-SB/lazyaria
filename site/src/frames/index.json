@@ -1,6 +1,9 @@
 {
   "cols": 124,
   "frames": {
+    "browser-capture.html@0": "browser-capture.html@0.html",
+    "browser-capture.html@s0": "browser-capture.html@s0.html",
+    "browser-capture.html@s1": "browser-capture.html@s1.html",
     "crash-safe.html@0": "crash-safe.html@0.html",
     "crash-safe.html@s0": "crash-safe.html@s0.html",
     "crash-safe.html@s1": "crash-safe.html@s1.html",
@@ -20,6 +23,9 @@
     "out-of-the-way.html@0": "out-of-the-way.html@0.html",
     "out-of-the-way.html@s0": "out-of-the-way.html@s0.html",
     "out-of-the-way.html@s1": "out-of-the-way.html@s1.html",
+    "queues.html@0": "queues.html@0.html",
+    "queues.html@s0": "queues.html@s0.html",
+    "queues.html@s1": "queues.html@s1.html",
     "refresh.html@0": "refresh.html@0.html",
     "refresh.html@s0": "refresh.html@s0.html",
     "refresh.html@s1": "refresh.html@s1.html",
