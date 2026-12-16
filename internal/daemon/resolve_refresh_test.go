@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/Pranjal-SB/lazyaria/internal/config"
@@ -228,5 +229,42 @@ func TestResolveAddWithCookies(t *testing.T) {
 	j, err := r.m.add(bg, AddParams{URIs: p.URIs, Dir: r.dir, Options: p.Options}, x)
 	if err != nil || j.Options["cookies"] == "" {
 		t.Fatalf("stored %v, %v", j, err)
+	}
+}
+
+func TestReResolveOneAtATimePerJob(t *testing.T) {
+	r, j, _, hook := repairRig(t, "single.json", 0)
+	var started sync.WaitGroup
+	started.Add(1)
+	release := make(chan struct{})
+	var once sync.Once
+	*hook = func() {
+		once.Do(started.Done)
+		<-release
+	}
+	errs := make(chan error, 2)
+	go func() { _, err := r.m.reResolve(bg, j.ID); errs <- err }()
+	started.Wait() // the first call holds the slot and is inside the resolver
+	_, err := r.m.reResolve(bg, j.ID)
+	if _, ok := errors.AsType[*BadRequestError](err); !ok || !strings.Contains(err.Error(), "already being fetched") {
+		t.Fatalf("second call: err = %v", err)
+	}
+	close(release)
+	if err := <-errs; err != nil {
+		t.Fatalf("first call: %v", err)
+	}
+	if e, _ := entryOf(r.get(t, j.ID)); e.Count != 1 {
+		t.Fatalf("count = %d, want 1", e.Count)
+	}
+	if _, err := r.m.reResolve(bg, j.ID); err != nil {
+		t.Fatalf("third call: %v", err)
+	}
+	if e, _ := entryOf(r.get(t, j.ID)); e.Count != 2 {
+		t.Fatalf("count = %d, want 2", e.Count)
+	}
+	r.m.fetchingMu.Lock()
+	defer r.m.fetchingMu.Unlock()
+	if len(r.m.fetching) != 0 {
+		t.Errorf("in-flight set not empty: %v", r.m.fetching)
 	}
 }

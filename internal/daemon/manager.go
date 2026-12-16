@@ -60,6 +60,11 @@ type Manager struct {
 	// that are still queued; they take a slot like an active row.
 	released map[string]bool
 
+	// fetching holds the jobs whose link is being re-resolved; the yt-dlp
+	// call runs outside mu, so this keeps one repair per job at a time.
+	fetchingMu sync.Mutex
+	fetching   map[string]bool
+
 	video videoHooks // zero value: the real yt-dlp lookup and page check; tests replace them
 
 	afterTokenRead func() // tests: runs in CaptureUndo between its read and the removal

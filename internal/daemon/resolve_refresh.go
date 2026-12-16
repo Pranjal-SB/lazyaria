@@ -13,6 +13,9 @@ import (
 // maxReResolves bounds how often one job's link is repaired by itself.
 const maxReResolves = 3
 
+// errLinkBeingFetched answers a re-resolve for a job that already has one running.
+var errLinkBeingFetched = &BadRequestError{errors.New("a new link for this job is already being fetched")}
+
 // entryOf is the job's private resolver entry, if it has one.
 func entryOf(j *store.Job) (resolverEntry, bool) {
 	var e resolverEntry
@@ -25,9 +28,26 @@ func entryOf(j *store.Job) (resolverEntry, bool) {
 
 // reResolve asks the resolver again for the job's page and points the job at
 // the new link and headers, keeping its progress and its resolver entry (with
-// the count raised). The resolver runs without mu.
+// the count raised). The resolver runs without mu; one re-resolve per job
+// runs at a time, and a second one is refused so the count stays exact.
 func (m *Manager) reResolve(ctx context.Context, id string) (*store.Job, error) {
 	ctx = context.WithoutCancel(ctx) // see Add
+	m.fetchingMu.Lock()
+	if m.fetching[id] {
+		m.fetchingMu.Unlock()
+		return nil, errLinkBeingFetched
+	}
+	if m.fetching == nil {
+		m.fetching = map[string]bool{}
+	}
+	m.fetching[id] = true
+	m.fetchingMu.Unlock()
+	defer func() {
+		m.fetchingMu.Lock()
+		delete(m.fetching, id)
+		m.fetchingMu.Unlock()
+	}()
+	// Read after taking the slot, so the count is the latest one.
 	j, err := m.st.GetJob(ctx, id)
 	if err != nil {
 		return nil, err
@@ -78,6 +98,10 @@ func (m *Manager) repairLink(ctx context.Context, id string) {
 	defer m.reresolving.Done()
 	_, err := m.reResolve(ctx, id)
 	if err == nil {
+		return
+	}
+	if errors.Is(err, errLinkBeingFetched) {
+		m.log.Debug("repair an expired link", "job", id, "err", err)
 		return
 	}
 	if !errors.Is(err, ErrNeedsVideoModule) {
