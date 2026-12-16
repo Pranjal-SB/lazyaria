@@ -335,7 +335,7 @@ const noYtdlpMessage = "yt-dlp was not found: install it with your package manag
 // resolveAdd turns a video page link into the one file it holds. A plain
 // link, or one yt-dlp has no extractor for, comes back unchanged; only an
 // add with Video set fails for those. It runs before the manager lock.
-func (m *Manager) resolveAdd(ctx context.Context, p AddParams) (AddParams, addExtra, error) {
+func (m *Manager) resolveAdd(ctx context.Context, p AddParams, cookies []cookieRecord) (AddParams, addExtra, error) {
 	var x addExtra
 	bad := func(msg string) (AddParams, addExtra, error) {
 		return p, x, &BadRequestError{errors.New(msg)}
@@ -370,7 +370,7 @@ func (m *Manager) resolveAdd(ctx context.Context, p AddParams) (AddParams, addEx
 	if err != nil {
 		return bad("video.default: " + err.Error())
 	}
-	pk, err := m.video.resolverFor(rep.Path, ytdlp.RuntimeArg(rep)).pick(ctx, page, sel, "")
+	pk, err := m.pickPage(ctx, rep, page, sel, cookies)
 	if errors.Is(err, ErrUnsupportedURL) {
 		if p.Video {
 			return bad(ErrUnsupportedURL.Error())
@@ -387,15 +387,18 @@ func (m *Manager) resolveAdd(ctx context.Context, p AddParams) (AddParams, addEx
 	if err != nil {
 		return p, x, err
 	}
+	if len(cookies) > 0 {
+		raw, err := json.Marshal(cookies)
+		if err != nil {
+			return p, x, err
+		}
+		x.cookies = string(raw)
+	}
 	var headers []string
 	if h := p.Options["header"]; h != "" {
 		headers = append(headers, h)
 	}
-	for _, k := range []string{"User-Agent", "Referer", "Cookie"} {
-		if v := pk.Headers[k]; v != "" && !strings.ContainsAny(v, "\r\n") {
-			headers = append(headers, k+": "+v)
-		}
-	}
+	headers = append(headers, pickHeaders(pk)...)
 	opts := maps.Clone(p.Options)
 	if opts == nil {
 		opts = map[string]string{}
@@ -410,4 +413,34 @@ func (m *Manager) resolveAdd(ctx context.Context, p AddParams) (AddParams, addEx
 	}
 	x.resolver = string(entry)
 	return p, x, nil
+}
+
+// pickPage runs the resolver for page. With cookies it hands yt-dlp a cookie
+// file that exists only for the call.
+func (m *Manager) pickPage(ctx context.Context, rep ytdlp.Report, page, sel string, cookies []cookieRecord) (pick, error) {
+	cookieFile := ""
+	if len(cookies) > 0 {
+		path, cleanup, err := writeCookieFile(m.RuntimeDir, cookies)
+		if err != nil {
+			return pick{}, err
+		}
+		defer cleanup()
+		cookieFile = path
+	}
+	return m.video.resolverFor(rep.Path, ytdlp.RuntimeArg(rep)).pick(ctx, page, sel, cookieFile)
+}
+
+// resolvedHeaders are the request headers a pick sets; a re-resolve replaces
+// exactly these and keeps any other header the job carries.
+var resolvedHeaders = []string{"User-Agent", "Referer", "Cookie"}
+
+// pickHeaders is the pick's headers as "Name: value" lines.
+func pickHeaders(pk pick) []string {
+	var out []string
+	for _, k := range resolvedHeaders {
+		if v := pk.Headers[k]; v != "" && !strings.ContainsAny(v, "\r\n") {
+			out = append(out, k+": "+v)
+		}
+	}
+	return out
 }

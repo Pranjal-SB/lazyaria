@@ -84,6 +84,12 @@ func (m *Manager) failed(ctx context.Context, j *store.Job, st engine.EngineStat
 	if f.kind == "disk-full" {
 		m.diskFull(ctx, j.Dir)
 	}
+	if e, ok := entryOf(j); ok && f.kind == "link-expired" && e.Count < maxReResolves {
+		// yt-dlp takes seconds: the repair runs without mu, after the
+		// failure is recorded, and refreshes the job when it succeeds.
+		m.reresolving.Add(1)
+		go m.repairLink(context.WithoutCancel(m.ctx), j.ID)
+	}
 	return j
 }
 

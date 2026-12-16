@@ -72,6 +72,9 @@ type Manager struct {
 	// now, outside mu; copies counts those copies (tests wait on it).
 	copying map[string]bool
 	copies  sync.WaitGroup
+
+	// reresolving counts the link repairs running outside mu (tests wait on it).
+	reresolving sync.WaitGroup
 }
 
 func NewManager(e engine.Engine, st *store.Store, s *config.Settings, bus *Bus, log *slog.Logger) *Manager {

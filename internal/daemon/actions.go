@@ -174,7 +174,7 @@ func (m *Manager) refresh(ctx context.Context, id, uri string, set map[string]st
 	}
 	newRef := ""
 	if j.EngineRef != nil {
-		r, restarted, err := m.e.ChangeURI(ctx, refOf(j), uri, set)
+		r, restarted, err := m.e.ChangeURI(ctx, refOf(j), uri, engineOptions(set))
 		if err != nil && !m.lost(ctx, refOf(j)) {
 			return nil, err
 		}

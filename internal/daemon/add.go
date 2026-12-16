@@ -40,7 +40,7 @@ type AddParams struct {
 // With reliability.duplicates = "skip" a duplicate returns *SkippedError
 // (with the existing job for a known link) and nothing is added.
 func (m *Manager) Add(ctx context.Context, p AddParams) (*store.Job, error) {
-	p, x, err := m.resolveAdd(ctx, p)
+	p, x, err := m.resolveAdd(ctx, p, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -53,6 +53,7 @@ type addExtra struct {
 	token, from, referrer string
 	alwaysRename          bool   // a taken name is renamed, whatever downloads.on_exists says: nobody is there to ask, and a web page must not trash the user's file
 	resolver              string // the job's private resolver entry (JSON); kept with the job, never sent to the engine
+	cookies               string // the page's cookies (JSON []cookieRecord), a secret option for re-resolving
 }
 
 func (m *Manager) add(ctx context.Context, p AddParams, x addExtra) (*store.Job, error) {
@@ -143,6 +144,9 @@ func (m *Manager) add(ctx context.Context, p AddParams, x addExtra) (*store.Job,
 	}
 	if x.resolver != "" {
 		j.Options[ResolverOption] = x.resolver
+	}
+	if x.cookies != "" {
+		j.Options["cookies"] = x.cookies
 	}
 	// Before the row: a crash in between leaves an orphan folder Reconcile clears.
 	if err := os.MkdirAll(stagingDir(j), 0o755); err != nil {
