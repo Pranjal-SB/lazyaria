@@ -1094,7 +1094,7 @@
     "live": true,
     "enum": [],
     "help": "Quality for video pages: best, 1080p, 720p, audio, or a raw yt-dlp selector starting with -S or -f .",
-    "not_used_yet": true
+    "not_used_yet": false
   },
   {
     "key": "video.ytdlp_path",

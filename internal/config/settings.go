@@ -162,7 +162,7 @@ type CaptureSettings struct {
 }
 
 type VideoSettings struct {
-	Default   string `toml:"default" default:"1080p" live:"true" kind:"video_selector" help:"Quality for video pages: best, 1080p, 720p, audio, or a raw yt-dlp selector starting with -S or -f ." unused:"true"`
+	Default   string `toml:"default" default:"1080p" live:"true" kind:"video_selector" help:"Quality for video pages: best, 1080p, 720p, audio, or a raw yt-dlp selector starting with -S or -f ."`
 	YtdlpPath string `toml:"ytdlp_path" default:"" live:"true" help:"Path of the yt-dlp binary; empty looks for yt-dlp on PATH."`
 	JSRuntime string `toml:"js_runtime" default:"auto" live:"true" enum:"auto|deno|node|quickjs|none" help:"JavaScript runtime yt-dlp uses for some sites; auto picks Deno, then Node, then QuickJS."`
 }

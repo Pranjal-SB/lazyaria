@@ -15,7 +15,7 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/textutil"
 )
 
-// Add runs `lazyaria add [--dir D] [--out F] [--paused] [--wait] [--force] <link|file.torrent|->...`.
+// Add runs `lazyaria add [--dir D] [--out F] [--paused] [--wait] [--force] [--video] <link|file.torrent|->...`.
 func Add(ctx context.Context, args []string, out, errOut io.Writer) int {
 	fs := newFlags("add", errOut)
 	dir := fs.String("dir", "", "download directory")
@@ -23,6 +23,7 @@ func Add(ctx context.Context, args []string, out, errOut io.Writer) int {
 	paused := fs.Bool("paused", false, "add the jobs paused")
 	wait := fs.Bool("wait", false, "wait until every job finishes; exit 1 if any fails")
 	force := fs.Bool("force", false, "add even if the link is already in the list")
+	video := fs.Bool("video", false, "treat each link as a video page and resolve it with yt-dlp")
 	pos, err := parseArgs(fs, args)
 	if err != nil {
 		return flagExit(err)
@@ -58,7 +59,7 @@ func Add(ctx context.Context, args []string, out, errOut io.Writer) int {
 
 	code, ids := exitOK, map[string]*store.Job{}
 	for i, r := range reqs {
-		r.Dir, r.Out, r.StartPaused, r.Force = *dir, *outName, *paused, *force
+		r.Dir, r.Out, r.StartPaused, r.Force, r.Video = *dir, *outName, *paused, *force, *video
 		j, err := c.Add(ctx, r)
 		if errors.Is(err, ipc.ErrCutOff) {
 			err = fmt.Errorf("%s: %w", links[i], err)

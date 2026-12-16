@@ -244,3 +244,16 @@ func TestAddWaitAsksOnlyForItsJobs(t *testing.T) {
 		t.Fatalf("snapshot asked for %v, want only the added job", f.snapIDs)
 	}
 }
+
+func TestAddVideoFlag(t *testing.T) {
+	f := startFake(t)
+	if code, _, errOut := run(t, Add, "", "--video", "https://a/watch?v=1"); code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut)
+	}
+	if !f.adds[0].Video {
+		t.Fatalf("Video not set: %+v", f.adds[0])
+	}
+	if code, _, _ := run(t, Add, "", "https://a/b"); code != 0 || f.adds[1].Video {
+		t.Fatalf("Video set without --video: %+v", f.adds[1])
+	}
+}

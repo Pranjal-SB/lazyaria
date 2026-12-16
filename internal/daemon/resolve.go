@@ -6,12 +6,20 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"mime"
+	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Pranjal-SB/lazyaria/internal/config"
+	"github.com/Pranjal-SB/lazyaria/internal/ytdlp"
 )
 
 const videoModuleMessage = "this page needs the video module, planned for a later release"
@@ -229,4 +237,177 @@ func sweepCookieFiles(runtimeDir string) {
 	for _, m := range matches {
 		_ = os.RemoveAll(m)
 	}
+}
+
+// ResolverOption is the job option that holds the private resolver entry. It
+// stays in the database with the job, is hidden on the wire and never goes to
+// the engine.
+const ResolverOption = "lazyaria-resolver"
+
+// engineOptions is opts without the options only lazyaria reads: the
+// engine rejects unknown keys.
+func engineOptions(opts map[string]string) map[string]string {
+	if _, ok := opts[ResolverOption]; !ok {
+		if _, ok := opts["cookies"]; !ok {
+			return opts
+		}
+	}
+	out := maps.Clone(opts)
+	delete(out, ResolverOption)
+	delete(out, "cookies")
+	return out
+}
+
+// resolverEntry is what ResolverOption holds.
+type resolverEntry struct {
+	Page     string `json:"page"`
+	Selector string `json:"selector"`
+	Kind     string `json:"kind"`
+	Version  string `json:"version"`
+	Count    int    `json:"count"` // re-resolves so far
+}
+
+const sniffTimeout = 3 * time.Second
+
+// videoHooks are the outside lookups of a resolving add; a nil one is the
+// real thing.
+type videoHooks struct {
+	detect      func(context.Context, config.Settings) ytdlp.Report
+	sniff       func(context.Context, string) bool
+	newResolver func(bin, runtimeArg string) resolver
+}
+
+func (h videoHooks) detectTools(ctx context.Context, s config.Settings) ytdlp.Report {
+	if h.detect != nil {
+		return h.detect(ctx, s)
+	}
+	return ytdlp.Detect(ctx, s)
+}
+
+func (h videoHooks) isPage(ctx context.Context, u string) bool {
+	if h.sniff != nil {
+		return h.sniff(ctx, u)
+	}
+	return sniffHTML(ctx, u)
+}
+
+func (h videoHooks) resolverFor(bin, runtimeArg string) resolver {
+	if h.newResolver != nil {
+		return h.newResolver(bin, runtimeArg)
+	}
+	return newResolver(bin, runtimeArg)
+}
+
+// sniffHTML reports whether a HEAD request answers text/html. Any failure
+// counts as no: the link then downloads as it always did.
+func sniffHTML(ctx context.Context, u string) bool {
+	ctx, cancel := context.WithTimeout(ctx, sniffTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodHead, u, nil)
+	if err != nil {
+		return false
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return false
+	}
+	resp.Body.Close()
+	mt, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+	return mt == "text/html"
+}
+
+// fileExts are the endings that mark a link as a file, not a page.
+var fileExts = map[string]bool{}
+
+func init() {
+	for e := range strings.FieldsSeq(`7z aac apk appimage avi bin bz2 deb dmg doc docx epub exe flac gz img iso jar jpeg jpg m4a m4v mkv mov mp3 mp4 msi odt ogg opus pdf pkg png ppt pptx rar rpm tar tgz torrent txt wav webm webp xls xlsx xz zip zst`) {
+		fileExts[e] = true
+	}
+}
+
+func hasFileExt(u string) bool {
+	p, err := url.Parse(u)
+	return err == nil && fileExts[strings.ToLower(strings.TrimPrefix(path.Ext(p.Path), "."))]
+}
+
+const noYtdlpMessage = "yt-dlp was not found: install it with your package manager or `pipx install yt-dlp`, or set video.ytdlp_path; run lazyaria doctor"
+
+// resolveAdd turns a video page link into the one file it holds. A plain
+// link, or one yt-dlp has no extractor for, comes back unchanged; only an
+// add with Video set fails for those. It runs before the manager lock.
+func (m *Manager) resolveAdd(ctx context.Context, p AddParams) (AddParams, addExtra, error) {
+	var x addExtra
+	bad := func(msg string) (AddParams, addExtra, error) {
+		return p, x, &BadRequestError{errors.New(msg)}
+	}
+	page := ""
+	if len(p.Torrent) == 0 && len(p.URIs) == 1 {
+		if u, err := url.Parse(p.URIs[0]); err == nil && u.Host != "" && (u.Scheme == "http" || u.Scheme == "https") {
+			page = p.URIs[0]
+		}
+	}
+	if page == "" {
+		if p.Video {
+			return bad("--video takes one http or https page link")
+		}
+		return p, x, nil
+	}
+	if !p.Video && hasFileExt(page) {
+		return p, x, nil
+	}
+	s := m.s.Load()
+	rep := m.video.detectTools(ctx, *s)
+	if !rep.Found() {
+		if p.Video {
+			return bad(noYtdlpMessage)
+		}
+		return p, x, nil
+	}
+	if !p.Video && !m.video.isPage(ctx, page) {
+		return p, x, nil
+	}
+	sel, err := ytdlp.Selector(s.Video.Default)
+	if err != nil {
+		return bad("video.default: " + err.Error())
+	}
+	pk, err := m.video.resolverFor(rep.Path, ytdlp.RuntimeArg(rep)).pick(ctx, page, sel, "")
+	if errors.Is(err, ErrUnsupportedURL) {
+		if p.Video {
+			return bad(ErrUnsupportedURL.Error())
+		}
+		return p, x, nil
+	}
+	if err != nil {
+		if _, ok := errors.AsType[*BadRequestError](err); ok {
+			return p, x, err
+		}
+		return p, x, &BadRequestError{err}
+	}
+	entry, err := json.Marshal(resolverEntry{Page: page, Selector: sel, Kind: "yt-dlp", Version: rep.Version})
+	if err != nil {
+		return p, x, err
+	}
+	var headers []string
+	if h := p.Options["header"]; h != "" {
+		headers = append(headers, h)
+	}
+	for _, k := range []string{"User-Agent", "Referer", "Cookie"} {
+		if v := pk.Headers[k]; v != "" && !strings.ContainsAny(v, "\r\n") {
+			headers = append(headers, k+": "+v)
+		}
+	}
+	opts := maps.Clone(p.Options)
+	if opts == nil {
+		opts = map[string]string{}
+	}
+	if len(headers) > 0 {
+		opts["header"] = strings.Join(headers, "\n")
+	}
+	p.Options = opts
+	p.URIs = []string{pk.URL}
+	if p.Out == "" && pk.Title != "" && pk.Ext != "" {
+		p.Out = pk.Title + "." + pk.Ext
+	}
+	x.resolver = string(entry)
+	return p, x, nil
 }

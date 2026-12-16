@@ -14,6 +14,7 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/engine"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
+	"github.com/Pranjal-SB/lazyaria/internal/ytdlp"
 )
 
 // fakeEngine keeps downloads in a map and records every call.
@@ -249,6 +250,8 @@ func newRig(t testing.TB) *rig {
 	r := &rig{e: newFakeEngine(), st: st, bus: NewBus(512), clk: &clock{t: time.UnixMilli(1_800_000_000_000)}, dir: t.TempDir()}
 	r.m = NewManager(r.e, st, s, r.bus, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	r.m.now = r.clk.now
+	// No yt-dlp by default, so a link never leaves the machine in a test.
+	r.m.video = videoHooks{detect: func(context.Context, config.Settings) ytdlp.Report { return ytdlp.Report{} }}
 	r.m.free = func(string) (uint64, error) { return 1 << 50, nil }
 	r.m.dev = func(string) (uint64, error) { return 7, nil }
 	r.m.alloc = func(string) string { return "falloc" }

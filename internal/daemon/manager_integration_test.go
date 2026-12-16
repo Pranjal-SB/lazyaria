@@ -15,6 +15,7 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 	"github.com/Pranjal-SB/lazyaria/internal/supervisor"
 	"github.com/Pranjal-SB/lazyaria/internal/testutil"
+	"github.com/Pranjal-SB/lazyaria/internal/ytdlp"
 )
 
 // liveDaemon is a manager on a real supervised aria2c.
@@ -52,6 +53,7 @@ func startLive(t *testing.T, st *store.Store, root string, tweak func(*config.Se
 		t.Fatal(err)
 	}
 	d := &liveDaemon{m: NewManager(e, st, s, NewBus(512), log), e: e, done: make(chan struct{})}
+	d.m.video = videoHooks{detect: func(context.Context, config.Settings) ytdlp.Report { return ytdlp.Report{} }}
 	if setup != nil {
 		setup(d.m)
 	}

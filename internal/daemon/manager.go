@@ -35,6 +35,9 @@ type Manager struct {
 	// else may then remove downloads, and such a removal is respected
 	// instead of re-added. Set it before Run.
 	Attach bool
+	// RuntimeDir is where cookie folders for yt-dlp live; a start clears
+	// the ones a crashed daemon left. Empty skips the sweep.
+	RuntimeDir string
 
 	now   func() time.Time
 	free  func(dir string) (uint64, error)
@@ -56,6 +59,8 @@ type Manager struct {
 	// released holds the job IDs the scheduler (or aria2 on its own) let run
 	// that are still queued; they take a slot like an active row.
 	released map[string]bool
+
+	video videoHooks // zero value: the real yt-dlp lookup and page check; tests replace them
 
 	afterTokenRead func() // tests: runs in CaptureUndo between its read and the removal
 
