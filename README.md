@@ -101,7 +101,8 @@ More in [Your first download](docs/getting-started/first-download.md).
 
 ## Coming next
 
-- Video downloads through yt-dlp.
+- The full video module. Video pages whose video is a single file work
+  today; everything else is still to come.
 - Named queues, themes and scheduled downloads.
 
 ## Documentation
@@ -146,6 +147,11 @@ go generate .
 ```
 
 A test fails when the generated pages are out of date.
+
+## Video downloads
+
+Video downloads use yt-dlp. Only download what you have the right to.
+Some sites forbid downloading, and lazyaria does not bypass DRM.
 
 ## Licence
 
