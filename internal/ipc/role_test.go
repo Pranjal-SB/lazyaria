@@ -108,6 +108,71 @@ func TestCaptureUnknownFieldRejected(t *testing.T) {
 	}
 }
 
+func TestCapturePageRole(t *testing.T) {
+	c := &conn{}
+	if c.allowed("capture.page") || !c.allowed("jobs.add") {
+		t.Fatal("a plain connection must not reach capture.page")
+	}
+	c.capture.Store(true)
+	if !c.allowed("capture.page") || c.allowed("jobs.add") || c.allowed("jobs.refresh_uri") || c.allowed("jobs.snapshot") {
+		t.Fatal("a capture connection reaches capture.page, never jobs.*")
+	}
+}
+
+func TestCapturePageOverSocket(t *testing.T) {
+	f := newFake()
+	_, p := serve(t, f)
+	c := dialCapture(t, p)
+	ctx := context.Background()
+	in := daemon.CapturePageParams{
+		URL: "https://h/again", UserAgent: "UA", Browser: "chromium",
+		Cookies: []daemon.CaptureCookie{{Name: "sid", Value: "v", Domain: ".h", Path: "/", Secure: true, HTTPOnly: true, Expires: 1893456000.5}},
+	}
+	res, err := c.CapturePage(ctx, in)
+	if err != nil || !res.Refreshed || res.Item.Token != "tok" {
+		t.Fatalf("res %+v err %v", res, err)
+	}
+	f.mu.Lock()
+	got := f.pages
+	f.mu.Unlock()
+	if len(got) != 1 || len(got[0].Cookies) != 1 || got[0].Cookies[0] != in.Cookies[0] || got[0].UserAgent != "UA" {
+		t.Fatalf("handler saw %+v", got)
+	}
+	// jobs.* stays denied on the same connection.
+	if _, err := c.Add(ctx, daemon.AddParams{URIs: []string{"https://h/f"}}); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("jobs.add on a capture connection: %v", err)
+	}
+	// A plain connection may not call it.
+	plain, err := Dial(ctx, p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer plain.Close()
+	if _, err := plain.CapturePage(ctx, in); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("plain connection: %v", err)
+	}
+}
+
+// The page can never choose these, so the strict decode must refuse them.
+func TestCapturePageUnknownFieldRejected(t *testing.T) {
+	for _, k := range []string{"dir", "options", "force", "start_paused"} {
+		f := newFake()
+		_, p := serve(t, f)
+		c := dialCapture(t, p)
+		err := c.call(context.Background(), "capture.page", map[string]any{"url": "https://h/v", "browser": "chromium", k: "x"}, nil)
+		var e *jrpc2.Error
+		if !errors.As(err, &e) || e.Code != jrpc2.InvalidParams {
+			t.Fatalf("%s: err = %v, want InvalidParams", k, err)
+		}
+		f.mu.Lock()
+		n := len(f.pages)
+		f.mu.Unlock()
+		if n != 0 {
+			t.Fatalf("%s: the handler ran", k)
+		}
+	}
+}
+
 func TestCaptureRepliesRedacted(t *testing.T) {
 	f := newFake()
 	watcher, p := serve(t, f)

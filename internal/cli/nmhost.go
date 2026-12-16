@@ -51,7 +51,7 @@ func NMHost(ctx context.Context, args []string, out, errOut io.Writer) int {
 			}
 			return nil, err
 		}
-		c.Redial = nil // capture.add must never be sent twice
+		c.Redial = nil // capture.add and capture.page must never be sent twice
 		return c, nil
 	}
 	if err := browser.Serve(ctx, stdin, out, dial, buildinfo.Version, log); err != nil {

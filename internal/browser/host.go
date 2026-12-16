@@ -33,9 +33,10 @@ func (e *ConfigError) Unwrap() error { return e.Err }
 // cannot hang the host and the extension; tests shorten it.
 var callTimeout = 30 * time.Second
 
-// Capturer is the daemon side of the host: the four capture calls.
+// Capturer is the daemon side of the host: the capture calls.
 type Capturer interface {
 	CaptureAdd(context.Context, daemon.CaptureParams) (daemon.CaptureResult, error)
+	CapturePage(context.Context, daemon.CapturePageParams) (daemon.CaptureResult, error)
 	CaptureStart(context.Context, string) (daemon.CaptureItem, error)
 	CaptureUndo(context.Context, string) error
 	CaptureStatus(context.Context, []string) ([]daemon.CaptureItem, error)
@@ -121,6 +122,9 @@ func (h *host) handle(ctx context.Context, raw []byte) Reply {
 	}
 	if req.Capture != nil {
 		h.cookie = req.Capture.Cookie
+		if pg := req.Capture.Page; pg != nil {
+			h.cookie = pageCookies(pg.Cookies)
+		}
 	}
 	if err != nil {
 		h.log.Warn("nm-host: bad message", "err", h.scrub(err.Error()))
@@ -135,8 +139,15 @@ func (h *host) handle(ctx context.Context, raw []byte) Reply {
 	if req.Type == "capture" && req.Capture == nil {
 		return h.fail(ErrBadRequest, "The capture message had no download in it. Restart the browser to update the extension.")
 	}
+	page := req.Type == "capture" && req.Capture.Page != nil
+	if page && req.Capture.CaptureParams != (daemon.CaptureParams{}) {
+		return h.fail(ErrBadRequest, "The capture message held both a download and a page. Restart the browser to update the extension.")
+	}
+	if page {
+		req.Type = "page"
+	}
 	switch req.Type {
-	case "capture", "start", "undo", "status":
+	case "capture", "page", "start", "undo", "status":
 	default:
 		return h.fail(ErrBadRequest, fmt.Sprintf("lazyaria does not know the message type %q. Restart the browser to update the extension.", req.Type))
 	}
@@ -151,8 +162,13 @@ func (h *host) handle(ctx context.Context, raw []byte) Reply {
 	switch req.Type {
 	case "capture":
 		var res daemon.CaptureResult
-		if res, err = h.cap.CaptureAdd(ctx, *req.Capture); err == nil {
+		if res, err = h.cap.CaptureAdd(ctx, req.Capture.CaptureParams); err == nil {
 			r.Outcome, r.Item = res.Outcome, &res.Item
+		}
+	case "page":
+		var res daemon.CaptureResult
+		if res, err = h.cap.CapturePage(ctx, *req.Capture.Page); err == nil {
+			r.Outcome, r.Item, r.Refreshed = res.Outcome, &res.Item, res.Refreshed
 		}
 	case "start":
 		var it daemon.CaptureItem
@@ -168,6 +184,16 @@ func (h *host) handle(ctx context.Context, raw []byte) Reply {
 		return h.fromErr(req.Type, err)
 	}
 	return r
+}
+
+// pageCookies is a page's cookies as one Cookie header value, so scrub can
+// keep every cookie value out of text that leaves the host.
+func pageCookies(cs []daemon.CaptureCookie) string {
+	parts := make([]string, 0, len(cs))
+	for _, c := range cs {
+		parts = append(parts, c.Name+"="+c.Value)
+	}
+	return strings.Join(parts, "; ")
 }
 
 func (h *host) protocolText(got int) string {
@@ -194,7 +220,7 @@ func (h *host) fromErr(typ string, err error) Reply {
 		sent := h.cap != nil // false: the dial itself timed out
 		h.close()
 		h.cap = nil
-		if typ == "capture" && sent {
+		if (typ == "capture" || typ == "page") && sent {
 			return h.fail(ErrInternal, "lazyaria did not answer in time, so the download may have been added. Check `laria list` before clicking again.")
 		}
 		return h.fail(ErrUnreachable, "lazyaria did not answer in time. Run `laria doctor`, then try again.")
@@ -206,6 +232,8 @@ func (h *host) fromErr(typ string, err error) Reply {
 		return h.fail(ErrFinished, "The download has finished, so it can no longer be undone. Remove it in lazyaria if you do not want it.")
 	case errors.As(err, &ns):
 		return h.fail(ErrNoSpace, ns.Error()+", then click the download again.")
+	case errors.As(err, &bad) && typ == "page":
+		return h.fail(ErrBadRequest, bad.Error()) // the daemon's own words: it says what to do
 	case errors.As(err, &bad):
 		return h.fail(ErrBadRequest, "lazyaria refused this download: "+bad.Error()+". Add the link in lazyaria by hand.")
 	case errors.As(err, &pm):
