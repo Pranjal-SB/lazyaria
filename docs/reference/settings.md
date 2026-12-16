@@ -212,6 +212,14 @@ warning.
 |---|---|---|---|
 | `capture.confirm` | `never` | now | Downloads sent from a browser: never asks and starts them; ask adds them paused and the browser asks. One of: `never`, `ask`. |
 
+## video
+
+| Setting | Default | Applies | Description |
+|---|---|---|---|
+| `video.default` | `1080p` | now | Quality for video pages: best, 1080p, 720p, audio, or a raw yt-dlp selector starting with -S or -f . *Not used yet.* |
+| `video.ytdlp_path` | empty | now | Path of the yt-dlp binary; empty looks for yt-dlp on PATH. |
+| `video.js_runtime` | `auto` | now | JavaScript runtime yt-dlp uses for some sites; auto picks Deno, then Node, then QuickJS. One of: `auto`, `deno`, `node`, `quickjs`, `none`. |
+
 ## log
 
 | Setting | Default | Applies | Description |

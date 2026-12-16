@@ -42,6 +42,9 @@ func TestDefaults(t *testing.T) {
 		{"ui.units", "iec"},
 		{"daemon.mode", "on-demand"},
 		{"retry.backoff_factor", 2.0},
+		{"video.default", "1080p"},
+		{"video.ytdlp_path", ""},
+		{"video.js_runtime", "auto"},
 	} {
 		if got := find(t, es, c.k).Value; got != c.v {
 			t.Errorf("%s = %#v, want %#v", c.k, got, c.v)
@@ -85,6 +88,19 @@ func TestPrecedence(t *testing.T) {
 	s, es, _, _ := Load(p, nil, nil, nil)
 	if s.Downloads.MaxConcurrent != 3 || find(t, es, "downloads.max_concurrent").Source.String() != "file" {
 		t.Error("file layer wrong")
+	}
+}
+
+func TestVideoDefault(t *testing.T) {
+	for _, v := range []string{"best", "720p", "audio", "-S res:480", "-f bv*+ba"} {
+		s, _, _, err := Load("", nil, nil, map[string]string{"video.default": v})
+		if err != nil || s.Video.Default != v {
+			t.Errorf("video.default %q: %v", v, err)
+		}
+	}
+	_, _, _, err := Load("", nil, nil, map[string]string{"video.default": "4k"})
+	if err == nil || !strings.Contains(err.Error(), "video.default") {
+		t.Fatalf("err = %v", err)
 	}
 }
 

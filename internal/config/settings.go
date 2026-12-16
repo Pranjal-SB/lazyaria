@@ -21,6 +21,7 @@ type Settings struct {
 	UI          UISettings          `toml:"ui"`
 	Updates     UpdatesSettings     `toml:"updates"`
 	Capture     CaptureSettings     `toml:"capture"`
+	Video       VideoSettings       `toml:"video"`
 
 	// Keys maps an action (one of KeyActions) to the keys that replace its
 	// default ones in the terminal interface.
@@ -158,6 +159,12 @@ type UISettings struct {
 
 type CaptureSettings struct {
 	Confirm string `toml:"confirm" default:"never" live:"true" enum:"never|ask" help:"Downloads sent from a browser: never asks and starts them; ask adds them paused and the browser asks."`
+}
+
+type VideoSettings struct {
+	Default   string `toml:"default" default:"1080p" live:"true" kind:"video_selector" help:"Quality for video pages: best, 1080p, 720p, audio, or a raw yt-dlp selector starting with -S or -f ." unused:"true"`
+	YtdlpPath string `toml:"ytdlp_path" default:"" live:"true" help:"Path of the yt-dlp binary; empty looks for yt-dlp on PATH."`
+	JSRuntime string `toml:"js_runtime" default:"auto" live:"true" enum:"auto|deno|node|quickjs|none" help:"JavaScript runtime yt-dlp uses for some sites; auto picks Deno, then Node, then QuickJS."`
 }
 
 type UpdatesSettings struct {
