@@ -74,6 +74,27 @@ check() {
 	echo "$out" | grep -q "Open magnet links" && fail "asked about magnet links with no terminal"
 	[ ! -e "$HOME/.local/share/applications/in.psbhatnagar.lazyaria.desktop" ] || fail "app entry installed without asking"
 
+	echo "== yt-dlp and a JavaScript runtime: hints without a terminal, no question"
+	echo "$out" | grep -q "yt-dlp is optional" || fail "no yt-dlp hint"
+	echo "$out" | grep -q "Install it now with" && fail "asked to install with no terminal"
+	mkdir -p /tmp/fakeyt
+	printf '#!/bin/sh\necho 2026.12.12\n' >/tmp/fakeyt/yt-dlp
+	printf '#!/bin/sh\necho v22.1.0\n' >/tmp/fakeyt/node
+	chmod +x /tmp/fakeyt/yt-dlp /tmp/fakeyt/node
+	out=$(cat /install.sh | PATH=/tmp/fakeyt:$PATH sh 2>&1) || fail "install with yt-dlp and node: $out"
+	echo "$out" | grep -q "yt-dlp is optional" && fail "yt-dlp hint though yt-dlp is installed"
+	echo "$out" | grep -q "JavaScript runtime" && fail "runtime hint though node is installed"
+	rm /tmp/fakeyt/node
+	out=$(cat /install.sh | PATH=/tmp/fakeyt:$PATH sh 2>&1) || fail "install with yt-dlp only: $out"
+	echo "$out" | grep -q "need a JavaScript runtime" || fail "no runtime hint"
+	out=$(PATH=/tmp/fakeyt:$PATH sh /install.sh --no-js-runtime </dev/null 2>&1) || fail "--no-js-runtime: $out"
+	echo "$out" | grep -q "JavaScript runtime" && fail "--no-js-runtime still spoke"
+	out=$(sh /install.sh --no-ytdlp </dev/null 2>&1) || fail "--no-ytdlp: $out"
+	echo "$out" | grep -q "yt-dlp" && fail "--no-ytdlp still spoke"
+	if out=$(sh /install.sh --js-runtime ruby </dev/null 2>&1); then fail "bad runtime accepted"; fi
+	echo "$out" | grep -q "takes deno, node, quickjs or none" || fail "no runtime message: $out"
+	rm -rf /tmp/fakeyt
+
 	echo "== a browser that is broken still gets the hint"
 	# A chromium on PATH with a profile, and a host file that is not ours: status exits 1.
 	mkdir -p /tmp/fakebin "$HOME/.config/chromium/Default" "$HOME/.config/chromium/NativeMessagingHosts"
