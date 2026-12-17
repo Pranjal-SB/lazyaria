@@ -100,7 +100,7 @@ test('a reload mid-page and a scroll back up leave the right rows done and waiti
     await jumpTo(page, 'refresh.html', 0.45);
     await settle(page, 'refresh.html');
     await until(page, /Finished 3/);
-    assert.equal(await count('Waiting'), 8); // crash-safe, the three after it and the four on the roadmap
+    assert.equal(await count('Waiting'), 8); // crash-safe, the six after it and the roadmap
   });
 });
 
@@ -281,14 +281,14 @@ test('Coming next shows the Waiting tab with the roadmap rows; the end of the pa
     await ready(page);
     await jumpTo(page, 'roadmap', 0.5);
     await settle(page, 'roadmap');
-    await until(page, /video\.html[\s\S]*v0\.4/);
+    await until(page, /scheduler\.html[\s\S]*v0\.5/);
     assert.match(await text(page), /Waiting \d+/);
     assert.match(await text(page), /╭─ Waiting/);
     await shot(page, '5-roadmap');
     await jumpTo(page, 'install.sh', 0.5);
     await settle(page, 'install.sh');
     await until(page, /╭─ Finished/);
-    assert.match(await text(page), /Finished 10/);
+    assert.match(await text(page), /Finished 11/);
     await page.waitForTimeout(400);
     await shot(page, '6-install');
   });

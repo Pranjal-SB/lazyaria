@@ -96,11 +96,11 @@
   },
   {
     "file": "video.html",
-    "title": "Video downloads through yt-dlp.",
+    "title": "Video pages.",
     "beat": "plain",
-    "status": "waiting",
+    "status": "released",
     "milestone": "v0.4",
-    "docs": "",
+    "docs": "/docs/guides/browser-capture/",
     "size": 20480,
     "order": 10
   },
