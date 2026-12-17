@@ -1,0 +1,11 @@
+{
+  "_type": "video",
+  "id": "hls-stream",
+  "title": "A live stream",
+  "ext": "mp4",
+  "protocol": "m3u8_native",
+  "url": "https://example.com/master.m3u8",
+  "http_headers": {
+    "User-Agent": "Mozilla/5.0"
+  }
+}

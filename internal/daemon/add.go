@@ -30,6 +30,9 @@ type AddParams struct {
 	Total       int64             `json:"total,omitempty"` // size when the caller already knows it; 0 = unknown
 	// Confirm applies capture.confirm: with "ask" the job is added paused, as a browser capture is.
 	Confirm bool `json:"confirm,omitempty"`
+	// Video resolves the link as a video page through yt-dlp without first
+	// checking that it is a web page.
+	Video bool `json:"video,omitempty"`
 }
 
 // Add stores the job, with its gid, first and only then hands it to the
@@ -37,14 +40,20 @@ type AddParams struct {
 // With reliability.duplicates = "skip" a duplicate returns *SkippedError
 // (with the existing job for a known link) and nothing is added.
 func (m *Manager) Add(ctx context.Context, p AddParams) (*store.Job, error) {
-	return m.add(ctx, p, addExtra{})
+	p, x, err := m.resolveAdd(ctx, p, nil)
+	if err != nil {
+		return nil, err
+	}
+	return m.add(ctx, p, x)
 }
 
 // addExtra is what a browser capture adds to a plain add. It is set on the
 // row in the same insert.
 type addExtra struct {
 	token, from, referrer string
-	alwaysRename          bool // a taken name is renamed, whatever downloads.on_exists says: nobody is there to ask, and a web page must not trash the user's file
+	alwaysRename          bool   // a taken name is renamed, whatever downloads.on_exists says: nobody is there to ask, and a web page must not trash the user's file
+	resolver              string // the job's private resolver entry (JSON); kept with the job, never sent to the engine
+	cookies               string // the page's cookies (JSON []cookieRecord), a secret option for re-resolving
 }
 
 func (m *Manager) add(ctx context.Context, p AddParams, x addExtra) (*store.Job, error) {
@@ -132,6 +141,12 @@ func (m *Manager) add(ctx context.Context, p AddParams, x addExtra) (*store.Job,
 	}
 	if x.referrer != "" {
 		j.Referrer = &x.referrer
+	}
+	if x.resolver != "" {
+		j.Options[ResolverOption] = x.resolver
+	}
+	if x.cookies != "" {
+		j.Options["cookies"] = x.cookies
 	}
 	// Before the row: a crash in between leaves an orphan folder Reconcile clears.
 	if err := os.MkdirAll(stagingDir(j), 0o755); err != nil {
@@ -290,7 +305,7 @@ func (m *Manager) newJob(dir string, p AddParams, paused bool) *store.Job {
 }
 
 func (m *Manager) request(j *store.Job, paused bool) engine.AddRequest {
-	req := engine.AddRequest{URIs: j.URIs, Torrent: j.Torrent, Dir: workDir(j), Options: j.Options, Paused: paused}
+	req := engine.AddRequest{URIs: j.URIs, Torrent: j.Torrent, Dir: workDir(j), Options: engineOptions(j.Options), Paused: paused}
 	if j.Out != nil {
 		req.Out = *j.Out
 	}

@@ -54,7 +54,7 @@ func TestDoctorChecks(t *testing.T) {
 	if !ok || a.OK || !strings.Contains(a.Fix, "sudo pacman -S aria2") {
 		t.Errorf("aria2c row = %+v", a)
 	}
-	for _, name := range []string{"runtime dir", "socket", "daemon", "database", "download dir", "xattr", "logind", "terminal", "proxy", "tls", "yt-dlp", "ffmpeg", "notify-send", "wl-paste"} {
+	for _, name := range []string{"runtime dir", "socket", "daemon", "database", "download dir", "xattr", "logind", "terminal", "proxy", "tls", "yt-dlp", "js runtime", "yt-dlp-ejs", "ffmpeg", "notify-send", "wl-paste"} {
 		if _, ok := m[name]; !ok {
 			t.Errorf("missing check %q", name)
 		}
@@ -65,6 +65,30 @@ func TestDoctorChecks(t *testing.T) {
 	}
 	if !m["yt-dlp"].OK {
 		t.Error("optional tools never fail the doctor")
+	}
+}
+
+func TestDoctorVideoRows(t *testing.T) {
+	isolate(t)
+	bin := t.TempDir()
+	script := func(name, body string) {
+		if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	script("yt-dlp", `if [ "$1" = "--version" ]; then echo 2020.01.01; exit 0; fi
+echo '[debug] Optional libraries: yt_dlp_ejs-0.9.0'; exit 2`)
+	script("node", "echo v22.1.0")
+	t.Setenv("PATH", bin)
+	_, m := doctorJSON(t)
+	if y := m["yt-dlp"]; !y.OK || !strings.Contains(y.Detail, "2020.01.01") || y.Fix == "" {
+		t.Errorf("yt-dlp row = %+v, want an old-version fix", y)
+	}
+	if r := m["js runtime"]; !r.OK || !strings.Contains(r.Detail, "node 22.1.0") {
+		t.Errorf("js runtime row = %+v", r)
+	}
+	if e := m["yt-dlp-ejs"]; !e.OK || e.Detail != "installed" {
+		t.Errorf("yt-dlp-ejs row = %+v", e)
 	}
 }
 

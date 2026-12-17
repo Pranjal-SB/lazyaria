@@ -53,6 +53,10 @@ func (c *conn) methods() handler.Map {
 			r, err := h.Capture(ctx, p)
 			return r, toWire(err)
 		}),
+		"capture.page": strict(func(ctx context.Context, p daemon.CapturePageParams) (daemon.CaptureResult, error) {
+			r, err := h.CapturePage(ctx, p)
+			return r, toWire(err)
+		}),
 		"capture.start": strict(func(ctx context.Context, p CaptureTokenParams) (CaptureItemResult, error) {
 			it, err := h.CaptureStart(ctx, p.Token)
 			return CaptureItemResult{Item: it}, toWire(err)

@@ -3,6 +3,25 @@
 All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- Video page links resolve through yt-dlp, for pages whose video is a
+  single file. `laria add --video <page>` forces it for a link.
+- A "Download video with lazyaria" context menu item and a "Download
+  this page's video" button in the toolbar popup.
+- `laria doctor` rows for yt-dlp, its age and a JavaScript runtime.
+- Installer flags `--with-ytdlp`, `--no-ytdlp`, `--js-runtime` and
+  `--no-js-runtime`.
+- The first-run screen offers the JavaScript runtime.
+- Settings `video.default`, `video.ytdlp_path` and `video.js_runtime`.
+
+### Fixed
+
+- An expired video link repairs itself, up to three times.
+- Clicking the same video page again renews its link.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added

@@ -1,0 +1,23 @@
+{
+  "_type": "video",
+  "id": "abc",
+  "title": "A clip",
+  "ext": "mp4",
+  "protocol": "https",
+  "url": "https://media.example.com/clip.mp4?token=abc",
+  "http_headers": {
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64)",
+    "Accept": "text/html",
+    "Referer": "https://example.com/watch",
+    "Sec-Fetch-Mode": "navigate"
+  },
+  "cookies": "session=abc123",
+  "formats": [
+    {
+      "format_id": "1080",
+      "ext": "mp4",
+      "protocol": "https",
+      "url": "https://media.example.com/clip.mp4"
+    }
+  ]
+}

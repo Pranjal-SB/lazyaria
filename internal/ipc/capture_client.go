@@ -30,6 +30,13 @@ func (c *Client) CaptureAdd(ctx context.Context, p daemon.CaptureParams) (daemon
 	return r, err
 }
 
+// CapturePage sends a video page. It is never sent twice, like CaptureAdd.
+func (c *Client) CapturePage(ctx context.Context, p daemon.CapturePageParams) (daemon.CaptureResult, error) {
+	var r daemon.CaptureResult
+	err := c.call(ctx, "capture.page", p, &r)
+	return r, err
+}
+
 func (c *Client) CaptureStart(ctx context.Context, token string) (daemon.CaptureItem, error) {
 	var r CaptureItemResult
 	err := c.call(ctx, "capture.start", CaptureTokenParams{Token: token}, &r)

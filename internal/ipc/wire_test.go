@@ -61,8 +61,8 @@ func TestWireKeys(t *testing.T) {
 	}
 
 	sameKeys(t, "AddParams", keys(t, daemon.AddParams{URIs: []string{"u"}, Torrent: []byte{1}, Dir: "d", Out: "o",
-		Options: map[string]string{"k": "v"}, StartPaused: true, Force: true, Total: 1}),
-		"uris torrent_b64 dir out options start_paused force total")
+		Options: map[string]string{"k": "v"}, StartPaused: true, Force: true, Total: 1, Video: true}),
+		"uris torrent_b64 dir out options start_paused force total video")
 	sameKeys(t, "DuplicateError", keys(t, &daemon.DuplicateError{Existing: job, Path: "p"}), "existing_job path")
 	sameKeys(t, "ExistsError", keys(t, &daemon.ExistsError{Path: "p"}), "path")
 	sameKeys(t, "NoSpaceError", keys(t, &daemon.NoSpaceError{Dir: "d"}), "dir need free")
@@ -122,5 +122,19 @@ func TestExistsErrorCrossesTheWire(t *testing.T) {
 	_, err := c.Add(context.Background(), daemon.AddParams{URIs: []string{"https://example.com/a.bin"}})
 	if ex, ok := errors.AsType[*daemon.ExistsError](err); !ok || ex.Path != "/dl/a.bin" {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestResolverEntryHiddenOnTheWire(t *testing.T) {
+	j := &store.Job{ID: "x", Options: map[string]string{daemon.ResolverOption: "{\"page\":\"https://p\"}", "cookies": "sid=1", "split": "4"}}
+	got := redact(j)
+	if _, ok := got.Options[daemon.ResolverOption]; ok {
+		t.Error("resolver entry on the wire")
+	}
+	if got.Options["cookies"] != "***" || got.Options["split"] != "4" {
+		t.Errorf("options = %v", got.Options)
+	}
+	if _, ok := j.Options[daemon.ResolverOption]; !ok {
+		t.Error("redaction removed the entry from the daemon's job")
 	}
 }

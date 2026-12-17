@@ -31,9 +31,31 @@ type CaptureItem struct {
 	Total int64       `json:"total"` // 0 = unknown
 }
 
+// CaptureCookie is one cookie of a video page, in the field names the
+// extension sends (the browser's cookie record).
+type CaptureCookie struct {
+	Name     string  `json:"name"`
+	Value    string  `json:"value"`
+	Domain   string  `json:"domain"`
+	Path     string  `json:"path"`
+	Secure   bool    `json:"secure"`
+	HTTPOnly bool    `json:"httpOnly"`
+	Expires  float64 `json:"expirationDate,omitempty"` // seconds since the epoch; absent for a session cookie
+}
+
+// CapturePageParams is a video page the browser extension sent. The page
+// can choose none of folder, aria2 options, force or start_paused.
+type CapturePageParams struct {
+	URL       string          `json:"url"`
+	Cookies   []CaptureCookie `json:"cookies"`
+	UserAgent string          `json:"user_agent"`
+	Browser   string          `json:"browser"`
+}
+
 type CaptureResult struct {
-	Outcome string      `json:"outcome"`
-	Item    CaptureItem `json:"item"`
+	Outcome   string      `json:"outcome"`
+	Item      CaptureItem `json:"item"`
+	Refreshed bool        `json:"refreshed,omitempty"` // the page was already queued and its link was renewed
 }
 
 const (

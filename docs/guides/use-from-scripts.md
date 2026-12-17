@@ -72,6 +72,20 @@ printf 'see https://example.com/a.bin and\nhttps://example.com/b.bin\n' | lazyar
 
 If standard input holds no link at all, `add` exits with 2.
 
+## Add a video page
+
+`add --video` treats each link as a video page and resolves it with
+yt-dlp:
+
+```sh
+lazyaria add --video https://example.com/watch/123
+```
+
+Without `--video`, a plain link is never sent to yt-dlp, unless the page
+is HTML and yt-dlp is installed. See
+[Capture downloads from your browser](browser-capture.md#video-pages) for
+what yt-dlp needs.
+
 ## Read the state as JSON
 
 `list`, `status`, `doctor` and `config list` take `--json`. The output is

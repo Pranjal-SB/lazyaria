@@ -14,7 +14,7 @@ import (
 
 const (
 	firstRunMaxW   = 76
-	firstRunLabelW = 8 // "Glyphs" and "Mouse", padded
+	firstRunLabelW = 8 // "Glyphs", "Mouse" and "Runtime", padded
 )
 
 var (
@@ -37,6 +37,25 @@ func (m Model) glyphNote(i int) string {
 		s += "  " + noteNerdFont
 	}
 	return s
+}
+
+// videoNote says whether yt-dlp was found, and how to get it when not.
+func (m Model) videoNote() string {
+	if v := m.first.video; v.Found() {
+		if v.Version == "" {
+			return textVideoFound
+		}
+		return fmt.Sprintf(fmtVideoFound, v.Version)
+	}
+	return textVideoMissing
+}
+
+// runtimeNote says which runtime auto finds, or that none is usable.
+func (m Model) runtimeNote() string {
+	if r := m.first.video.Runtime; r.OK {
+		return fmt.Sprintf(fmtRuntimeFound, r.Name, r.Version)
+	}
+	return textRuntimeNone
 }
 
 // firstRunView draws the screen at most maxW by maxH, with its clickable
@@ -119,6 +138,10 @@ func (m Model) firstRunLines(w, level int) ([]string, []hitArea) {
 	}
 	choice(frMouse, labelMouse, mouseChoices, mouseNotes[f.choice[0]])
 	choice(frGlyphs, labelGlyphs, glyphChoices, m.glyphNote(f.choice[1]))
+	if f.offered(frRuntime) {
+		choice(frRuntime, labelRuntime, runtimeChoices, m.runtimeNote())
+	}
+	add(fmt.Sprintf("%-*s", firstRunLabelW, labelVideo) + " " + t.muted.Render(truncate(m.videoNote(), max(in-firstRunLabelW-1, 0), t.G.ellipsis)))
 	if level == 0 {
 		spacer()
 		for _, l := range strings.Split(ansi.Wordwrap(textLater, in, ""), "\n") {

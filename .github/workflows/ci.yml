@@ -125,6 +125,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y aria2
 
+      # The video page tests resolve a local page with a real yt-dlp. The
+      # distribution package is too old for that, so pipx installs a release.
+      - name: Install yt-dlp
+        run: pipx install yt-dlp==2026.12.12
+
       # The disk-full test mounts a tmpfs in a user namespace. Ubuntu's
       # AppArmor blocks that by default. The run is strict, so if this step
       # cannot lift the block it fails here, not later in the test.

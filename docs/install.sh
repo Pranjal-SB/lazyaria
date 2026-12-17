@@ -18,6 +18,11 @@ usage: install.sh [options]
   --no-laria     do not add the short name laria
   --with-aria2   install aria2 if it is missing, without asking
   --no-aria2     never install aria2 and never ask
+  --with-ytdlp   install yt-dlp (video pages) if it is missing, without asking
+  --no-ytdlp     never install yt-dlp and never ask
+  --js-runtime R install the JavaScript runtime R (deno, node, quickjs) if it
+                 is missing, without asking; R = none never asks
+  --no-js-runtime  same as --js-runtime none
   --uninstall    remove lazyaria, laria and the install receipt
   -h, --help     show this help
 
@@ -109,6 +114,38 @@ aria2_command() {
 	fi
 }
 
+# offer_install LABEL MODE COMMAND installs with COMMAND when MODE is yes, or
+# when MODE is ask and the person says yes on the terminal; otherwise it prints
+# the command. System package managers get sudo (or doas) unless we are root.
+offer_install() {
+	sudo=
+	case ${3%% *} in
+	apt-get | dnf | pacman | zypper | apk | pkg)
+		if [ "$(id -u)" != 0 ]; then
+			sudo=sudo
+			if ! has sudo && has doas; then sudo=doas; fi
+		fi
+		;;
+	esac
+	go=$2
+	if [ "$go" = ask ]; then
+		go=no
+		# Piped into sh, stdin is the script, so the question uses the terminal.
+		if (true </dev/tty) 2>/dev/null; then
+			printf 'Install it now with "%s"? [y/N] ' "${sudo:+$sudo }$3" >/dev/tty
+			read -r answer </dev/tty || answer=
+			case $answer in [yY]*) go=yes ;; esac
+		fi
+	fi
+	if [ "$go" = yes ]; then
+		if [ "${3%% *}" = apt-get ]; then $sudo apt-get update -qq || true; fi
+		# shellcheck disable=SC2086 # a fixed command line, split on purpose
+		if $sudo $3; then return 0; fi
+		warn "installing $1 failed"
+	fi
+	say "Install $1 with: ${sudo:+$sudo }$3"
+}
+
 # ensure_aria2 asks before it installs aria2 (unless --with-aria2 or
 # --no-aria2 decided already) and otherwise prints the command to run.
 ensure_aria2() {
@@ -118,29 +155,131 @@ ensure_aria2() {
 		say "lazyaria needs aria2. Install it with your package manager."
 		return 0
 	fi
-	sudo=
-	if [ "$os" != darwin ] && [ "$(id -u)" != 0 ]; then
-		sudo=sudo
-		if ! has sudo && has doas; then sudo=doas; fi
-	fi
 	say "lazyaria needs aria2, which is not installed."
-	go=$aria2
-	if [ "$go" = ask ]; then
-		go=no
-		# Piped into sh, stdin is the script, so the question uses the terminal.
-		if (true </dev/tty) 2>/dev/null; then
-			printf 'Install it now with "%s"? [y/N] ' "${sudo:+$sudo }$cmd" >/dev/tty
-			read -r answer </dev/tty || answer=
-			case $answer in [yY]*) go=yes ;; esac
+	offer_install aria2 "$aria2" "$cmd"
+}
+
+# ytdlp_command prints the command that installs yt-dlp here, or nothing.
+# Debian and Ubuntu packages are too old for sites that change often, so
+# there it is pipx or nothing.
+ytdlp_command() {
+	if [ "$os" = darwin ]; then
+		has brew && echo "brew install yt-dlp"
+		return 0
+	fi
+	if has pacman; then
+		echo "pacman -S --noconfirm yt-dlp"
+	elif has dnf; then
+		echo "dnf install -y yt-dlp"
+	elif has zypper; then
+		echo "zypper install -y yt-dlp"
+	elif has apk; then
+		echo "apk add yt-dlp"
+	elif has pkg; then
+		echo "pkg install -y yt-dlp"
+	elif has pipx; then
+		echo "pipx install yt-dlp"
+	fi
+}
+
+# ensure_ytdlp offers yt-dlp, which lets lazyaria download video pages. It is
+# optional, so a failure to install it only warns. Third-party install scripts
+# are never run: without a package the text says where to get it.
+ensure_ytdlp() {
+	[ "$ytdlp" = no ] && return 0
+	has yt-dlp && return 0
+	say "yt-dlp is optional. With it, lazyaria downloads video pages."
+	cmd=$(ytdlp_command)
+	if [ -z "$cmd" ]; then
+		say "Install yt-dlp with pipx (pipx install yt-dlp) or from https://github.com/yt-dlp/yt-dlp/wiki/Installation"
+		return 0
+	fi
+	offer_install yt-dlp "$ytdlp" "$cmd"
+}
+
+# runtime_present NAME tells whether that JavaScript runtime is installed in a
+# version yt-dlp accepts (Node 22 or newer; Deno and QuickJS are not checked).
+runtime_present() {
+	case $1 in
+	deno) has deno ;;
+	quickjs) has qjs ;;
+	node) has node && node -e 'process.exit(+process.versions.node.split(".")[0] >= 22 ? 0 : 1)' 2>/dev/null ;;
+	esac
+}
+
+# runtime_command NAME prints the command that installs that runtime here, or
+# nothing. Debian and Ubuntu are left out: their Node and QuickJS are too old.
+runtime_command() {
+	if [ "$os" = darwin ]; then
+		if has brew; then
+			case $1 in
+			deno) echo "brew install deno" ;;
+			node) echo "brew install node" ;;
+			quickjs) echo "brew install quickjs" ;;
+			esac
 		fi
+		return 0
 	fi
-	if [ "$go" = yes ]; then
-		if [ "${cmd%% *}" = apt-get ]; then $sudo apt-get update -qq || true; fi
-		# shellcheck disable=SC2086 # a fixed command line, split on purpose
-		if $sudo $cmd; then return 0; fi
-		warn "installing aria2 failed"
+	case $1 in
+	deno)
+		if has pacman; then echo "pacman -S --noconfirm deno"; fi
+		;;
+	node)
+		if has pacman; then
+			echo "pacman -S --noconfirm nodejs"
+		elif has dnf; then
+			echo "dnf install -y nodejs"
+		elif has apk; then
+			echo "apk add nodejs"
+		elif has pkg; then
+			echo "pkg install -y node"
+		fi
+		;;
+	quickjs)
+		if has pacman; then
+			echo "pacman -S --noconfirm quickjs"
+		elif has dnf; then
+			echo "dnf install -y quickjs"
+		elif has apk; then
+			echo "apk add quickjs"
+		fi
+		;;
+	esac
+}
+
+# runtime_hint prints where to get a runtime that has no package here.
+runtime_hint() {
+	case $1 in
+	deno) say "Install Deno 2.3 or newer from https://deno.com" ;;
+	node) say "Install Node 22 or newer from https://nodejs.org" ;;
+	quickjs) say "Install QuickJS 2025-04-26 or newer from https://bellard.org/quickjs (the Debian and Ubuntu package is too old; use Deno or Node there)" ;;
+	esac
+}
+
+# ensure_js_runtime offers a JavaScript runtime, which yt-dlp needs for some
+# sites such as YouTube. With --js-runtime R it installs R when it is missing;
+# otherwise it speaks only when none of Deno, Node and QuickJS is found.
+ensure_js_runtime() {
+	[ "$jsrt" = none ] && return 0
+	mode=yes
+	if [ "$jsrt" = ask ]; then
+		for name in deno node quickjs; do
+			runtime_present "$name" && return 0
+		done
+		mode=ask
+		say "Some video sites, YouTube among them, need a JavaScript runtime for yt-dlp. None was found."
+		name=deno
+		[ -n "$(runtime_command deno)" ] || name=node
+	else
+		name=$jsrt
+		runtime_present "$name" && return 0
 	fi
-	say "Install aria2 with: ${sudo:+$sudo }$cmd"
+	cmd=$(runtime_command "$name")
+	if [ -z "$cmd" ]; then
+		runtime_hint "$name"
+		return 0
+	fi
+	offer_install "$name" "$mode" "$cmd"
 }
 
 data_dir() { echo "${XDG_DATA_HOME:-$HOME/.local/share}/lazyaria"; }
@@ -221,6 +360,8 @@ main() {
 	laria=yes
 	[ "${LAZYARIA_NO_LARIA:-}" = 1 ] && laria=no
 	aria2=ask
+	ytdlp=ask
+	jsrt=ask
 	action=install
 	while [ $# -gt 0 ]; do
 		case $1 in
@@ -243,6 +384,15 @@ main() {
 		--no-laria) laria=no ;;
 		--with-aria2) aria2=yes ;;
 		--no-aria2) aria2=no ;;
+		--with-ytdlp) ytdlp=yes ;;
+		--no-ytdlp) ytdlp=no ;;
+		--js-runtime)
+			[ $# -ge 2 ] || die "--js-runtime needs a value"
+			jsrt=$2
+			shift
+			;;
+		--js-runtime=*) jsrt=${1#*=} ;;
+		--no-js-runtime) jsrt=none ;;
 		--uninstall) action=uninstall ;;
 		-h | --help)
 			usage
@@ -252,6 +402,10 @@ main() {
 		esac
 		shift
 	done
+	case $jsrt in
+	ask | deno | node | quickjs | none) ;;
+	*) die "--js-runtime takes deno, node, quickjs or none, not $jsrt" ;;
+	esac
 	[ -n "${HOME:-}" ] || die "HOME is not set"
 	bin_dir=${bin_dir:-$HOME/.local/bin}
 	if [ "$action" = uninstall ]; then
@@ -334,6 +488,10 @@ main() {
 	esac
 
 	ensure_aria2
+	ensure_ytdlp
+	# The runtime question comes up only when yt-dlp is there; naming a
+	# runtime with --js-runtime installs it regardless.
+	if [ "$jsrt" != ask ] || has yt-dlp; then ensure_js_runtime; fi
 	offer_browsers
 	offer_desktop
 	say "Run \"lazyaria doctor\" to check the setup."

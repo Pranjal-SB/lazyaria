@@ -16,6 +16,7 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/desktop"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/tui/form"
+	"github.com/Pranjal-SB/lazyaria/internal/ytdlp"
 )
 
 // The first-run screen's focus stops, in tab order.
@@ -29,19 +30,21 @@ const (
 	frDeskLinks
 	frMouse
 	frGlyphs
+	frRuntime
 	frStart
 	frStops
 )
 
 // Hit-test ids of the stops, after layerModal; a choice adds =<index>.
-var frIDs = [frStops]string{"dir", "check", "auto", "login", "browsers", "desk_app", "desk_links", "mouse", "glyphs", "start"}
+var frIDs = [frStops]string{"dir", "check", "auto", "login", "browsers", "desk_app", "desk_links", "mouse", "glyphs", "runtime", "start"}
 
 // actSkipFirstRun names the save that esc on the first-run screen makes.
 const actSkipFirstRun = "skip_first_run"
 
 var (
-	mouseChoices = []string{"all", "cell", "off"}
-	glyphChoices = []string{"auto", "unicode", "ascii", "nerd"}
+	mouseChoices   = []string{"all", "cell", "off"}
+	glyphChoices   = []string{"auto", "unicode", "ascii", "nerd"}
+	runtimeChoices = []string{"auto", "deno", "node", "quickjs"}
 )
 
 // loginTimeout bounds setting up the login service, which stops the
@@ -58,9 +61,10 @@ type firstRun struct {
 	err       string // why saving failed
 	dir       form.Field
 	boxes     [6]form.Checkbox // updates.check, updates.auto, start with login, connect browsers, app entry, links
-	choice    [2]int           // ui.mouse, ui.glyphs
+	choice    [3]int           // ui.mouse, ui.glyphs, video.js_runtime; -1: a value the screen has no choice for
 	login     bool             // the start-with-login choice is offered
 	toConnect []browser.Status // the browsers the connect choice is for; none: not offered
+	video     ytdlp.Report     // what yt-dlp detection found; the runtime choice is offered when it is found
 	desk      [2]bool          // the app entry and the links are offered: not set up yet
 	was       firstRunValues   // the values it opened with
 }
@@ -69,6 +73,7 @@ type firstRunValues struct {
 	dir           string
 	check, auto   bool
 	mouse, glyphs string
+	runtime       string
 }
 
 // firstRunMsg is how saving went: err from the daemon, loginErr from
@@ -87,6 +92,7 @@ type firstRunListMsg struct {
 	es        []ipc.ConfigEntry
 	toConnect []browser.Status // read here, off the update loop: it reads browser profiles
 	desk      []desktop.Status // likewise; only read in a desktop session
+	video     ytdlp.Report     // likewise: it runs yt-dlp and a runtime to read their versions
 }
 
 // maybeFirstRun opens the screen after the first connect, when
@@ -97,7 +103,7 @@ func (m Model) maybeFirstRun() (Model, tea.Cmd) {
 		return m, nil
 	}
 	m.firstShown = true
-	d, setup, desk := m.d, m.o.Browsers, m.o.Desktop
+	d, setup, desk, settings := m.d, m.o.Browsers, m.o.Desktop, *m.o.Settings
 	return m, m.cmd(func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
 		defer cancel()
@@ -106,6 +112,9 @@ func (m Model) maybeFirstRun() (Model, tea.Cmd) {
 		if desk != nil && desk.Session() {
 			msg.desk = desk.Status()
 		}
+		vctx, vcancel := context.WithTimeout(context.Background(), callTimeout)
+		defer vcancel()
+		msg.video = ytdlp.Detect(vctx, settings)
 		return msg
 	})
 }
@@ -122,8 +131,8 @@ func (m Model) openFirstRun(msg firstRunListMsg) Model {
 		return v || !ok // both default to on
 	}
 	s := m.o.Settings
-	w := firstRunValues{dir: m.status.DownloadDir, check: on("updates.check"), auto: on("updates.auto"), mouse: s.UI.Mouse, glyphs: s.UI.Glyphs}
-	f := firstRun{open: true, was: w, login: m.o.StartAtLogin != nil && m.status.Mode != "always", toConnect: msg.toConnect}
+	w := firstRunValues{dir: m.status.DownloadDir, check: on("updates.check"), auto: on("updates.auto"), mouse: s.UI.Mouse, glyphs: s.UI.Glyphs, runtime: s.Video.JSRuntime}
+	f := firstRun{open: true, was: w, login: m.o.StartAtLogin != nil && m.status.Mode != "always", toConnect: msg.toConnect, video: msg.video}
 	f.dir = form.NewField(labelSaveTo, w.dir, "", m.theme.muted)
 	f.dir.SetWidth(m.firstFieldWidth())
 	f.boxes = [6]form.Checkbox{{Label: labelCheckUpdates, Checked: w.check}, {Label: labelAutoUpdate, Checked: w.auto}, {Label: labelStartAtLogin},
@@ -132,7 +141,7 @@ func (m Model) openFirstRun(msg firstRunListMsg) Model {
 	for i, p := range []desktop.Part{desktop.App, desktop.Links} {
 		f.desk[i] = slices.ContainsFunc(msg.desk, func(r desktop.Status) bool { return r.Part == p && r.State == desktop.NotInstalled })
 	}
-	f.choice = [2]int{max(slices.Index(mouseChoices, w.mouse), 0), max(slices.Index(glyphChoices, w.glyphs), 0)}
+	f.choice = [3]int{max(slices.Index(mouseChoices, w.mouse), 0), max(slices.Index(glyphChoices, w.glyphs), 0), slices.Index(runtimeChoices, w.runtime)}
 	f.setFocus(frStart)
 	m.first = f
 	return m
@@ -156,6 +165,8 @@ func (f firstRun) offered(stop int) bool {
 		return len(f.toConnect) > 0
 	case frDeskApp, frDeskLinks:
 		return f.desk[stop-frDeskApp]
+	case frRuntime:
+		return f.video.Found()
 	}
 	return true
 }
@@ -174,11 +185,8 @@ func (f *firstRun) change(delta int) {
 	switch f.focus {
 	case frCheck, frAuto, frLogin, frBrowsers, frDeskApp, frDeskLinks:
 		f.boxes[f.focus-frCheck].Toggle()
-	case frMouse, frGlyphs:
-		n := len(mouseChoices)
-		if f.focus == frGlyphs {
-			n = len(glyphChoices)
-		}
+	case frMouse, frGlyphs, frRuntime:
+		n := [3]int{len(mouseChoices), len(glyphChoices), len(runtimeChoices)}[f.focus-frMouse]
 		c := &f.choice[f.focus-frMouse]
 		*c = ((*c+delta)%n + n) % n
 	}
@@ -218,7 +226,16 @@ func (m Model) firstRunKey(k tea.KeyPressMsg) (Model, tea.Cmd) {
 // values are the choices as they stand.
 func (f firstRun) values() firstRunValues {
 	return firstRunValues{dir: expandHome(strings.TrimSpace(f.dir.Value())), check: f.boxes[0].Checked, auto: f.boxes[1].Checked,
-		mouse: mouseChoices[f.choice[0]], glyphs: glyphChoices[f.choice[1]]}
+		mouse: mouseChoices[f.choice[0]], glyphs: glyphChoices[f.choice[1]], runtime: f.runtime()}
+}
+
+// runtime is the chosen JavaScript runtime; a value set outside the screen
+// stays as it was until a choice is made.
+func (f firstRun) runtime() string {
+	if f.choice[2] < 0 {
+		return f.was.runtime
+	}
+	return runtimeChoices[f.choice[2]]
 }
 
 // expandHome turns a leading ~ or ~/ into the home folder, which only
@@ -245,7 +262,7 @@ func (m Model) firstRunClick(id string) (Model, tea.Cmd) {
 	switch {
 	case i == frStart:
 		return m.startFirstRun()
-	case i == frMouse || i == frGlyphs:
+	case i == frMouse || i == frGlyphs || i == frRuntime:
 		if n, err := strconv.Atoi(opt); err == nil {
 			f.setFocus(i)
 			f.choice[i-frMouse] = n
@@ -291,6 +308,7 @@ func (m Model) startFirstRun() (Model, tea.Cmd) {
 	add(now.auto != f.was.auto, "updates.auto", strconv.FormatBool(now.auto))
 	add(now.mouse != f.was.mouse, "ui.mouse", now.mouse)
 	add(now.glyphs != f.was.glyphs, "ui.glyphs", now.glyphs)
+	add(f.offered(frRuntime) && now.runtime != f.was.runtime, "video.js_runtime", now.runtime)
 	add(m.o.Settings.UI.FirstRun, "ui.first_run", "false")
 	login := f.login && f.boxes[2].Checked
 	var connect []browser.Status

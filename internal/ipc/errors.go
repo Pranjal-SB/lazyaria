@@ -139,6 +139,7 @@ func redact(j *store.Job) *store.Job {
 	}
 	c := *j
 	c.Options = maps.Clone(j.Options)
+	delete(c.Options, daemon.ResolverOption)
 	for _, k := range daemon.SecretOptions {
 		if _, ok := c.Options[k]; ok {
 			c.Options[k] = "***"

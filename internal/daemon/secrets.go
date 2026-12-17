@@ -12,7 +12,7 @@ import (
 // SecretOptions are job options whose values must never leave the daemon or
 // outlive the job: headers can carry Authorization or Cookie. The wire
 // redaction uses the same list.
-var SecretOptions = []string{"header", "http-passwd", "ftp-passwd"}
+var SecretOptions = []string{"header", "http-passwd", "ftp-passwd", "cookies"}
 
 func hasSecrets(j *store.Job) bool {
 	return slices.ContainsFunc(SecretOptions, func(k string) bool { _, ok := j.Options[k]; return ok })

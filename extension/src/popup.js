@@ -4,6 +4,8 @@ import { createPoller, isLive, diffRows } from "./poll.js";
 import { recentParts, neverFlags, stateLook } from "./rows.js";
 import { versionNote } from "./version.js";
 import { firstPending, removePending, startPending } from "./pending.js";
+import { pageMessage, pageCanCapture } from "./menu.js";
+import { pageFeedback } from "./messages.js";
 import { applyBadge, badgeLook, nextState } from "./badge.js";
 
 const api = globalThis.browser ?? globalThis.chrome;
@@ -139,6 +141,28 @@ $("notnow").addEventListener("click", async () => {
   if (pending) await removePending(api.storage.session, pending.token);
   await render();
 });
+
+// "Download this page's video": the active tab's url goes to the resolver, with the
+// button off for tabs lazyaria cannot fetch (anything but http(s)).
+const isFirefox = typeof globalThis.browser !== "undefined" && typeof globalThis.browser.runtime.getBrowserInfo === "function";
+async function activeTab() {
+  const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+  return tab || {};
+}
+async function showTab() {
+  $("page").hidden = !(pageCanCapture((await activeTab()).url));
+}
+$("page").addEventListener("click", async () => {
+  const reply = await sendHost(await pageMessage(await activeTab(), {
+    getAll: (q) => api.cookies.getAll(q),
+    isFirefox,
+    version: VERSION,
+  }));
+  const err = reply.ok ? "" : pageFeedback(reply).text;
+  $("page-error").textContent = err;
+  $("page-error").hidden = !err;
+});
+showTab();
 
 // Firefox grants host access on demand; the request needs this click's gesture.
 api.permissions.contains({ origins: ["<all_urls>"] }).then((ok) => {

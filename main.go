@@ -64,10 +64,11 @@ const usage = `usage: lazyaria <command> [args]
                    same as lazyaria add
 
 commands:
-  add [--dir D] [--out F] [--paused] [--wait] [--force] <link|file.torrent|->...
+  add [--dir D] [--out F] [--paused] [--wait] [--force] [--video] <link|file.torrent|->...
             queue downloads; - reads links from stdin; --wait exits 0
             when all finish, 1 if any fails; --force downloads a link
-            that is already in the list
+            that is already in the list; --video resolves a video page
+            with yt-dlp first
   list [--json] [--all] [--limit N]
             show jobs; --all includes finished ones; --limit shows
             at most N

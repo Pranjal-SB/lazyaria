@@ -35,6 +35,9 @@ type Manager struct {
 	// else may then remove downloads, and such a removal is respected
 	// instead of re-added. Set it before Run.
 	Attach bool
+	// RuntimeDir is where cookie folders for yt-dlp live; a start clears
+	// the ones a crashed daemon left. Empty skips the sweep.
+	RuntimeDir string
 
 	now   func() time.Time
 	free  func(dir string) (uint64, error)
@@ -57,6 +60,13 @@ type Manager struct {
 	// that are still queued; they take a slot like an active row.
 	released map[string]bool
 
+	// fetching holds the jobs whose link is being re-resolved; the yt-dlp
+	// call runs outside mu, so this keeps one repair per job at a time.
+	fetchingMu sync.Mutex
+	fetching   map[string]bool
+
+	video videoHooks // zero value: the real yt-dlp lookup and page check; tests replace them
+
 	afterTokenRead func() // tests: runs in CaptureUndo between its read and the removal
 
 	observers atomic.Int64
@@ -67,6 +77,9 @@ type Manager struct {
 	// now, outside mu; copies counts those copies (tests wait on it).
 	copying map[string]bool
 	copies  sync.WaitGroup
+
+	// reresolving counts the link repairs running outside mu (tests wait on it).
+	reresolving sync.WaitGroup
 }
 
 func NewManager(e engine.Engine, st *store.Store, s *config.Settings, bus *Bus, log *slog.Logger) *Manager {

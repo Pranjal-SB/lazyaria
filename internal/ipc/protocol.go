@@ -46,6 +46,8 @@ type Handler interface {
 	// Capture adds a download the browser extension sent; only a capture
 	// connection may call it.
 	Capture(ctx context.Context, p daemon.CaptureParams) (daemon.CaptureResult, error)
+	// CapturePage resolves a video page the browser extension sent.
+	CapturePage(ctx context.Context, p daemon.CapturePageParams) (daemon.CaptureResult, error)
 	CaptureStart(ctx context.Context, token string) (daemon.CaptureItem, error)
 	CaptureUndo(ctx context.Context, token string) error
 	CaptureStatus(ctx context.Context, tokens []string) ([]daemon.CaptureItem, error)

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"maps"
@@ -19,6 +20,7 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/textutil"
 	"github.com/Pranjal-SB/lazyaria/internal/tui"
 	"github.com/Pranjal-SB/lazyaria/internal/xattr"
+	"github.com/Pranjal-SB/lazyaria/internal/ytdlp"
 )
 
 func checkAria2(s *config.Settings) checkDoc {
@@ -198,7 +200,7 @@ func checkProxy(d daemonView, s *config.Settings) checkDoc {
 
 func optionalTools() []checkDoc {
 	var rows []checkDoc
-	for _, tool := range []string{"yt-dlp", "ffmpeg", "notify-send", "wl-paste"} {
+	for _, tool := range []string{"ffmpeg", "notify-send", "wl-paste"} {
 		use := "for future modules"
 		if tool == "notify-send" {
 			use = "for magnet and .torrent notifications"
@@ -210,4 +212,49 @@ func optionalTools() []checkDoc {
 		rows = append(rows, row)
 	}
 	return rows
+}
+
+// checkVideo reports yt-dlp, the JavaScript runtime and yt-dlp-ejs. All three
+// are optional, so none fails the doctor; a fix line marks what to improve.
+func checkVideo(ctx context.Context, s *config.Settings) []checkDoc {
+	r := ytdlp.Detect(ctx, *s)
+	tool := checkDoc{Check: "yt-dlp", OK: true}
+	switch {
+	case !r.Found():
+		tool.Detail = "not found (optional, for video pages)"
+		tool.Fix = "install yt-dlp with your package manager or `pipx install yt-dlp`, or set video.ytdlp_path"
+	case r.Date.IsZero():
+		tool.Detail = fmt.Sprintf("%s at %s", r.Version, r.Path)
+	default:
+		tool.Detail = fmt.Sprintf("%s at %s, %d days old", r.Version, r.Path, r.AgeDays)
+		if r.Stale() {
+			tool.Fix = fmt.Sprintf("older than %d days; sites change often, update it with `yt-dlp -U` or your package manager", ytdlp.StaleDays)
+		}
+	}
+
+	rt := checkDoc{Check: "js runtime", OK: true}
+	switch {
+	case s.Video.JSRuntime == "none":
+		rt.Detail = "disabled by video.js_runtime (optional, YouTube needs one)"
+	case r.Runtime.OK:
+		rt.Detail = fmt.Sprintf("%s %s at %s", r.Runtime.Name, r.Runtime.Version, r.Runtime.Path)
+	case r.Runtime.Path != "":
+		rt.Detail = fmt.Sprintf("%s %s at %s is too old (optional, YouTube needs one)", r.Runtime.Name, r.Runtime.Version, r.Runtime.Path)
+		rt.Fix = "update it: yt-dlp needs Deno 2.3+, Node 22+ or QuickJS 2025-04-26+"
+	default:
+		rt.Detail = "not found (optional, YouTube needs one)"
+		rt.Fix = "install Deno 2.3+ or Node 22+, or set video.js_runtime"
+	}
+
+	ejs := checkDoc{Check: "yt-dlp-ejs", OK: true}
+	switch {
+	case !r.Found():
+		ejs.Detail = "not checked, yt-dlp not found"
+	case r.EJS:
+		ejs.Detail = "installed"
+	default:
+		ejs.Detail = "not installed (optional, YouTube needs it)"
+		ejs.Fix = "install the yt-dlp-ejs package, or use the yt-dlp release that bundles it"
+	}
+	return []checkDoc{tool, rt, ejs}
 }

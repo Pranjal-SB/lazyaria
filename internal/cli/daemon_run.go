@@ -132,6 +132,7 @@ func (d *daemonProc) run(ctx context.Context, ready func()) (int, error) {
 	}
 	d.m = daemon.NewManager(d.eng, d.st, s, d.bus, d.log)
 	d.m.Attach = s.Engine.AttachURL != ""
+	d.m.RuntimeDir = d.paths.RuntimeDir
 	runCtx, stopRun := context.WithCancel(context.Background())
 	runDone := make(chan struct{})
 	go func() { d.m.Run(runCtx); close(runDone) }()

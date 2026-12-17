@@ -8,23 +8,31 @@ import (
 
 // Request is a message from the extension to the native messaging host.
 type Request struct {
-	Type     string                `json:"type"` // hello|capture|start|undo|status
-	Protocol int                   `json:"protocol"`
-	Version  string                `json:"version"`
-	Capture  *daemon.CaptureParams `json:"capture,omitempty"`
-	Token    string                `json:"token,omitempty"`
-	Tokens   []string              `json:"tokens,omitempty"`
+	Type     string       `json:"type"` // hello|capture|start|undo|status
+	Protocol int          `json:"protocol"`
+	Version  string       `json:"version"`
+	Capture  *CaptureBody `json:"capture,omitempty"`
+	Token    string       `json:"token,omitempty"`
+	Tokens   []string     `json:"tokens,omitempty"`
+}
+
+// CaptureBody is the body of a capture message: a captured download, or a
+// video page under "page". An old extension sends no page.
+type CaptureBody struct {
+	daemon.CaptureParams
+	Page *daemon.CapturePageParams `json:"page,omitempty"`
 }
 
 // Reply is the host's answer. Version is lazyaria's, not the extension's.
 type Reply struct {
-	OK       bool                 `json:"ok"`
-	Protocol int                  `json:"protocol"`
-	Version  string               `json:"version"`
-	Outcome  string               `json:"outcome,omitempty"`
-	Item     *daemon.CaptureItem  `json:"item,omitempty"`
-	Items    []daemon.CaptureItem `json:"items"`
-	Error    *ReplyError          `json:"error,omitempty"`
+	OK        bool                 `json:"ok"`
+	Protocol  int                  `json:"protocol"`
+	Version   string               `json:"version"`
+	Outcome   string               `json:"outcome,omitempty"`
+	Refreshed bool                 `json:"refreshed,omitempty"`
+	Item      *daemon.CaptureItem  `json:"item,omitempty"`
+	Items     []daemon.CaptureItem `json:"items"`
+	Error     *ReplyError          `json:"error,omitempty"`
 }
 
 // MarshalJSON sends a nil Items as [], so the extension never sees null.

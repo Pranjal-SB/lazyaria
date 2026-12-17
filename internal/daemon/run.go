@@ -18,6 +18,9 @@ func (m *Manager) Run(ctx context.Context) error {
 	m.ctx = ctx
 	m.mu.Unlock()
 	defer m.stopRetries()
+	if m.RuntimeDir != "" {
+		sweepCookieFiles(m.RuntimeDir)
+	}
 	m.purge(ctx)
 	if err := m.Reconcile(ctx); err != nil {
 		m.log.Warn("reconcile at start", "err", err)

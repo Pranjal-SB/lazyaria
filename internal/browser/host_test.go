@@ -79,6 +79,7 @@ func TestCallerAllowed(t *testing.T) {
 // fakeCap answers every call from fields the test sets.
 type fakeCap struct {
 	err    error
+	pages  []daemon.CapturePageParams
 	result daemon.CaptureResult
 	items  []daemon.CaptureItem
 	got    []daemon.CaptureParams
@@ -87,6 +88,10 @@ type fakeCap struct {
 
 func (f *fakeCap) CaptureAdd(_ context.Context, p daemon.CaptureParams) (daemon.CaptureResult, error) {
 	f.got = append(f.got, p)
+	return f.result, f.err
+}
+func (f *fakeCap) CapturePage(_ context.Context, p daemon.CapturePageParams) (daemon.CaptureResult, error) {
+	f.pages = append(f.pages, p)
 	return f.result, f.err
 }
 func (f *fakeCap) CaptureStart(context.Context, string) (daemon.CaptureItem, error) {

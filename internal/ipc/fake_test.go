@@ -111,6 +111,7 @@ type fakeHandler struct {
 	filters    []store.Filter // of each Snapshot
 	hellos     []HelloParams
 	captures   []daemon.CaptureParams
+	pages      []daemon.CapturePageParams
 }
 
 func newFake() *fakeHandler {
@@ -178,6 +179,12 @@ func (f *fakeHandler) Capture(_ context.Context, p daemon.CaptureParams) (daemon
 	f.jobs = append(f.jobs, j)
 	f.bus.Publish(daemon.Event{Type: "job.added", Job: j})
 	return daemon.CaptureResult{Outcome: daemon.OutcomeStarted, Item: daemon.CaptureItem{Token: "tok", Name: "f"}}, nil
+}
+func (f *fakeHandler) CapturePage(_ context.Context, p daemon.CapturePageParams) (daemon.CaptureResult, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.pages = append(f.pages, p)
+	return daemon.CaptureResult{Outcome: daemon.OutcomeStarted, Item: daemon.CaptureItem{Token: "tok", Name: "v"}, Refreshed: p.URL == "https://h/again"}, nil
 }
 func (f *fakeHandler) CaptureStart(_ context.Context, tok string) (daemon.CaptureItem, error) {
 	return daemon.CaptureItem{Token: tok, Name: "f"}, nil

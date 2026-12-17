@@ -16,7 +16,7 @@ The script downloads the release for your system from GitHub, checks it
 against the release's `checksums.txt`, and puts `lazyaria` and the short
 name `laria` in `~/.local/bin`. It needs no root. If aria2 is missing, it
 asks whether to install it with your package manager (with `sudo`), and
-otherwise prints the command to run. It never edits your shell's startup
+otherwise prints the command to run. yt-dlp and a JavaScript runtime (for sites such as YouTube) are optional and handled the same way: the script asks only when yt-dlp is there or being installed and no runtime is found, and it never runs a third-party install script. It never edits your shell's startup
 files: when `~/.local/bin` is not on your `PATH`, it prints the line to
 add. There are builds for Linux (amd64, arm64), macOS (amd64, arm64) and
 FreeBSD (amd64).
@@ -42,6 +42,10 @@ curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh -s -- --version 0.1.0
 | `--no-laria` | do not add `laria` (`LAZYARIA_NO_LARIA=1`) |
 | `--with-aria2` | install aria2 if it is missing, without asking |
 | `--no-aria2` | never install aria2 and never ask |
+| `--with-ytdlp` | install yt-dlp, which downloads video pages, if it is missing, without asking |
+| `--no-ytdlp` | never install yt-dlp and never ask |
+| `--js-runtime R` | install the JavaScript runtime R (`deno`, `node` or `quickjs`) if it is missing, without asking; `none` never asks |
+| `--no-js-runtime` | same as `--js-runtime none` |
 | `--uninstall` | remove `lazyaria`, `laria` and the install record |
 | `--help` | list the options |
 

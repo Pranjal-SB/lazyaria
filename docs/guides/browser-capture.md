@@ -135,6 +135,29 @@ Capture switched off, a private window and a site on the never list
 leave no row in the popup: you chose to keep those downloads in the
 browser.
 
+## Video pages
+
+On a page that holds a video, right-click and pick "Download video with
+lazyaria", or open the toolbar popup and press "Download this page's
+video". The extension sends the page to lazyaria, and lazyaria asks
+yt-dlp for the file behind it. The job then shows up in the list like
+any other.
+
+This works for pages whose video is one plain file. When it is not, for
+example when the video comes as separate audio and video streams,
+lazyaria says "this page needs the video module, planned for a later
+release" and adds nothing. Clicking the same page again gives the
+existing job a fresh link.
+
+yt-dlp must be installed. `laria doctor` checks that it is there and
+how old it is. YouTube also needs a JavaScript runtime: Deno 2.3 or
+newer, Node 22 or newer, or QuickJS 2025-04-26 or newer. `laria doctor`
+lists the runtime it found. See [Settings](../reference/settings.md#video)
+for `video.default`, `video.ytdlp_path` and `video.js_runtime`.
+
+Only download what you have the right to. Some sites forbid downloading
+in their terms, and lazyaria does not bypass DRM.
+
 ## One-time links
 
 Some links work once. If lazyaria fetches it, the browser cannot. When

@@ -367,6 +367,10 @@ func (f *fake) Capture(context.Context, daemon.CaptureParams) (daemon.CaptureRes
 	return daemon.CaptureResult{}, nil
 }
 
+func (f *fake) CapturePage(context.Context, daemon.CapturePageParams) (daemon.CaptureResult, error) {
+	return daemon.CaptureResult{}, nil
+}
+
 func (f *fake) CaptureStart(context.Context, string) (daemon.CaptureItem, error) {
 	return daemon.CaptureItem{}, nil
 }

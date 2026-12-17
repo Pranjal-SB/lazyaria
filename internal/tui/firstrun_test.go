@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -20,6 +21,7 @@ import (
 func firstRunOptions(t *testing.T, ds ...Daemon) Options {
 	o := options(t, ds...)
 	o.Settings.UI.FirstRun = true
+	o.Settings.Video.YtdlpPath = "/nonexistent/yt-dlp" // none found, on every machine
 	reloadTo(&o, func(s *config.Settings) { s.UI.FirstRun = false })
 	return o
 }
@@ -103,6 +105,7 @@ func TestSetupReopens(t *testing.T) {
 	d := newFakeDaemon(job(1, "a.iso", store.Active))
 	o := options(t, d)
 	o.Setup = true
+	o.Settings.Video.YtdlpPath = "/nonexistent/yt-dlp"
 	u := startTUI(t, o, 120, 32)
 	u.waitFor(t, labelCheckUpdates)
 	u.Send(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
@@ -171,7 +174,7 @@ func TestFirstRunClicks(t *testing.T) {
 		m = click(m, x, y)
 	}
 	f := m.first
-	if f.choice != [2]int{1, 3} || !f.boxes[2].Checked || f.boxes[0].Checked || f.focus != frCheck {
+	if !slices.Equal(f.choice[:2], []int{1, 3}) || !f.boxes[2].Checked || f.boxes[0].Checked || f.focus != frCheck {
 		t.Fatalf("after the clicks: choices %v, boxes %v, focus %d", f.choice, f.boxes, f.focus)
 	}
 }
@@ -179,6 +182,7 @@ func TestFirstRunClicks(t *testing.T) {
 func TestFirstRunGolden(t *testing.T) {
 	set := func(o *Options) {
 		o.Settings.UI.FirstRun = true
+		o.Settings.Video.YtdlpPath = "/nonexistent/yt-dlp" // the same on every machine
 		o.StartAtLogin = func(context.Context) error { return nil }
 	}
 	for _, tc := range []goldenCase{

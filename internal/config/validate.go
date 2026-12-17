@@ -167,6 +167,8 @@ func (f *field) checkKind(s string) error {
 		_, _, err = ParseExtraArg(s)
 	case "dir":
 		err = checkDir(s)
+	case "video_selector":
+		_, err = VideoSelector(s)
 	case "keys":
 		if s == "" {
 			err = fmt.Errorf("key names must not be empty")
@@ -177,6 +179,27 @@ func (f *field) checkKind(s string) error {
 		}
 	}
 	return err
+}
+
+// VideoSelector turns video.default into yt-dlp format arguments, such as
+// "-S res:1080". A raw value must start with "-S " or "-f ".
+func VideoSelector(def string) (string, error) {
+	switch def {
+	case "best":
+		return "-S res", nil
+	case "1080p":
+		return "-S res:1080", nil
+	case "720p":
+		return "-S res:720", nil
+	case "audio":
+		return "-f ba", nil
+	}
+	for _, p := range []string{"-S ", "-f "} {
+		if rest, ok := strings.CutPrefix(def, p); ok && strings.TrimSpace(rest) != "" {
+			return p + strings.TrimSpace(rest), nil
+		}
+	}
+	return "", fmt.Errorf("invalid value %q, allowed best, 1080p, 720p, audio, or a raw selector starting with \"-S \" or \"-f \"", def)
 }
 
 var extraArgName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)

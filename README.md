@@ -3,9 +3,9 @@
 A download manager for the terminal, built on aria2.
 Home page and docs: [lazyaria.psbhatnagar.in](https://lazyaria.psbhatnagar.in).
 
-> **Status: 0.2.** The terminal interface, the command line and browser
-> capture described here work. Commands, keys and settings may still
-> change before 1.0.
+> **Status: 0.3.** The terminal interface, the command line, the queue,
+> torrents and browser capture described here work. Commands, keys and
+> settings may still change before 1.0.
 
 ![The terminal interface: adding a download, a speed limit, search and the settings screen](docs/demo.gif)
 
@@ -31,8 +31,10 @@ Home page and docs: [lazyaria.psbhatnagar.in](https://lazyaria.psbhatnagar.in).
   downloads; if the daemon stops, the next command picks them up.
 - **Made for scripts.** Clear exit codes, `add --wait`, links from
   standard input, and `--json` output.
+- **A queue you can reorder.** Downloads wait in lazyaria's own queue and
+  start in order; move one to the top, up, down or to the bottom.
 - **One tool for HTTP, HTTPS, FTP, SFTP, torrents and magnet links,**
-  through aria2.
+  through aria2, with seeding limits and peer and tracker views.
 - **`lazyaria doctor`** checks the setup and prints a fix for each problem
   it finds.
 
@@ -99,8 +101,9 @@ More in [Your first download](docs/getting-started/first-download.md).
 
 ## Coming next
 
-- A queue you can reorder, themes, and torrent basics.
-- Video downloads through yt-dlp.
+- The full video module. Video pages whose video is a single file work
+  today; everything else is still to come.
+- Named queues, themes and scheduled downloads.
 
 ## Documentation
 
@@ -144,6 +147,11 @@ go generate .
 ```
 
 A test fails when the generated pages are out of date.
+
+## Video downloads
+
+Video downloads use yt-dlp. Only download what you have the right to.
+Some sites forbid downloading, and lazyaria does not bypass DRM.
 
 ## Licence
 

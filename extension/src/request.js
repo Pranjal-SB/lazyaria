@@ -14,6 +14,17 @@ export function cookieHeader(cookies) {
   return out.join("; ");
 }
 
+// capture.page: a page for the resolver, with structured cookies (yt-dlp visits
+// several hosts, so one header is not enough).
+export function pageCaptureMessage(url, { cookies, userAgent, browser, version }) {
+  return {
+    type: "capture",
+    protocol: PROTOCOL,
+    version,
+    capture: { page: { url, cookies, user_agent: userAgent, browser } },
+  };
+}
+
 export function nameHint(item) {
   const f = item.filename || "";
   return f.slice(Math.max(f.lastIndexOf("/"), f.lastIndexOf("\\")) + 1);
