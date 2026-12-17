@@ -166,7 +166,7 @@ dialog.keys::backdrop{background:color-mix(in srgb,var(--bg) 75%,transparent);ba
   .sec.tall>.in{position:static;padding-top:0}
   .next{padding-top:0}
   .hints{display:none!important}
-  .keybar{bottom:45px;height:36px}
+  .keybar{bottom:45px;height:36px;transition:bottom .35s ease}
   .pane{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;z-index:40;border-width:1px 0 0;box-shadow:none;transition:transform .35s ease}
   .pane-title,.pane-view{display:none}
   .js .strip{display:flex;align-items:center;gap:12px;margin:0;height:44px;padding:0 var(--gutter-r) 0 var(--gutter-l);font:400 12.5px/1 var(--font-mono);white-space:nowrap;padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -176,6 +176,7 @@ dialog.keys::backdrop{background:color-mix(in srgb,var(--bg) 75%,transparent);ba
   .strip .sb{flex:none;width:72px;height:9px;background:linear-gradient(90deg,var(--bar,var(--accent)) var(--p),var(--ghost) 0);-webkit-mask:repeating-linear-gradient(90deg,#000 0 4px,transparent 4px 6px);mask:repeating-linear-gradient(90deg,#000 0 4px,transparent 4px 6px)}
   .strip .sb.warn{--bar:var(--warn)} .strip .sb.done{--bar:var(--done)}
   .js body.in-hero .pane{transform:translateY(120%)}
+  .js body.in-hero .keybar{bottom:0}
   /* no JavaScript: the pane stays in the page, scrolls inside itself */
   html:not(.js) .pane{position:static;margin:0 0 24px}
   html:not(.js) .pane-title{display:flex}
