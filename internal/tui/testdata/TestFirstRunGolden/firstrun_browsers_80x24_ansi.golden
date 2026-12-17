@@ -14,7 +14,7 @@
 [34m│[m [34m│[m  [x] Connect browsers (Chromium)  [90msends the downloads you click to laz…[m  [34m│[m [34m│[m
 [34m│[m [34m│[m  Mouse    [all]  cell   off    [90mclick, scroll and hover[m                   [34m│[m [34m│[m
 [34m│[m [34m│[m  Glyphs   [auto]  unicode   ascii   nerd    [90m↓ ‖ ✓  no local Nerd Font[m    [34m│[m [34m│[m
-[34m│[m [34m│[m  [90mVideo: yt-dlp not found, get it with: pipx install yt-dlp[m               [34m│[m [34m│[m
+[34m│[m [34m│[m  Video    [90myt-dlp not found, get it with: pipx install yt-dlp[m             [34m│[m [34m│[m
 [34m│[m [34m│[m  [34;1;7m[ Start ][m  [90mchange any of this later: press , or run lazyaria setup[m      [34m│[m [34m│[m
 [34m│[m [34m│[m                                                                          [34m│[m [34m│[m
 [34m│[m [34m│[m  [90menter start   tab next   space change   esc skip[m                        [34m│[m [34m│[m
