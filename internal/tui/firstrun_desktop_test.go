@@ -127,6 +127,7 @@ func TestFirstRunDesktopGolden(t *testing.T) {
 	tc := goldenCase{name: "firstrun_desktop_80x24_ansi", w: 80, h: 24, d: sampleDaemon(), wait: labelDeskApp, profile: colorprofile.ANSI,
 		set: func(o *Options) {
 			o.Settings.UI.FirstRun = true
+			o.Settings.Video.YtdlpPath = "/nonexistent/yt-dlp" // none found, on every machine
 			o.Desktop = sampleDesktop()
 		}}
 	t.Run(tc.name, func(t *testing.T) { runGolden(t, tc) })
@@ -179,6 +180,7 @@ func TestFirstRunDesktopTightGolden(t *testing.T) {
 		tc.w, tc.h, tc.profile = 80, 24, colorprofile.ANSI
 		tc.set = func(o *Options) {
 			o.Settings.UI.FirstRun = true
+			o.Settings.Video.YtdlpPath = "/nonexistent/yt-dlp" // none found, on every machine
 			o.StartAtLogin = func(context.Context) error { return nil }
 			o.Browsers = sampleBrowsers()
 			o.Desktop = sampleDesktop()

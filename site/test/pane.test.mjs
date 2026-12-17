@@ -281,14 +281,14 @@ test('Coming next shows the Waiting tab with the roadmap rows; the end of the pa
     await ready(page);
     await jumpTo(page, 'roadmap', 0.5);
     await settle(page, 'roadmap');
-    await until(page, /browser-capture\.html[\s\S]*v0\.2/);
+    await until(page, /video\.html[\s\S]*v0\.4/);
     assert.match(await text(page), /Waiting \d+/);
     assert.match(await text(page), /╭─ Waiting/);
     await shot(page, '5-roadmap');
     await jumpTo(page, 'install.sh', 0.5);
     await settle(page, 'install.sh');
     await until(page, /╭─ Finished/);
-    assert.match(await text(page), /Finished 8/);
+    assert.match(await text(page), /Finished 10/);
     await page.waitForTimeout(400);
     await shot(page, '6-install');
   });
