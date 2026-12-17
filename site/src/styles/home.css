@@ -157,7 +157,7 @@ dialog.keys::backdrop{background:color-mix(in srgb,var(--bg) 75%,transparent);ba
 @media (max-width:1023px),(pointer:coarse){
   .top .eta,.top .hbar,.top .up{display:none}
   .top-in{gap:12px}
-  .hero{padding-bottom:56px}
+  .hero{min-height:auto;align-content:start;padding-top:calc(var(--head) + 44px);padding-bottom:64px}
   .hero-stat{display:none}
   .lede{font-size:17px;width:auto}
   .story{display:block}
@@ -166,7 +166,7 @@ dialog.keys::backdrop{background:color-mix(in srgb,var(--bg) 75%,transparent);ba
   .sec.tall>.in{position:static;padding-top:0}
   .next{padding-top:0}
   .hints{display:none!important}
-  .keybar{bottom:52px;height:32px}
+  .keybar{bottom:45px;height:36px}
   .pane{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;z-index:40;border-width:1px 0 0;box-shadow:none;transition:transform .35s ease}
   .pane-title,.pane-view{display:none}
   .js .strip{display:flex;align-items:center;gap:12px;margin:0;height:44px;padding:0 var(--gutter-r) 0 var(--gutter-l);font:400 12.5px/1 var(--font-mono);white-space:nowrap;padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -183,7 +183,7 @@ dialog.keys::backdrop{background:color-mix(in srgb,var(--bg) 75%,transparent);ba
   html:not(.js) .pane-view{overflow-x:auto}
   .foot{padding-bottom:150px}
 }
-@media (max-width:479px){.top nav a:last-child,.top .spd{display:none}}
+@media (max-width:479px){.top nav a:last-child,.top .spd{display:none}.meta{gap:4px 14px}.meta span+span::before{display:none}}
 @media (max-width:1100px) and (min-width:1024px){.top .up{display:none}}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
