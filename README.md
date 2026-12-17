@@ -3,9 +3,9 @@
 A download manager for the terminal, built on aria2.
 Home page and docs: [lazyaria.psbhatnagar.in](https://lazyaria.psbhatnagar.in).
 
-> **Status: 0.3.** The terminal interface, the command line, the queue,
-> torrents and browser capture described here work. Commands, keys and
-> settings may still change before 1.0.
+> **Status: 0.4.** The terminal interface, the command line, the queue,
+> torrents, browser capture and video pages described here work. Commands,
+> keys and settings may still change before 1.0.
 
 ![The terminal interface: adding a download, a speed limit, search and the settings screen](docs/demo.gif)
 
@@ -101,9 +101,9 @@ More in [Your first download](docs/getting-started/first-download.md).
 
 ## Coming next
 
-- The full video module. Video pages whose video is a single file work
-  today; everything else is still to come.
-- Named queues, themes and scheduled downloads.
+- Pages that stream a video in pieces, playlists, and video and audio kept
+  in separate files. Pages whose video is a single file work today.
+- Scheduled downloads, named queues and themes.
 
 ## Documentation
 

@@ -10,9 +10,9 @@ lazyaria is a download manager for the terminal. It keeps a list of
 downloads and runs them with aria2, in a background process that only runs
 while there is work to do.
 
-These pages describe what works in 0.3: the terminal interface, which
+These pages describe what works in 0.4: the terminal interface, which
 `lazyaria` opens with no command, the command line that works next to it,
-and browser capture.
+browser capture, and video pages.
 
 ## Getting started
 
