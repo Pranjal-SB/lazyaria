@@ -32,7 +32,10 @@
     "refresh.html@s2": "refresh.html@s2.html",
     "refresh.html@s3": "refresh.html@s3.html",
     "roadmap@1": "roadmap@1.html",
-    "scripts.html@s0": "scripts.html@s0.html"
+    "scripts.html@s0": "scripts.html@s0.html",
+    "video.html@0": "video.html@0.html",
+    "video.html@s0": "video.html@s0.html",
+    "video.html@s1": "video.html@s1.html"
   },
   "rows": 32
 }
