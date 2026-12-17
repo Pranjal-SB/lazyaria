@@ -138,10 +138,10 @@ func (m Model) firstRunLines(w, level int) ([]string, []hitArea) {
 	}
 	choice(frMouse, labelMouse, mouseChoices, mouseNotes[f.choice[0]])
 	choice(frGlyphs, labelGlyphs, glyphChoices, m.glyphNote(f.choice[1]))
-	add(fmt.Sprintf("%-*s", firstRunLabelW, labelVideo) + " " + t.muted.Render(truncate(m.videoNote(), max(in-firstRunLabelW-1, 0), t.G.ellipsis)))
 	if f.offered(frRuntime) {
 		choice(frRuntime, labelRuntime, runtimeChoices, m.runtimeNote())
 	}
+	add(fmt.Sprintf("%-*s", firstRunLabelW, labelVideo) + " " + t.muted.Render(truncate(m.videoNote(), max(in-firstRunLabelW-1, 0), t.G.ellipsis)))
 	if level == 0 {
 		spacer()
 		for _, l := range strings.Split(ansi.Wordwrap(textLater, in, ""), "\n") {

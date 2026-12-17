@@ -14,8 +14,8 @@
 [34m│[m [34m│[m  [ ] Open magnet links and .torrent files  [90mturn off to give them back[m    [34m│[m [34m│[m
 [34m│[m [34m│[m  Mouse    [all]  cell   off    [90mclick, scroll and hover[m                   [34m│[m [34m│[m
 [34m│[m [34m│[m  Glyphs   [auto]  unicode   ascii   nerd    [90m↓ ‖ ✓  no local Nerd Font[m    [34m│[m [34m│[m
-[34m│[m [34m│[m  Video    [90myt-dlp 2026.12.12 found[m                                        [34m│[m [34m│[m
 [34m│[m [34m│[m  Runtime  [auto]  deno   node   quickjs    [90mauto uses node 26.14.0[m        [34m│[m [34m│[m
+[34m│[m [34m│[m  Video    [90myt-dlp 2026.12.12 found[m                                        [34m│[m [34m│[m
 [34m│[m [34m│[m  [34;1;7m[ Start ][m  [90mchange any of this later: press , or run lazyaria setup[m      [34m│[m [34m│[m
 [34m│[m [34m│[m                                                                          [34m│[m [34m│[m
 [34m│[m [34m│[m  [90menter start   tab next   space change   esc skip[m                        [34m│[m [34m│[m
