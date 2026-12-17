@@ -251,7 +251,7 @@ test('pane:progress events carry the file and progress', async () => {
   await open({}, async (page) => {
     await page.evaluate(() => { window.__ev = []; addEventListener('pane:progress', (e) => window.__ev.push(e.detail)); });
     await page.mouse.wheel(0, 1600);
-    await page.waitForTimeout(400);
+    await page.waitForFunction(() => window.__ev.length > 0, undefined, { timeout: 5000 });
     const ev = await page.evaluate(() => window.__ev);
     assert.ok(ev.length > 0);
     assert.ok(ev.every((e) => typeof e.file === 'string' && e.p >= 0 && e.p <= 1));

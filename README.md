@@ -4,8 +4,7 @@ A download manager for the terminal, built on aria2.
 Home page and docs: [lazyaria.psbhatnagar.in](https://lazyaria.psbhatnagar.in).
 
 > **Status: 0.4.** The terminal interface, the command line, the queue,
-> torrents, browser capture and video pages described here work. Commands,
-> keys and settings may still change before 1.0.
+> torrents, browser capture and video pages described here work.
 
 ![The terminal interface: adding a download, a speed limit, search and the settings screen](docs/demo.gif)
 

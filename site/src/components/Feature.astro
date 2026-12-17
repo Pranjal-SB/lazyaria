@@ -2,7 +2,7 @@
 // One feature, shown as one file the page downloads.
 const { f, n } = Astro.props;
 ---
-<section class={`sec${f.beat !== 'plain' ? ' tall' : ''}`} data-file={f.file} data-beat={f.beat} id={f.file.replace('.html', '')}>
+<section class={`sec${f.beat !== 'plain' || n > 2 ? ' tall' : ''}`} data-file={f.file} data-beat={f.beat} id={f.file.replace('.html', '')}>
   <div class="in">
     <p class="rule"><span class="no">{String(n).padStart(2, '0')}</span><span class="fn">{f.file}</span><span class="ln" aria-hidden="true"></span><span class="st">✓ {f.milestone}</span></p>
     <h2>{f.title}</h2>

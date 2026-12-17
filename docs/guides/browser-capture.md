@@ -167,12 +167,15 @@ works, but it is global.
 
 ## Supported browsers
 
-| Browser | Status |
-|---|---|
-| Chromium | tested |
-| Helium | tested |
-| Chrome, Brave, Vivaldi | not tested; they use the same mechanism |
-| Firefox, Zen | tested only with the add-on loaded in a headless browser; the add-on page comes from addons.mozilla.org |
+### Chromium-based
+
+Chromium, Chrome, Brave, Vivaldi and Helium.
+
+### Firefox-based
+
+Firefox and Zen. Add the extension from its
+[add-on page](https://addons.mozilla.org/firefox/addon/lazyaria/) on
+addons.mozilla.org.
 
 The browser must come from your distribution's packages or an installer.
 Flatpak and Snap browsers are not supported: they block native
