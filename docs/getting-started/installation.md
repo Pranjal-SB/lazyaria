@@ -76,12 +76,15 @@ and install aria2 as shown next.
 - **Linux.** lazyaria is developed and tested on Linux. It also compiles
   for macOS and FreeBSD, but nobody tests it there yet. Windows is not
   supported.
-- **Go 1.27 or newer**, only to build from source or use `go install`.
 - **aria2 1.35 or newer.** aria2 is the program that does the downloading
   (see [The engine](../concepts/the-engine.md)). lazyaria is developed
-  against aria2 1.37. It looks for `aria2c` on your `PATH`.
+  against aria2 1.37. It looks for `aria2c` on your `PATH`. The install
+  script offers to install it when it is missing, so you only need to do
+  it yourself with the other install methods.
+- **Go 1.27 or newer**, optional: only to build from source or use
+  `go install`.
 
-Install aria2 with your package manager:
+To install aria2 yourself, use your package manager:
 
 | System | Command |
 |---|---|
