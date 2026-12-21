@@ -1,14 +1,12 @@
 ---
 title: lazyaria documentation
-nav_order: 1
-permalink: /
 ---
 
 # lazyaria documentation
 
 lazyaria is a download manager for the terminal. It keeps a list of
-downloads and runs them with aria2, in a background process that only runs
-while there is work to do.
+downloads and runs them with aria2, through a small background program,
+the daemon, that only runs while there is work to do.
 
 These pages describe what works in 0.4: the terminal interface, which
 `lazyaria` opens with no command, the command line that works next to it,
@@ -39,7 +37,12 @@ One task per page.
 - [Torrents](guides/torrents.md): seeding limits, the peer and tracker
   views, and the order of the pieces.
 - [Capture downloads from your browser](guides/browser-capture.md): send
-  the downloads you start in Chromium, Helium, Firefox or Zen to lazyaria.
+  the downloads you start in Chromium-based browsers, Firefox or Zen to
+  lazyaria.
+- [Download videos](guides/videos.md): download the video on a page with
+  yt-dlp.
+- [Change settings](guides/settings.md): set, reset and edit settings,
+  and which value wins.
 - [Open magnet links and torrents with lazyaria](guides/desktop.md): the
   app-list entry and the magnet and `.torrent` handlers.
 
@@ -47,8 +50,8 @@ One task per page.
 
 How lazyaria works, and why.
 
-- [The daemon](concepts/the-daemon.md): the background process that starts
-  when you need it and stops when you do not.
+- [The daemon](concepts/the-daemon.md): the program that starts when you
+  need it and stops when you do not.
 - [Where files go](concepts/files.md): the download folder, unfinished
   downloads, names that are taken, removing files and undo.
 - [The queue](concepts/the-queue.md): how downloads wait, what takes a

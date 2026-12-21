@@ -1,7 +1,5 @@
 ---
 title: Commands
-parent: Reference
-nav_order: 1
 ---
 
 # Commands

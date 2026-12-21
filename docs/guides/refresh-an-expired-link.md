@@ -1,7 +1,5 @@
 ---
 title: Refresh an expired link
-parent: Guides
-nav_order: 2
 ---
 
 # Refresh an expired link

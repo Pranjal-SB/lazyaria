@@ -1,14 +1,12 @@
 ---
 title: Capture downloads from your browser
-parent: Guides
-nav_order: 7
 ---
 
 # Capture downloads from your browser
 
 With browser capture, a download you start in your browser goes to
-lazyaria instead. It shows up in the list like any other job, and the
-browser keeps nothing of it.
+lazyaria instead. It shows up in the list like any other download, and
+the browser keeps nothing of it.
 
 ## Connect your browser
 
@@ -66,13 +64,12 @@ lazyaria. The default is `never`: the download starts at once. Setting
 `downloads.start_paused` to `true` also sends captures to this ask
 mode. See [Settings](../reference/settings.md#capture).
 
-If you click a download again that lazyaria already has from the same
-site, and that job came from the browser, is paused, has failed or waits
-to retry, and has the same file name and a known, matching size,
-lazyaria gives that job the new link and carries on with the part it
-already has, as [refresh](refresh-an-expired-link.md) does. Any other
-repeat is reported as already in lazyaria, with a "Download again"
-button.
+Click a download again and lazyaria may reuse the one it already has
+instead of adding a copy. It does this when that download came from the
+browser, is paused, failed or waiting to retry, and has the same site,
+file name and known size. It gets the new link and carries on, as
+[refresh](refresh-an-expired-link.md) does. Any other repeat is reported
+as already in lazyaria, with a "Download again" button.
 
 ## What the browser sends
 
@@ -137,26 +134,8 @@ browser.
 
 ## Video pages
 
-On a page that holds a video, right-click and pick "Download video with
-lazyaria", or open the toolbar popup and press "Download this page's
-video". The extension sends the page to lazyaria, and lazyaria asks
-yt-dlp for the file behind it. The job then shows up in the list like
-any other.
-
-This works for pages whose video is one plain file. When it is not, for
-example when the video comes as separate audio and video streams,
-lazyaria says "this page needs the video module, planned for a later
-release" and adds nothing. Clicking the same page again gives the
-existing job a fresh link.
-
-yt-dlp must be installed. `laria doctor` checks that it is there and
-how old it is. YouTube also needs a JavaScript runtime: Deno 2.3 or
-newer, Node 22 or newer, or QuickJS 2025-04-26 or newer. `laria doctor`
-lists the runtime it found. See [Settings](../reference/settings.md#video)
-for `video.default`, `video.ytdlp_path` and `video.js_runtime`.
-
-Only download what you have the right to. Some sites forbid downloading
-in their terms, and lazyaria does not bypass DRM.
+The extension can also send a page that holds a video. See
+[Download videos](videos.md).
 
 ## One-time links
 
@@ -169,7 +148,7 @@ works, but it is global.
 
 ### Chromium-based
 
-Chromium, Chrome, Brave, Vivaldi and Helium.
+Chrome, Brave, Vivaldi, Helium and other Chromium-based browsers.
 
 ### Firefox-based
 

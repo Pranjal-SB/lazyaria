@@ -1,7 +1,5 @@
 ---
 title: Updates
-parent: Guides
-nav_order: 4
 ---
 
 # Updates
@@ -55,7 +53,7 @@ version when the last check found one.
 
 All of these must hold:
 
-- `updates.auto` is on (for `lazyaria update`, this one does not matter);
+- `updates.auto` is on (`lazyaria update` ignores this one);
 - the binary is a release build;
 - the install script installed it: its record,
   `~/.local/share/lazyaria/install.json`, names this same file;
@@ -82,8 +80,8 @@ script again.
 
 ## In the terminal interface
 
-A dim line at the bottom right says `↑ v0.2.0 available · n what's new`,
-or `updated to v0.2.0 · n what's new` after an update. Press `n` for the
+A dim line at the bottom right says `↑ v0.5.0 available · n what's new`,
+or `updated to v0.5.0 · n what's new` after an update. Press `n` for the
 What's new screen: the changes in the version you run, and, when a newer
 one is out, its release notes. The first time you open lazyaria after an
 update, it shows the notice once.

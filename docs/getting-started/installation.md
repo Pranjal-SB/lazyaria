@@ -1,7 +1,5 @@
 ---
 title: Installation
-parent: Getting started
-nav_order: 1
 ---
 
 # Installation
@@ -13,26 +11,31 @@ curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh
 ```
 
 The script downloads the release for your system from GitHub, checks it
-against the release's `checksums.txt`, and puts `lazyaria` and the short
-name `laria` in `~/.local/bin`. It needs no root. If aria2 is missing, it
-asks whether to install it with your package manager (with `sudo`), and
-otherwise prints the command to run. yt-dlp and a JavaScript runtime (for sites such as YouTube) are optional and handled the same way: the script asks only when yt-dlp is there or being installed and no runtime is found, and it never runs a third-party install script. It never edits your shell's startup
-files: when `~/.local/bin` is not on your `PATH`, it prints the line to
-add. There are builds for Linux (amd64, arm64), macOS (amd64, arm64) and
-FreeBSD (amd64).
+against `checksums.txt`, and puts `lazyaria` and the short name `laria` in
+`~/.local/bin`. It needs no root and never edits your shell startup files;
+if `~/.local/bin` is not on your `PATH`, it prints the line to add.
 
-When it finishes, and a terminal is there to ask on, the script asks
-whether to connect your browsers, so that downloads you start in them go
-to lazyaria, but only when it found a browser that can be connected. The
-default is yes on a first install and no on an update. See
+If aria2 is missing, the script asks before installing it with your
+package manager (using `sudo`), and otherwise prints the command. yt-dlp
+and a JavaScript runtime are optional: they let lazyaria download video
+pages from sites such as YouTube (see [Download videos](../guides/videos.md)).
+The script asks only when it makes sense and never runs a third-party
+install script.
+
+Builds exist for Linux (amd64, arm64), macOS (amd64, arm64) and FreeBSD
+(amd64).
+
+At the end, the script offers to connect your browsers so their downloads
+go to lazyaria. It asks only when it finds a browser it can connect and a
+terminal is there to answer. The default is yes on a first install and no
+on an update. Without a terminal it prints the command to run instead:
+`lazyaria browser install`. See
 [Capture downloads from your browser](../guides/browser-capture.md).
-Without a terminal, it prints the command to run instead:
-`lazyaria browser install`.
 
 Options go after `sh -s --`:
 
 ```sh
-curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh -s -- --version 0.1.0
+curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh -s -- --version 0.4.0
 ```
 
 | Option | What it does |
@@ -50,9 +53,12 @@ curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh -s -- --version 0.1.0
 | `--help` | list the options |
 
 An existing `laria` that is not a link to lazyaria is left alone. To
-upgrade, run the same command again, or `lazyaria update`; a copy the
-script installed also updates itself (see [Updates](../guides/updates.md)). `--uninstall` keeps your settings,
-job list and logs, and prints where they are.
+upgrade, run the same command again, or run `lazyaria update`. A copy the
+script installed also updates itself (see [Updates](../guides/updates.md)).
+
+To remove lazyaria, run `curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh -s -- --uninstall`.
+Your settings, download list and logs stay, and the command prints where
+they are.
 
 If the docs site is down, the same script is in the repository:
 
@@ -189,7 +195,7 @@ lazyaria doctor
 `doctor` exits with 1 when any check fails, so you can use it in a script.
 
 There is nothing to start by hand. The first command that needs the
-background process starts it. See [The daemon](../concepts/the-daemon.md).
+daemon starts it. See [The daemon](../concepts/the-daemon.md).
 
 ## Next
 

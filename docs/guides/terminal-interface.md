@@ -1,7 +1,5 @@
 ---
 title: The terminal interface
-parent: Guides
-nav_order: 1
 ---
 
 # The terminal interface
@@ -20,7 +18,7 @@ If you set up the short name `laria` (see
 [Installation](../getting-started/installation.md)), `laria` opens it too.
 
 It needs a terminal. Run from a script or a pipe, `lazyaria` with no
-command prints its usage and exits with 2, as before. The daemon starts by
+command prints its usage and exits with 2. The daemon starts by
 itself if it is not running.
 
 To leave, press `q`. Your downloads keep going in the daemon, and
@@ -209,12 +207,10 @@ light or dark theme by itself. With `NO_COLOR` set it uses no colours.
 
 `ui.glyphs` picks the symbols:
 
-- `auto` (the default) uses `nerd` when a Nerd Font is installed on this
-  machine and lazyaria is not running over SSH, and `unicode` otherwise.
-  It looks for the font with `fc-list` once, the first time it is needed;
-  restart to pick up a newly installed font. It cannot see which font your terminal actually
-  uses, so if a Nerd Font is installed but your terminal uses another
-  font, the icons show as empty boxes; pick `unicode` then.
+- `auto` (the default) picks `nerd` when a Nerd Font is installed here and
+  you are not on SSH, and `unicode` otherwise. It checks once with
+  `fc-list`, so restart after installing a font. It cannot see which font
+  your terminal uses: if icons show as empty boxes, set `unicode`.
 - `unicode` works with every common monospace font.
 - `ascii` uses plain characters, for consoles that lack the others.
   lazyaria also uses it when `TERM` is `dumb`, whatever `ui.glyphs` says.
@@ -283,27 +279,8 @@ screen's tabs follow `next_tab` and `prev_tab`.
 
 ## Settings
 
-These settings change the interface. A change made with
+The interface settings are the `ui.*` keys in
+[Settings](../reference/settings.md#ui). A change made with
 `lazyaria config set`, `lazyaria config edit` or the settings screen
-reaches an open interface at once.
-
-| Setting | What it does |
-|---|---|
-| `ui.mouse` | `all`, `cell` or `off` |
-| `ui.glyphs` | `auto`, `unicode`, `ascii` or `nerd` |
-| `ui.units` | sizes in 1024 steps (`iec`, KiB) or 1000 steps (`si`, kB) |
-| `ui.wide_breakpoint` | columns from which details sit next to the list |
-| `ui.details_position` | `auto`, `right`, `bottom` or `hidden` |
-| `ui.details_width_percent` | width of the details beside the list |
-| `ui.paste_detection` | `false` stops a paste from opening the add form |
-| `ui.toast_seconds` | how long notes such as `Removed ...` stay |
-| `ui.sparkline_seconds` | how much speed history the top graph shows |
-| `ui.osc_links` | the folder in the details is a clickable link |
-| `ui.clipboard` | how `y` and `Y` copy: `auto`, `osc52`, `wl-copy`, `xclip` or `off` |
-| `ui.open_command` | the program `o` opens a file with |
-| `ui.open_folder_command` | the program `O` opens a folder with |
-| `ui.double_click_ms` | how fast a double click must be |
-| `ui.window_title` | `false` leaves the terminal's title alone |
-
-All settings are in [Settings](../reference/settings.md), and every key
-is in [Keys](../reference/keys.md). `?` lists the keys on screen.
+reaches an open interface at once. `?` lists the keys on screen, and
+every key is in [Keys](../reference/keys.md).

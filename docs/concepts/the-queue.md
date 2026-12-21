@@ -1,7 +1,5 @@
 ---
 title: The queue
-parent: Concepts
-nav_order: 2
 ---
 
 # The queue

@@ -68,6 +68,8 @@ export default defineConfig({
             'docs/guides/speed-limits',
             'docs/guides/torrents',
             'docs/guides/browser-capture',
+            'docs/guides/videos',
+            'docs/guides/settings',
             'docs/guides/desktop',
           ],
         },
