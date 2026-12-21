@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"slices"
+
+	"github.com/Pranjal-SB/lazyaria/internal/store"
 )
 
 // Move runs `lazyaria move <job>... top|up|down|bottom`: change which
@@ -21,7 +24,10 @@ func Move(ctx context.Context, args []string, out, errOut io.Writer) int {
 	}
 	word := map[string]string{"top": "to the top", "up": "up one", "down": "down one", "bottom": "to the bottom"}
 	if len(pos) < 2 || word[to] == "" {
-		return fail(errOut, "move", usagef("give top, up, down or bottom last: %s move <job>... top|up|down|bottom", Prog))
+		if len(pos) >= 2 {
+			return fail(errOut, "move", usagef("%q is not top, up, down or bottom. Usage: %s move <job>... top|up|down|bottom", to, Prog))
+		}
+		return fail(errOut, "move", usagef("give a job and where to move it. Usage: %s move <job>... top|up|down|bottom", Prog))
 	}
 	c, err := connect(ctx)
 	if err != nil {
@@ -39,8 +45,14 @@ func Move(ctx context.Context, args []string, out, errOut io.Writer) int {
 	for _, id := range res.Moved {
 		fmt.Fprintf(out, "moved %s %s\n", jobRef(jobs, id), word[to])
 	}
+	code := exitOK
 	for _, id := range res.Skipped {
-		fmt.Fprintf(out, "%s is not waiting; only waiting downloads move\n", jobRef(jobs, id))
+		state := ""
+		if i := slices.IndexFunc(jobs, func(j *store.Job) bool { return j.ID == id }); i >= 0 {
+			state = " " + string(jobs[i].State)
+		}
+		fmt.Fprintf(errOut, "%s move: %s is%s; only queued, paused or retry-wait downloads can be moved (see STATE in `%s list`)\n", Prog, jobRef(jobs, id), state, Prog)
+		code = exitRuntime
 	}
-	return exitOK
+	return code
 }

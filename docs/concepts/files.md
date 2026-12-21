@@ -218,7 +218,7 @@ try.
 After that, undo exits with 1:
 
 ```text
-lazyaria undo: the undo has expired: undo works for 10 seconds after a remove (remove.undo_seconds). Add the link again with `lazyaria add`; files that were deleted are in the Trash
+lazyaria undo: the undo window has passed (10 seconds, remove.undo_seconds). Add the link again with `lazyaria add`; deleted files are in the Trash
 ```
 
 A token the daemon does not know, because it was mistyped or the daemon

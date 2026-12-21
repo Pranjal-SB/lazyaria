@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"flag"
 	"fmt"
@@ -34,15 +35,30 @@ func Resume(ctx context.Context, args []string, out, errOut io.Writer) int {
 // Remove runs `lazyaria remove [--delete-files] <job>...` and prints
 // the command that undoes it.
 func Remove(ctx context.Context, args []string, out, errOut io.Writer) int {
-	var del *bool
+	var del, asJSON *bool
 	var tok string
-	var kept []string
-	code := jobAction(ctx, "remove", args, out, errOut,
-		func(fs *flag.FlagSet) { del = fs.Bool("delete-files", false, "also delete the downloaded files") },
+	var kept, removed []string
+	var text bytes.Buffer
+	code := jobAction(ctx, "remove", args, &text, errOut,
+		func(fs *flag.FlagSet) {
+			del = fs.Bool("delete-files", false, "also delete the downloaded files")
+			asJSON = fs.Bool("json", false, "print JSON")
+		},
 		func(c *ipc.Client, ids []string) (err error) {
+			removed = ids
 			tok, kept, err = c.Remove(ctx, ids, *del)
 			return err
 		})
+	if asJSON != nil && *asJSON {
+		if tok == "" || kept == nil {
+			kept = []string{}
+		}
+		if err := writeJSON(out, removeDoc{Removed: removed, Kept: kept, UndoToken: tok}); err != nil {
+			return max(code, fail(errOut, "remove", err))
+		}
+		return code
+	}
+	out.Write(text.Bytes())
 	for _, p := range kept {
 		fmt.Fprintf(out, "kept %s: cannot tell which files are this torrent's\n", p)
 	}
@@ -160,7 +176,7 @@ func parseJobRef(s string) (num int64, prefix string, err error) {
 		return n, "", nil
 	}
 	if len(s) < minPrefix {
-		return 0, "", usagef("%q is too short for an id prefix; give a job number like 14, or at least %d characters of the id", s, minPrefix)
+		return 0, "", usagef("%q is not a job. Use a number from `%s list` (14 or #14)", s, Prog)
 	}
 	return 0, strings.ToUpper(s), nil
 }
@@ -223,7 +239,7 @@ func resolveIDs(ctx context.Context, c *ipc.Client, refs []string) ([]string, []
 		if p == "" {
 			k := slices.IndexFunc(jobs, func(j *store.Job) bool { return j.Num == nums[i] })
 			if k < 0 {
-				return nil, nil, usagef("no job #%d; see `%s list --all`", nums[i], Prog)
+				return nil, nil, usagef("no job #%d (it may have been removed already); nothing was changed", nums[i])
 			}
 			ids = append(ids, jobs[k].ID)
 			continue
@@ -236,7 +252,7 @@ func resolveIDs(ctx context.Context, c *ipc.Client, refs []string) ([]string, []
 		}
 		switch len(match) {
 		case 0:
-			return nil, nil, usagef("no job id starts with %q; removed jobs are not listed, the others are in `%s list --all`", refs[i], Prog)
+			return nil, nil, usagef("no job id starts with %q (it may have been removed already); nothing was changed", refs[i])
 		case 1:
 			ids = append(ids, match[0])
 		default:

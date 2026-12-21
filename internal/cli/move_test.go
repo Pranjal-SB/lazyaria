@@ -30,11 +30,10 @@ func TestMove(t *testing.T) {
 	}
 	f.moveResult = daemon.MoveResult{Moved: []string{ids[0], ids[1]}, Skipped: []string{ids[2]}}
 	code, out, errOut := run(t, Move, "", "3", "5", "7", "top")
-	if code != 0 {
-		t.Fatalf("exit %d: %s", code, errOut)
+	if code != 1 || !strings.HasPrefix(errOut, "lazyaria move: #7") {
+		t.Fatalf("exit %d: %s; want 1 naming #7", code, errOut)
 	}
-	want := "moved #3 to the top\nmoved #5 to the top\n#7 is not waiting; only waiting downloads move\n"
-	if out != want {
+	if want := "moved #3 to the top\nmoved #5 to the top\n"; out != want {
 		t.Fatalf("stdout %q, want %q", out, want)
 	}
 	if len(f.moves) != 1 || !slices.Equal(f.moves[0].ids, ids) || f.moves[0].to != "top" {
@@ -64,7 +63,7 @@ func TestMoveUsage(t *testing.T) {
 	f.jobs = moveJobs()
 	for _, args := range [][]string{{"3"}, {"3", "left"}} {
 		code, _, errOut := run(t, Move, "", args...)
-		if code != 2 || !strings.Contains(errOut, "give top, up, down or bottom last") {
+		if code != 2 || !strings.Contains(errOut, "move <job>... top|up|down|bottom") {
 			t.Errorf("%v: exit %d, want 2 with the usage: %s", args, code, errOut)
 		}
 	}

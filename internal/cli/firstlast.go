@@ -16,7 +16,10 @@ func FirstLast(ctx context.Context, args []string, out, errOut io.Writer) int {
 	// Checked before any connection, so bad usage exits 2 whether or not
 	// a daemon is reachable.
 	if len(pos) == 0 || (pos[len(pos)-1] != "on" && pos[len(pos)-1] != "off") {
-		return fail(errOut, "first-last", usagef("give on or off last: %s first-last <job>... on|off", Prog))
+		if len(pos) > 0 {
+			return fail(errOut, "first-last", usagef("%q is not on or off. Usage: %s first-last <job>... on|off", pos[len(pos)-1], Prog))
+		}
+		return fail(errOut, "first-last", usagef("give a job and on or off. Usage: %s first-last <job>... on|off", Prog))
 	}
 	state := pos[len(pos)-1]
 	if len(pos) == 1 {

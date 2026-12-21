@@ -32,7 +32,7 @@ func List(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if *asJSON {
 		return fail(errOut, "list", writeJSON(out, listDoc{Jobs: r.Jobs}))
 	}
-	printJobs(out, r.Jobs)
+	printJobs(out, r.Jobs, *all)
 	return exitOK
 }
 
@@ -64,6 +64,9 @@ func Status(ctx context.Context, args []string, out, errOut io.Writer) int {
 	fmt.Fprintf(out, "downloads  %s\n", st.DownloadDir)
 	if st.InhibitingSleep {
 		fmt.Fprintln(out, "sleep      held off while downloading")
+	}
+	if st.Update.Latest != "" {
+		fmt.Fprintf(out, "update     %s is available (run `%s update`)\n", st.Update.Latest, Prog)
 	}
 	return exitOK
 }

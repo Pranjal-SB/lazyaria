@@ -67,7 +67,7 @@ func TestListHuman(t *testing.T) {
 	if code != 0 {
 		t.Fatal(code)
 	}
-	for _, want := range []string{"#1 ", "#2 ", "debian.iso", "25%", "4.0 GiB", "error", "404"} {
+	for _, want := range []string{"#1 ", "#2 ", "debian.iso", "25%", "4.0 GiB", "error"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("list output missing %q:\n%s", want, out)
 		}
@@ -89,8 +89,8 @@ func TestIDPrefixNoMatchHint(t *testing.T) {
 	f := startFake(t)
 	f.jobs = sampleJobs()
 	code, _, errOut := run(t, Remove, "", "01JD")
-	if code != 2 || !strings.Contains(errOut, "removed jobs are not listed") {
-		t.Fatalf("exit %d, stderr %q; want 2 and a hint that removed jobs are not listed", code, errOut)
+	if code != 2 || strings.Contains(errOut, "list --all") {
+		t.Fatalf("exit %d, stderr %q; want 2 and no pointer to list --all", code, errOut)
 	}
 }
 

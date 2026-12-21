@@ -46,8 +46,8 @@ func TestResolveNumberUnknown(t *testing.T) {
 	f := startFake(t)
 	f.jobs = sampleJobs()
 	code, _, errOut := run(t, Pause, "", "99")
-	if want := "lazyaria pause: no job #99; see `lazyaria list --all`\n"; code != 2 || errOut != want {
-		t.Fatalf("exit %d, stderr %q; want 2 and %q", code, errOut, want)
+	if code != 2 || !strings.HasPrefix(errOut, "lazyaria pause: no job #99") {
+		t.Fatalf("exit %d, stderr %q; want 2 naming the job", code, errOut)
 	}
 }
 

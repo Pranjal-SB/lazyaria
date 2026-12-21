@@ -26,6 +26,13 @@ type versionDoc struct {
 	Protocol int    `json:"protocol"`
 }
 
+// removeDoc is `lazyaria remove --json`.
+type removeDoc struct {
+	Removed   []string `json:"removed"`
+	Kept      []string `json:"kept"`
+	UndoToken string   `json:"undo_token"`
+}
+
 // statusDoc is `lazyaria status --json`.
 type statusDoc struct {
 	DaemonVersion string `json:"daemon_version"`
