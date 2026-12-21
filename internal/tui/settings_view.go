@@ -8,9 +8,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/Pranjal-SB/lazyaria/internal/browser"
-	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/desktop"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/textutil"
@@ -24,7 +24,7 @@ const (
 
 const (
 	settingsNameMax = 28 // the name column's widest
-	settingsSrcW    = 23 // "override (not used yet)"
+	settingsSrcW    = 19 // "override (restart)"
 	settingsTop     = 2  // the lines above the box: the tabs and their rule
 )
 
@@ -35,37 +35,83 @@ const (
 	lineErr
 )
 
-type setLine struct{ entry, kind int }
+type setLine struct{ entry, kind, part int }
 
-// settingsLines lays out the body for the selected setting's section:
-// two lines per setting, three with an error under it. spans[i] is where
-// setting i's lines start and end; rows[i] is its value line. Settings of
-// other sections have no lines. Only the lines shown get drawn.
-func (s settingsScreen) settingsLines() (lines []setLine, spans [][2]int, rows []int) {
+// settingNote is the whole of a setting's description: what it does, then
+// when it applies, then its key.
+func settingNote(e ipc.ConfigEntry, prog string) string {
+	note := e.Help
+	if !e.Live {
+		note += " " + fmt.Sprintf(fmtRestartNote, prog)
+	}
+	if _, ok := settingLabels[e.Key]; ok {
+		note += " " + fmt.Sprintf(fmtSettingKey, e.Key)
+	}
+	return note
+}
+
+// settingsLines lays out the body w cells wide for the selected setting's
+// section: a value line and a description line per setting, the selected
+// one's description in full, an error line under it when it was refused.
+// spans[i] is where setting i's lines start and end; rows[i] is its value
+// line. Settings of other sections have no lines. Only the lines shown get
+// drawn.
+func (s settingsScreen) settingsLines(w int, prog string) (lines []setLine, spans [][2]int, rows []int) {
 	spans, rows = make([][2]int, len(s.entries)), make([]int, len(s.entries))
 	lo, hi := s.section()
 	for i := lo; i < hi; i++ {
 		start := len(lines)
 		rows[i] = len(lines)
-		lines = append(lines, setLine{i, lineValue}, setLine{i, lineHelp})
+		lines = append(lines, setLine{i, lineValue, 0})
+		n := 1
+		if i == s.sel {
+			n = len(wrapNote(settingNote(s.entries[i], prog), w-4))
+		}
+		for part := range n {
+			lines = append(lines, setLine{i, lineHelp, part})
+		}
 		if s.err != "" && s.errKey == s.entries[i].Key {
-			lines = append(lines, setLine{i, lineErr})
+			lines = append(lines, setLine{i, lineErr, 0})
 		}
 		spans[i] = [2]int{start, len(lines)}
 	}
 	return lines, spans, rows
 }
 
+func wrapNote(s string, w int) []string {
+	return strings.Split(ansi.Wordwrap(s, max(w, 1), ""), "\n")
+}
+
 func settingSection(key string) string { s, _, _ := strings.Cut(key, "."); return s }
 
 func settingName(key string) string { _, n, _ := strings.Cut(key, "."); return n }
+
+// settingLabel is the name a setting shows: a plain one when it has one.
+func settingLabel(key string) string {
+	if l, ok := settingLabels[key]; ok {
+		return l
+	}
+	return settingName(key)
+}
+
+// sectionLabel is the name a tab shows.
+func sectionLabel(sec string) string {
+	if l, ok := sectionLabels[sec]; ok {
+		return l
+	}
+	return sec
+}
 
 // settingsTabs draws a tab per section, and the rule under them with a
 // heavy part under the selected one. When they do not all fit, the tabs
 // around the selected one show, with an ellipsis for the others.
 // spans[i] is tab i's x and width; a tab not drawn has width 0.
 func (m Model) settingsTabs(w int) (line, rule string, spans [][2]int) {
-	t, secs, cur := m.theme, m.set.sections(), m.set.tab()
+	t, cur := m.theme, m.set.tab()
+	var secs []string
+	for _, sec := range m.set.sections() {
+		secs = append(secs, sectionLabel(sec))
+	}
 	const gap = "   "
 	ell := lipgloss.Width(t.G.ellipsis)
 	spans = make([][2]int, len(secs))
@@ -124,7 +170,7 @@ func (m Model) settingsTabs(w int) (line, rule string, spans [][2]int) {
 // settingsCols is where the value column goes in a body w cells wide.
 func (s settingsScreen) settingsCols(w int) (nameW, valX, valW int) {
 	for _, e := range s.entries {
-		nameW = max(nameW, lipgloss.Width(settingName(e.Key)))
+		nameW = max(nameW, lipgloss.Width(settingLabel(e.Key)))
 	}
 	nameW = min(nameW, settingsNameMax)
 	valX = 2 + nameW + 2
@@ -138,15 +184,17 @@ func (m Model) drawLine(l setLine, w int) string {
 	nameW, _, valW := s.settingsCols(w)
 	switch l.kind {
 	case lineHelp:
-		help := e.Help
-		if !e.Live {
-			help = textRestartMark + ". " + help
+		if l.entry != s.sel {
+			return "    " + t.muted.Render(truncate(e.Help, max(w-4, 0), t.G.ellipsis))
 		}
-		return "    " + t.muted.Render(truncate(help, max(w-4, 0), t.G.ellipsis))
+		if parts := wrapNote(settingNote(e, m.o.Prog), w-4); l.part < len(parts) {
+			return "    " + t.muted.Render(parts[l.part])
+		}
+		return ""
 	case lineErr:
 		return "    " + t.bad.Render(truncate(s.err, max(w-4, 0), t.G.ellipsis))
 	case lineValue:
-		name := fit(truncate(settingName(e.Key), nameW, t.G.ellipsis), nameW)
+		name := fit(truncate(settingLabel(e.Key), nameW, t.G.ellipsis), nameW)
 		head := "  " + name
 		if l.entry == s.sel {
 			head = t.accent.Bold(true).Render(t.G.sel + " " + name)
@@ -161,8 +209,8 @@ func (m Model) drawLine(l setLine, w int) string {
 			v = fit(truncate(val, valW, t.G.ellipsis), valW)
 		}
 		src := e.Source
-		if config.Unused(e.Key) {
-			src += " " + textNotUsedYet
+		if !e.Live {
+			src += " " + textRestartTag
 		}
 		return head + "  " + v + "  " + t.muted.Render(src)
 	}
@@ -183,7 +231,7 @@ func (m *Model) fitSettings() {
 		m.set.editW = valW
 		m.set.edit.SetWidth(valW)
 	}
-	lines, spans, _ := m.set.settingsLines()
+	lines, spans, _ := m.set.settingsLines(w-2, m.o.Prog)
 	if m.set.sel >= len(spans) {
 		return
 	}
@@ -205,7 +253,7 @@ func (m Model) settingsLayers() []*lipgloss.Layer {
 	case s.desk.on:
 		return m.desktopLayers()
 	}
-	lines, spans, rows := s.settingsLines()
+	lines, spans, rows := s.settingsLines(w-2, m.o.Prog)
 	_, valX, valW := s.settingsCols(w - 2)
 	end := min(s.top+settingsBodyH(h), len(lines))
 	top := min(s.top, end)

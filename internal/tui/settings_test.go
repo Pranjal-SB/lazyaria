@@ -3,6 +3,7 @@ package tui
 import (
 	"encoding/json"
 	"errors"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -160,15 +161,39 @@ func TestSettingsRestartMark(t *testing.T) {
 	u := openSettings(t, d, 120, 32, "downloads.dir")
 	v := u.quit(t).View().Content
 	lines := strings.Split(v, "\n")
-	for i, l := range lines {
-		if strings.Contains(l, settingsLine("downloads.dir")) {
-			if !strings.Contains(lines[i+1], textRestartMark) {
-				t.Fatalf("downloads.dir has no restart mark:\n%s", v)
-			}
+	for _, l := range lines {
+		if strings.Contains(l, settingsLine("downloads.dir")) && !strings.Contains(l, textRestartTag) {
+			t.Fatalf("downloads.dir has no restart mark:\n%s", v)
 		}
-		if strings.Contains(l, " max_concurrent ") && strings.Contains(lines[i+1], textRestartMark) {
+		if strings.Contains(l, " max_concurrent ") && strings.Contains(l, textRestartTag) {
 			t.Fatalf("a live setting has the restart mark:\n%s", v)
 		}
+	}
+}
+
+// A folder or file that does not exist is refused on this machine; a
+// remote daemon's paths are not checked here.
+func TestSettingsPathProblem(t *testing.T) {
+	dir := t.TempDir()
+	s := settingsScreen{local: true}
+	for _, tc := range []struct {
+		key, v string
+		bad    bool
+	}{
+		{"downloads.dir", dir, false},
+		{"downloads.dir", filepath.Join(dir, "missing"), true},
+		{"downloads.dir", "", false},
+		{"network.ca_certificate", dir, true},
+		{"network.ca_certificate", filepath.Join(dir, "missing.pem"), true},
+		{"engine.aria2c_path", "no-such-program-here", true},
+		{"ui.open_command", "no-such-program-here", false},
+	} {
+		if got := s.pathProblem(tc.key, tc.v) != ""; got != tc.bad {
+			t.Errorf("%s %q: refused %v, want %v", tc.key, tc.v, got, tc.bad)
+		}
+	}
+	if (settingsScreen{}).pathProblem("downloads.dir", filepath.Join(dir, "missing")) != "" {
+		t.Error("a remote daemon's folder was checked here")
 	}
 }
 
@@ -210,8 +235,8 @@ func TestSettingsGolden(t *testing.T) {
 	}
 	down := []tea.Msg{key(",")}
 	for _, tc := range []goldenCase{
-		{name: "settings_120x32_ansi", w: 120, h: 32, d: d(), keys: down, wait: "remember_last_dir"},
-		{name: "settings_80x24_ansi", w: 80, h: 24, d: d(), keys: down, wait: "remember_last_dir"},
+		{name: "settings_120x32_ansi", w: 120, h: 32, d: d(), keys: down, wait: "max_concurrent"},
+		{name: "settings_80x24_ansi", w: 80, h: 24, d: d(), keys: down, wait: "max_concurrent"},
 	} {
 		tc.profile = colorprofile.ANSI
 		t.Run(tc.name, func(t *testing.T) { runGolden(t, tc) })

@@ -65,7 +65,7 @@ func TestSettingsMoveStaysInTab(t *testing.T) {
 	if section(m) != sec {
 		t.Fatalf("k past the start of %s went to %s", sec, m.set.cur().Key)
 	}
-	lines, _, _ := m.set.settingsLines()
+	lines, _, _ := m.set.settingsLines(118, "lazyaria")
 	for _, l := range lines {
 		if k := m.set.entries[l.entry].Key; settingSection(k) != sec {
 			t.Fatalf("%s is drawn on the %s tab", k, sec)
@@ -92,7 +92,7 @@ func TestSettingsTabsRebound(t *testing.T) {
 		t.Fatalf("space, the screen's own key, went to %s", section(m))
 	}
 	keys := ansi.Strip(strings.Split(m.View().Content, "\n")[30])
-	if !strings.HasPrefix(strings.TrimSpace(keys), "N section") { // not space, which the screen keeps for itself
+	if !strings.HasPrefix(strings.TrimSpace(keys), "N switch section") { // not space, which the screen keeps for itself
 		t.Fatalf("keys line %q does not name the bound keys", keys)
 	}
 }
@@ -115,7 +115,7 @@ func TestSettingsTabsClick(t *testing.T) {
 				if sp[1] == 0 {
 					continue
 				}
-				if got := ansi.Cut(line, sp[0], sp[0]+sp[1]); got != secs[j] || sp[0]+sp[1] > w {
+				if got := ansi.Cut(line, sp[0], sp[0]+sp[1]); got != sectionLabel(secs[j]) || sp[0]+sp[1] > w {
 					t.Fatalf("%d wide: %q drawn where tab %s is", w, got, secs[j])
 				}
 			}
@@ -146,7 +146,7 @@ func TestSettingsTabsClick(t *testing.T) {
 func TestSettingsTabHintSkipsKeysTheScreenUses(t *testing.T) {
 	m := settingsModel(t, 120, 32)
 	m.keys, _ = keymap(bound(m.o.Settings, "next_tab", "right", "prev_tab", "["))
-	if v := ansi.Strip(m.View().Content); !strings.Contains(v, "[ section") || strings.Contains(v, "right") {
+	if v := ansi.Strip(m.View().Content); !strings.Contains(v, "[ switch section") || strings.Contains(v, "right") {
 		t.Fatalf("the key line names a dead key:\n%s", v)
 	}
 	m.keys, _ = keymap(bound(m.o.Settings, "next_tab", "right", "prev_tab", "g"))
