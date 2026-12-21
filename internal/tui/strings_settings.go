@@ -26,8 +26,8 @@ var sectionLabels = map[string]string{
 	"downloads": "Downloads", "limits": "Limits", "network": "Network", "retry": "Retries",
 	"bt": "Torrents", "daemon": "Daemon", "engine": "aria2", "reliability": "Safety",
 	"remove": "Remove", "privacy": "Privacy", "history": "History", "ui": "Interface",
-	"capture": "Browser capture", "video": "Video", "updates": "Updates", "log": "Log",
-	"advanced": "Advanced", tabBrowsers: "Browsers", tabDesktop: "Desktop",
+	"capture": "Browser", "video": "Video", "updates": "Updates", "log": "Log",
+	"advanced": "Advanced", tabBrowsers: "Connect", tabDesktop: "Desktop",
 }
 
 // settingLabels are plain names for the settings whose key is hard to read.
