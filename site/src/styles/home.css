@@ -170,6 +170,8 @@ dialog.keys::backdrop{background:color-mix(in srgb,var(--bg) 75%,transparent);ba
   .sec{min-height:auto;padding:9vh 0 3vh}
   .sec.tall{min-height:auto;padding:9vh 0 3vh}
   .sec.tall>.in{position:static;padding-top:0}
+  .sec-shot{overflow:hidden;margin-top:20px;border:1px solid var(--line-2);background:var(--panel)}
+  .sec-shot .tui{width:max-content;overflow:visible;transform-origin:top left}
   .next{padding-top:0}
   .hints{display:none!important}
   .keybar{bottom:45px;height:36px;transition:bottom .35s ease}

@@ -3,6 +3,7 @@
 import { createField } from './piecefield';
 import { initPane } from './pane';
 import { initLive } from './live';
+import { initShots } from './shots';
 import { initFavicon } from './favicon';
 import { initWordmark } from './wordmark';
 import { initKeys, toast } from './keys';
@@ -37,6 +38,7 @@ const field = createField({
 });
 const pane = initPane(reduced, () => field.progress());
 initLive(reduced);
+initShots(reduced);
 initFavicon(reduced);
 initWordmark(reduced);
 
