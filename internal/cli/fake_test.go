@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"io"
@@ -56,9 +57,10 @@ type fake struct {
 	overrides  map[string]string
 	restarts   int
 
-	pid          int   // reported by Status
-	restartErr   error // returned by RestartEngine
-	dropAdded    bool  // Add answers but keeps no row, as if removed at once
+	pid          int    // reported by Status
+	restartErr   error  // returned by RestartEngine
+	engineState  string // reported by Hello; default ready
+	dropAdded    bool   // Add answers but keeps no row, as if removed at once
 	version      string
 	upgrades     int
 	stops        int
@@ -86,7 +88,8 @@ func (f *fake) Hello(ctx context.Context, _ ipc.HelloParams) (ipc.HelloResult, e
 	if v == "" {
 		v = "dev"
 	}
-	return ipc.HelloResult{DaemonVersion: v, Protocol: 1, EngineState: "ready"}, nil
+	state := cmp.Or(f.engineState, "ready")
+	return ipc.HelloResult{DaemonVersion: v, Protocol: 1, EngineState: state}, nil
 }
 
 func (f *fake) Status(context.Context) (ipc.Status, error) {

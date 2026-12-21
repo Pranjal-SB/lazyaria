@@ -113,7 +113,7 @@ func TestDoctorBrowserRows(t *testing.T) {
 	crxFile := browserSetup(t)
 	code, m := doctorJSON(t)
 	row := m["browser: Chromium"]
-	if !row.OK || !strings.Contains(row.Fix, "browser install") {
+	if !row.OK || !strings.Contains(row.Hint, "browser install") {
 		t.Fatalf("not connected row = %+v (exit %d)", row, code)
 	}
 	if _, out, _ := run(t, Doctor, ""); !strings.Contains(out, "○ browser: Chromium") {

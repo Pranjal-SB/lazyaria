@@ -185,8 +185,8 @@ func TestDaemonUnreachableExit3(t *testing.T) {
 	if code != 3 {
 		t.Fatalf("exit %d, want 3: %s", code, errOut)
 	}
-	if !strings.Contains(errOut, "lazyaria doctor") {
-		t.Errorf("stderr %q should point to lazyaria doctor", errOut)
+	if !strings.Contains(errOut, "lazyaria daemon --detach") {
+		t.Errorf("stderr %q should say how to start the daemon", errOut)
 	}
 }
 

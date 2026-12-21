@@ -159,7 +159,7 @@ Flags:
   -json
     	print JSON
   -restart-engine
-    	restart aria2 with a freshly read config first
+    	restart aria2 if it has stopped, with a freshly read config
 ```
 
 ## first-last
