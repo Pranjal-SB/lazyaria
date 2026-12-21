@@ -7,7 +7,7 @@ import { addPending, startPending } from "./pending.js";
 import { getCookies, slim, downloadOptions } from "./cookies.js";
 import { captureMessage, nameHint } from "./request.js";
 import { registerMenus, pageMessage, pageCanCapture } from "./menu.js";
-import { feedback, leftFeedback, pageFeedback } from "./messages.js";
+import { feedback, leftFeedback, pageFeedback, pageSent } from "./messages.js";
 import { sendHost } from "./host.js";
 import { markUndone, remember } from "./recent.js";
 import { MISSES, applyBadge, badgeLook, nextState } from "./badge.js";
@@ -273,7 +273,7 @@ async function capturePage(url, tab) {
     isFirefox,
     version: VERSION,
   }));
-  if (!reply.ok) await notify.show(pageFeedback(reply), {});
+  await notify.show(reply.ok ? pageSent : pageFeedback(reply), {});
 }
 registerMenus(api, capturePage);
 api.runtime.onStartup.addListener(hello);

@@ -54,6 +54,15 @@ export function pageFeedback(reply) {
   };
 }
 
+// What the context menu says when the daemon took the page.
+export const pageSent = {
+  kind: "page-sent",
+  title: "Sent to lazyaria",
+  text: "The video appears in laria shortly.",
+  buttons: [],
+  actions: [],
+};
+
 // A download the browser kept: nothing to click, just the file and the reason.
 export function leftFeedback(name, why) {
   const reason = whyText(why);

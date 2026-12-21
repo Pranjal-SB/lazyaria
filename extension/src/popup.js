@@ -6,7 +6,7 @@ import { recentParts, neverFlags, stateLook } from "./rows.js";
 import { versionNote, hostMissing } from "./version.js";
 import { firstPending, removePending, startPending } from "./pending.js";
 import { pageMessage, pageCanCapture } from "./menu.js";
-import { pageFeedback } from "./messages.js";
+import { pageFeedback, pageSent } from "./messages.js";
 import { applyBadge, badgeLook, nextState } from "./badge.js";
 
 const api = globalThis.browser ?? globalThis.chrome;
@@ -137,7 +137,10 @@ async function render({ poll = true } = {}) {
     for (const u of d.updates) paintState(lis[u.index], u.text); // in place: focus stays
   }
   shown = next;
-  $("empty").hidden = local.recent.length > 0 || hostReply === null || offline;
+  $("empty").hidden = local.recent.length > 0;
+  $("empty").textContent = offline
+    ? "Nothing yet. Downloads you start in this browser show up here once lazyaria is connected."
+    : "Nothing yet. Downloads you click in this browser show up here.";
   if (poll) poller.kick();
 }
 
@@ -175,16 +178,16 @@ $("page").addEventListener("click", async () => {
   const label = button.textContent;
   button.disabled = true;
   button.textContent = "Sending...";
+  $("page-status").hidden = true;
   const reply = await sendHost(await pageMessage(await activeTab(), {
     getAll: (q) => api.cookies.getAll(q),
     isFirefox,
     version: VERSION,
   }));
-  const err = reply.ok ? "" : pageFeedback(reply).text;
-  $("page-error").textContent = err;
-  $("page-error").hidden = !err;
-  button.textContent = err ? label : "Sent to lazyaria";
-  button.disabled = !err;
+  const text = reply.ok ? pageSent.text : pageFeedback(reply).text;
+  $("page-status").textContent = reply.ok ? pageSent.title + ". " + pageSent.text : text;
+  $("page-status").hidden = false;
+  setTimeout(() => { button.textContent = label; button.disabled = false; }, 2000);
 });
 showTab();
 

@@ -14,8 +14,8 @@ export function versionNote(extVersion, reply) {
   const b = parse(reply.version);
   if (!a || !b) return "";
   for (let i = 0; i < 3; i++) {
-    if (a[i] < b[i]) return `The extension (${extVersion}) is older than lazyaria (${reply.version}). Restart the browser to update it.`;
-    if (a[i] > b[i]) return `lazyaria (${reply.version}) is older than the extension (${extVersion}). Update lazyaria.`;
+    if (a[i] < b[i]) return `This extension is older than lazyaria (${extVersion} vs ${reply.version}). Restart the browser to load the new one.`;
+    if (a[i] > b[i]) return `lazyaria is older than this extension (${extVersion} vs ${reply.version}). Run lazyaria update.`;
   }
   return "";
 }

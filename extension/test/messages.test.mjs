@@ -68,11 +68,11 @@ test("versionNote: same version is quiet", () => {
 });
 test("versionNote: an older extension says so with both versions", () => {
   const note = versionNote("0.1.9", { ok: true, version: "0.2.0" });
-  assert.match(note, /extension \(0\.1\.9\) is older than lazyaria \(0\.2\.0\)/);
+  assert.match(note, /^This extension is older than lazyaria \(0\.1\.9 vs 0\.2\.0\)\./);
 });
 test("versionNote: an older lazyaria says so with both versions", () => {
   const note = versionNote("0.3.0", { ok: true, version: "0.2.0" });
-  assert.match(note, /lazyaria \(0\.2\.0\) is older than the extension \(0\.3\.0\)/);
+  assert.match(note, /^lazyaria is older than this extension \(0\.3\.0 vs 0\.2\.0\)\./);
 });
 test("hostMissing: only a host that could not start", () => {
   assert.equal(hostMissing({ ok: false, error: { code: "host_missing", text: "x" } }), true);
