@@ -2,8 +2,9 @@
 // pane on desktop. The recorded frames stay underneath: they show until the
 // program is ready, and again if it fails or the visitor quits it. Scroll
 // progress scripts it through the `lazyaria` global; "Take the wheel" hands it
-// the keyboard. Nothing here loads on phones, touch screens or with reduced
-// motion.
+// the keyboard. Nothing here loads on phones, touch screens, with reduced
+// motion, or on a data-saving or slow connection. The download waits for the
+// hero to finish or the first scroll.
 import '@xterm/xterm/css/xterm.css'; // the JS loads lazily; the CSS is a few KB
 import features from '../data/features.json';
 import frames from '../frames/index.json';
@@ -17,9 +18,15 @@ declare global { var lazyaria: Api | undefined; var lazyariaTerm: unknown; var G
 const released = features.filter((f) => f.status === 'released').sort((a, b) => a.order - b.order);
 const waiting = features.filter((f) => f.status === 'waiting').sort((a, b) => a.order - b.order);
 const COLS = frames.cols, ROWS = frames.rows, TIMEOUT = 10_000;
+const QUIET = 120; // ms without output before the terminal counts as current
+const SETTLE = 100; // ms the scroll rests before the program is told where the page is
+const slow = () => {
+  const c = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return !!c && (!!c.saveData || /^(slow-2g|2g|3g)$/.test(c.effectiveType ?? ''));
+};
 
 export function initLive(reduced: boolean): void {
-  if (reduced || !matchMedia('(min-width: 1024px) and (pointer: fine)').matches) return;
+  if (reduced || slow() || !matchMedia('(min-width: 1024px) and (pointer: fine)').matches) return;
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const pane = $('pane'), view = $('paneView'), host = $('paneTerm'), label = $('paneLive');
   const wheel = $('paneWheel'), replay = $('paneReplay'), restart = $('paneRestart');
@@ -27,6 +34,9 @@ export function initLive(reduced: boolean): void {
   let term: import('@xterm/xterm').Terminal | undefined;
   let module: Promise<WebAssembly.Module> | undefined; // compiled once, instantiated again on Restart
   let interactive = false, onScreen = false, wasActive = false, sel = '', timer = 0, reselect = 0, gen = 0, leftAt = 0;
+  // liveFile is the section whose state the terminal shows; it stays hidden until it matches the page.
+  let liveFile = '', appliedFile = '', appliedAt = 0, followTimer = 0, quiet = 0;
+  const sent = new Map<string, number>(); // what the program was last told for each file
   const last = { file: pane.dataset.file!, p: +(pane.dataset.progress ?? 0) };
 
   const warn = (m: string) => console.warn('lazyaria: the live terminal is unavailable (' + m + '); showing the recorded frames');
@@ -53,7 +63,7 @@ export function initLive(reduced: boolean): void {
   }
 
   function show() {
-    host.classList.toggle('live', state === 'ready' && last.file !== 'hero.webp');
+    host.classList.toggle('live', state === 'ready' && last.file !== 'hero.webp' && (interactive || liveFile === last.file));
     host.setAttribute('aria-hidden', String(!interactive)); // decoration, except while the visitor types in it
     for (const b of [wheel, replay]) b.hidden = state !== 'ready';
     restart.hidden = state !== 'stopped';
@@ -63,11 +73,35 @@ export function initLive(reduced: boolean): void {
 
   // Beats are functions of the scroll position; beat, then select, then select
   // again once the program has seen the state, since the first can land early.
+  // The program is told only what changed, and only once the scroll has rested
+  // (a section change waits for the trailing edge; progress inside a section is
+  // spaced out), so a fast scroll costs it nothing.
+  const beat = (file: string, p: number) => {
+    if (sent.get(file) === p) return;
+    sent.set(file, p);
+    globalThis.lazyaria?.beat(file, p);
+  };
+  // The terminal is shown for a section once its output has gone quiet: the program draws
+  // a few frames after a select, and the first ones are still the previous job.
+  const settle = (file: string) => {
+    clearTimeout(quiet);
+    quiet = window.setTimeout(() => { quiet = 0; if (last.file === file) { liveFile = file; show(); } }, QUIET);
+  };
   function follow() {
+    if (state !== 'ready' || interactive) return;
+    const jump = last.file !== appliedFile;
+    if (jump) clearTimeout(followTimer);
+    else if (followTimer) return;
+    followTimer = window.setTimeout(apply, jump ? SETTLE : Math.max(0, SETTLE - (performance.now() - appliedAt)));
+  }
+
+  function apply() {
+    followTimer = 0;
     if (state !== 'ready' || interactive || !globalThis.lazyaria) return;
     const { file, p } = last;
-    show();
-    if (file === 'hero.webp') return;
+    appliedFile = file;
+    appliedAt = performance.now();
+    if (file === 'hero.webp') { liveFile = ''; return; }
     // The two sections that are not features show a tab: the roadmap is the
     // Waiting tab, and the end of the page is the Finished tab with every release done.
     const pick = file === SECTIONS.roadmap ? waiting[0]?.file : file === SECTIONS.install ? released.at(-1)?.file : file;
@@ -77,24 +111,33 @@ export function initLive(reduced: boolean): void {
     const key = file + (pick === file ? beatState(features.find((f) => f.file === file)?.beat ?? 'plain', p).kind : '');
     if (key !== sel) {
       sel = key;
-      globalThis.lazyaria.beat('hero.webp', 1); // the hero finished above, as in the recorded frames
+      liveFile = '';
+      beat('hero.webp', 1); // the hero finished above, as in the recorded frames
       // Every other release is a function of where this section sits: done above it, waiting (-1) below,
       // so a jump, a reload mid-page or a scroll back up agree with the chips. The roadmap and the end sit below all.
       const order = features.find((f) => f.file === file)?.order ?? Infinity;
-      for (const f of released) if (f.file !== file) globalThis.lazyaria.beat(f.file, f.order < order ? 1 : -1);
-      if (pick === file) globalThis.lazyaria.beat(file, p);
+      for (const f of released) if (f.file !== file) beat(f.file, f.order < order ? 1 : -1);
+      if (pick === file) beat(file, p);
       globalThis.lazyaria.select(pick);
       clearTimeout(reselect);
-      reselect = window.setTimeout(() => { if (sel === key && !interactive) globalThis.lazyaria?.select(pick); }, 150);
-    } else if (pick === file) globalThis.lazyaria.beat(file, p);
+      reselect = window.setTimeout(() => {
+        if (sel !== key || interactive) return;
+        globalThis.lazyaria?.select(pick);
+        settle(file);
+      }, 150);
+    } else {
+      if (pick === file) beat(file, p);
+      if (liveFile !== file) settle(file);
+    }
   }
-  addEventListener('pane:progress', (e) => { Object.assign(last, (e as CustomEvent).detail); follow(); });
+  addEventListener('pane:progress', (e) => { Object.assign(last, (e as CustomEvent).detail); show(); follow(); });
 
   function leave() {
     if (!interactive) return;
     interactive = false;
     leftAt = performance.now();
     sel = ''; // the visitor may have moved the selection; the next beat picks the row again
+    sent.clear();
     host.classList.remove('on');
     wheel.focus({ preventScroll: true });
     show();
@@ -108,7 +151,7 @@ export function initLive(reduced: boolean): void {
     term!.focus();
   }
   wheel.addEventListener('click', () => { if (interactive) leave(); else if (performance.now() - leftAt > 300) enter(); });
-  replay.addEventListener('click', () => globalThis.lazyaria?.replay());
+  replay.addEventListener('click', () => { globalThis.lazyaria?.replay(); sel = ''; sent.clear(); follow(); });
   restart.addEventListener('click', () => { void start(); });
   view.addEventListener('click', enter);
   document.addEventListener('pointerdown', (e) => { if (interactive && !pane.contains(e.target as Node)) leave(); });
@@ -120,6 +163,7 @@ export function initLive(reduced: boolean): void {
     interactive = false;
     host.classList.remove('on');
     globalThis.lazyaria = undefined; // a panic leaves its functions behind, and they throw
+    liveFile = '';
     state = 'stopped';
     show();
   }
@@ -129,8 +173,9 @@ export function initLive(reduced: boolean): void {
     if (state !== 'loading') return;
     state = 'ready';
     globalThis.lazyaria!.load(JSON.stringify(features));
-    sel = '';
+    sel = ''; liveFile = ''; appliedFile = ''; sent.clear();
     scale();
+    show();
     follow();
   });
 
@@ -182,7 +227,11 @@ export function initLive(reduced: boolean): void {
       });
       globalThis.lazyariaTerm = {
         cols: COLS, rows: ROWS,
-        write: (b: Uint8Array) => { if (mine === gen && (state === 'loading' || active())) t.write(b); },
+        write: (b: Uint8Array) => {
+          if (mine !== gen || !(state === 'loading' || active())) return;
+          t.write(b);
+          if (quiet) settle(appliedFile); // still drawing: wait for it to stop
+        },
       };
       scale();
       const go = new Go();
@@ -210,8 +259,12 @@ export function initLive(reduced: boolean): void {
 
   new ResizeObserver(scale).observe(view);
   new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; repaint(); }).observe(pane);
-  // Start when the pane is within a viewport of the screen.
-  const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); void start(); } }, { rootMargin: '100% 0px' });
-  near.observe(pane);
+  // The download starts when the hero has finished drawing or the visitor first scrolls, whichever is first.
+  const begin = () => { heroWatch.disconnect(); removeEventListener('scroll', begin); clearTimeout(fallback); void start(); };
+  const heroWatch = new MutationObserver(() => { if ($('h1').classList.contains('formed')) begin(); });
+  heroWatch.observe($('h1'), { attributes: true, attributeFilter: ['class'] });
+  addEventListener('scroll', begin, { once: true, passive: true });
+  const fallback = window.setTimeout(begin, 12_000); // art that never finishes must not hold the terminal back
+  if ($('h1').classList.contains('formed')) begin();
   show();
 }
