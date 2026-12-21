@@ -189,8 +189,8 @@ func renderDetails(t Theme, d daemon.Details, o detailOpts) string {
 	if firstLastOn(j) {
 		add(textFirstLast)
 	}
-	if j.ErrorMsg != nil {
-		for _, l := range strings.Split(lipgloss.Wrap(*j.ErrorMsg, w, " "), "\n") {
+	if reason := failureText(j); reason != "" {
+		for _, l := range strings.Split(lipgloss.Wrap(reason, w, " "), "\n") {
 			add(t.bad.Render(l))
 		}
 	}
@@ -253,14 +253,49 @@ func renderDetails(t Theme, d daemon.Details, o detailOpts) string {
 	if len(evs) > 0 {
 		head(headHistory)
 		for _, e := range evs[max(len(evs)-detailEvents, 0):] {
-			s := t.muted.Render(fmt.Sprintf("%-11s", ago(o.now, e.At))) + " " + strings.ReplaceAll(e.Kind, "-", " ")
-			if e.Detail != "" {
-				s += t.muted.Render(" " + e.Detail)
-			}
-			add(truncate(s, w, t.G.ellipsis))
+			add(truncate(t.muted.Render(fmt.Sprintf("%-11s", ago(o.now, e.At)))+" "+historyText(e), w, t.G.ellipsis))
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+// failureText is why a failed job failed, in plain words: the reason for
+// its error kind when there is one, else what aria2 said.
+func failureText(j *store.Job) string {
+	if j.ErrorKind != nil {
+		if r, ok := errorReasons[*j.ErrorKind]; ok {
+			return r
+		}
+		if code, ok := strings.CutPrefix(*j.ErrorKind, "http-"); ok && code != "unknown" {
+			return fmt.Sprintf(fmtServerError, code)
+		}
+	}
+	if j.ErrorMsg != nil {
+		return *j.ErrorMsg
+	}
+	return ""
+}
+
+// historyText says one history event in plain words.
+func historyText(e daemon.DetailEvent) string {
+	switch e.Kind {
+	case "moved":
+		if w, ok := movedWords[e.Detail]; ok {
+			return w
+		}
+	case "readded", "captured", "added", "trashed-existing":
+		return historyWords[e.Kind]
+	case "error":
+		if w, ok := errorShort[e.Detail]; ok {
+			return textHistoryFail + ": " + w
+		}
+		return textHistoryFail
+	}
+	s := strings.ReplaceAll(e.Kind, "-", " ")
+	if e.Detail != "" {
+		s += " " + e.Detail
+	}
+	return s
 }
 
 // linked makes text an OSC 8 link to target when links are on and the

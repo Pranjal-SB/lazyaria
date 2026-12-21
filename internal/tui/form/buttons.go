@@ -19,7 +19,11 @@ func (b Buttons) View(style func(i int, focused bool) lipgloss.Style) (string, [
 	var spans [][2]int
 	x := 0
 	for i, l := range b.Labels {
-		s := style(i, i == b.Focus).Render("[ " + l + " ]")
+		box := "[ " + l + " ]"
+		if i == b.Focus {
+			box = "[>" + l + "<]"
+		}
+		s := style(i, i == b.Focus).Render(box)
 		parts = append(parts, s)
 		spans = append(spans, [2]int{x, lipgloss.Width(s)})
 		x += lipgloss.Width(s) + 2

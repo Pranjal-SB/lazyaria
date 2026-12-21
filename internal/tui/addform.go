@@ -101,6 +101,13 @@ func (f addForm) links() []string {
 	return out
 }
 
+// looksLikeLink says s is a web link, a magnet link or a .torrent file,
+// as opposed to plain words.
+func looksLikeLink(s string) bool {
+	l := strings.ToLower(s)
+	return strings.Contains(l, "://") || strings.HasPrefix(l, "magnet:") || strings.HasSuffix(l, ".torrent")
+}
+
 // items is one add per link. A file name only applies to a single link.
 // The links are turned into adds, .torrent files read, when the batch runs.
 func (f addForm) items() []addItem {
@@ -239,7 +246,7 @@ func (m Model) formInput(msg tea.Msg) (Model, tea.Cmd) {
 	}
 	var cmd tea.Cmd
 	f.fields[f.focus], cmd = f.fields[f.focus].Update(msg)
-	if _, ok := msg.(tea.PasteMsg); ok && f.focus == stopLink && len(f.links()) >= 2 {
+	if _, ok := msg.(tea.PasteMsg); ok && f.focus == stopLink && len(f.links()) >= 2 && slices.ContainsFunc(f.links(), looksLikeLink) {
 		f.setList(f.links())
 	}
 	return m, cmd
@@ -303,6 +310,14 @@ func (m Model) formView(maxW int) overlay {
 	var lines []string
 	var hits []hitArea
 	add := func(s string) { lines = append(lines, "  "+s) }
+	addAt := func(on bool, s string) {
+		if on {
+			s = t.accent.Render(t.G.sel) + " " + s
+		} else {
+			s = "  " + s
+		}
+		lines = append(lines, s)
+	}
 	hitLine := func(id string, w int) {
 		hits = append(hits, hitArea{layerModal + id, 3, len(lines), w, 1})
 	}
@@ -321,7 +336,7 @@ func (m Model) formView(maxW int) overlay {
 		if f.focus == stopFile {
 			label = t.accent.Bold(true).Render(labelLinksFile)
 		}
-		add(label)
+		addAt(f.focus == stopFile, label)
 		hitLine(stopIDs[stopFile], in)
 		add(f.fields[stopFile].View())
 		lines = append(lines, "")
@@ -340,7 +355,7 @@ func (m Model) formView(maxW int) overlay {
 		if i == f.focus {
 			label = t.accent.Bold(true).Render(fl.Label)
 		}
-		add(label)
+		addAt(i == f.focus, label)
 		hitLine(stopIDs[i], in)
 		v := fl.View()
 		if i == stopName && len(f.links()) > 1 {
@@ -357,7 +372,7 @@ func (m Model) formView(maxW int) overlay {
 		box = t.accent.Bold(true).Render(box)
 	}
 	hitLine(stopIDs[stopPaused], lipgloss.Width(box))
-	add(box)
+	addAt(f.focus == stopPaused, box)
 	lines = append(lines, "")
 	btn := func(ids []string, b form.Buttons, danger int) {
 		row, spans := b.View(func(i int, focused bool) lipgloss.Style {
@@ -392,11 +407,12 @@ func (m Model) formView(maxW int) overlay {
 		lines = append(lines, "")
 	}
 	if f.msg != "" {
-		msg := truncate(f.msg, in, t.G.ellipsis)
-		if f.bad {
-			msg = t.bad.Render(msg)
+		for _, l := range strings.Split(lipgloss.Wrap(f.msg, max(in, 1), " "), "\n") {
+			if f.bad {
+				l = t.bad.Render(l)
+			}
+			add(l)
 		}
-		add(msg)
 		lines = append(lines, "")
 		if f.dup != nil {
 			btn(dupIDs, f.dupB, -1)

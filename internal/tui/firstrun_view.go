@@ -87,6 +87,14 @@ func (m Model) firstRunLines(w, level int) ([]string, []hitArea) {
 		}
 	}
 	add := func(s string) { lines = append(lines, "  "+s) }
+	addAt := func(on bool, s string) {
+		if on {
+			s = t.accent.Render(t.G.sel) + " " + s
+		} else {
+			s = "  " + s
+		}
+		lines = append(lines, s)
+	}
 	hit := func(stop int, opt string, x, w int) {
 		hits = append(hits, hitArea{layerModal + frIDs[stop] + opt, 3 + x, len(lines), w, 1})
 	}
@@ -104,7 +112,7 @@ func (m Model) firstRunLines(w, level int) ([]string, []hitArea) {
 	if f.focus == frDir {
 		label = t.accent.Bold(true).Render(labelSaveTo)
 	}
-	add(label)
+	addAt(f.focus == frDir, label)
 	hit(frDir, "", 0, in)
 	add(f.dir.View())
 	hit(frDir, "", 0, in)
@@ -116,7 +124,7 @@ func (m Model) firstRunLines(w, level int) ([]string, []hitArea) {
 		}
 		box := focused(stop, b.View())
 		bw := lipgloss.Width(box)
-		add(box + "  " + t.muted.Render(truncate(boxNotes[i], max(in-bw-2, 0), t.G.ellipsis)))
+		addAt(f.focus == stop, box+"  "+t.muted.Render(truncate(boxNotes[i], max(in-bw-2, 0), t.G.ellipsis)))
 		hit(stop, "", 0, bw)
 	}
 	choice := func(stop int, label string, opts []string, note string) {
@@ -134,7 +142,7 @@ func (m Model) firstRunLines(w, level int) ([]string, []hitArea) {
 			hits = append(hits, hitArea{layerModal + frIDs[stop] + "=" + strconv.Itoa(i), 3 + x + 1, len(lines) + 1, lipgloss.Width(s), 1})
 			x += 1 + lipgloss.Width(s)
 		}
-		add(row + "   " + t.muted.Render(truncate(note, max(in-x-3, 0), t.G.ellipsis)))
+		addAt(f.focus == stop, row+"   "+t.muted.Render(truncate(note, max(in-x-3, 0), t.G.ellipsis)))
 	}
 	choice(frMouse, labelMouse, mouseChoices, mouseNotes[f.choice[0]])
 	choice(frGlyphs, labelGlyphs, glyphChoices, m.glyphNote(f.choice[1]))

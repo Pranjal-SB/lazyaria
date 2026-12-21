@@ -1,5 +1,7 @@
 package tui
 
+import "github.com/Pranjal-SB/lazyaria/internal/store"
+
 // Every user-facing string of the TUI lives here, so a translation
 // catalogue can replace them in one place.
 const (
@@ -37,9 +39,12 @@ const (
 	headConnections = "Connections"
 	headFiles       = "Files"
 	headHistory     = "What happened"
+	textHistoryFail = "failed"
+	fmtServerError  = "The server answered with error %s."
+	fmtFailedWhy    = "%s: %s"
 	legendDone      = "done"
-	legendNow       = "downloading now"
-	legendNotYet    = "not yet"
+	legendNow       = "now"
+	legendNotYet    = "to do"
 	fmtConnOne      = "1 connection"
 	fmtConnMany     = "%d connections"
 	fmtPeerOne      = "1 peer"
@@ -67,6 +72,42 @@ const (
 
 	hintCloseDetails = "close"
 )
+
+// errorReasons say a failed download's error kind in plain words.
+var errorReasons = map[string]string{
+	"link-expired": "The link has expired. Press r to give it a new one.",
+	"not-found":    "The server does not have this file (404).",
+	"rate-limited": "The server asked to slow down (too many requests).",
+	"disk-full":    "The disk is full.",
+	"auth":         "The server wants a login.",
+	"network":      "The network connection failed.",
+	"exists":       "A file with this name already exists.",
+	"dir-missing":  "The download folder is missing.",
+	"server-busy":  "The server is busy.",
+	"tls":          "The secure connection failed.",
+	"http-unknown": "The server did not answer. Press r to give it a new link.",
+}
+
+// historyWords say a history event's kind in plain words.
+var historyWords = map[string]string{
+	"added":            "added",
+	"captured":         "sent from your browser",
+	"readded":          "started again",
+	"trashed-existing": "old file moved to the Trash",
+}
+
+// movedWords say where a queue move went.
+var movedWords = map[string]string{"top": "moved to the top", "up": "moved up", "down": "moved down", "bottom": "moved to the bottom"}
+
+// errorShort name an error kind in a history line.
+var errorShort = map[string]string{
+	"link-expired": "link expired", "not-found": "not found", "rate-limited": "rate limited",
+	"disk-full": "disk full", "auth": "login needed", "network": "network error",
+	"exists": "file exists", "dir-missing": "folder missing", "server-busy": "server busy", "tls": "secure connection failed",
+}
+
+// stateNames say a state the way the list does.
+var stateNames = map[store.State]string{store.Active: "downloading", store.Queued: "waiting", store.RetryWait: "retrying"}
 
 // Help, dialogs and toasts.
 const (
