@@ -13,13 +13,15 @@ const TITLES = {
   duplicate: "Already in lazyaria",
 };
 
+const NOT_UNDERSTOOD = "lazyaria answered in a way this extension does not understand. Update both: run lazyaria update, then restart the browser.";
+
 // ctx.buttonsSupported is false on Firefox: the button becomes a line of text and the click does it.
 export function feedback(reply, ctx) {
   const outcome = reply && reply.ok ? reply.outcome : undefined;
   if (!(outcome in TITLES)) {
     const why = reply && reply.error && reply.error.text
       ? reply.error.text
-      : "lazyaria sent an answer this extension does not understand. Update lazyaria and restart the browser.";
+      : NOT_UNDERSTOOD;
     return {
       kind: "error",
       title: "lazyaria could not take this download",
@@ -48,7 +50,7 @@ export function pageFeedback(reply) {
     title: "lazyaria could not take this page",
     text: reply && reply.error && reply.error.text
       ? reply.error.text
-      : "lazyaria sent an answer this extension does not understand. Update lazyaria and restart the browser.",
+      : NOT_UNDERSTOOD,
     buttons: [],
     actions: [],
   };

@@ -7,7 +7,7 @@ test("a thrown sendNativeMessage becomes host_missing", async () => {
   const r = await send({ type: "hello" });
   assert.equal(r.ok, false);
   assert.equal(r.error.code, "host_missing");
-  assert.match(r.error.text, /laria doctor/);
+  assert.match(r.error.text, /laria browser status/);
 });
 test("a synchronous throw is mapped too", async () => {
   const send = makeSender(() => { throw new Error("x"); });
