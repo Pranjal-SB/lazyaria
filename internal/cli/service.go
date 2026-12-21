@@ -35,7 +35,7 @@ WantedBy=default.target
 // Service runs `lazyaria service install|uninstall`, a systemd user
 // service that keeps the daemon running, for people who want it always on.
 func Service(ctx context.Context, args []string, out, errOut io.Writer) int {
-	if len(args) != 1 || (args[0] != "install" && args[0] != "uninstall") {
+	if len(args) != 1 || (args[0] != "install" && args[0] != "uninstall" && args[0] != "status") {
 		return printHelp("service", args, out, errOut)
 	}
 	exe, err := os.Executable()
@@ -51,6 +51,21 @@ func Service(ctx context.Context, args []string, out, errOut io.Writer) int {
 		return exitRuntime
 	}
 	unit := filepath.Join(configHome(), "systemd", "user", "lazyaria.service")
+	if err := systemctl(ctx, io.Discard, "show-environment"); err != nil {
+		return fail(errOut, "service", fmt.Errorf("systemd's user session is not available here (no user bus). Run it from a desktop login, or skip the service and use `%s daemon --detach`", Prog))
+	}
+	if args[0] == "status" {
+		if _, err := os.Stat(unit); err != nil {
+			fmt.Fprintln(out, "the service is not installed; install it with `"+Prog+" service install`")
+			return exitOK
+		}
+		if systemctl(ctx, io.Discard, "is-active", "--quiet", "lazyaria") != nil {
+			fmt.Fprintf(out, "the service is installed (%s) but not running; see `journalctl --user -u lazyaria`\n", unit)
+			return exitOK
+		}
+		fmt.Fprintf(out, "the service is installed (%s) and running\n", unit)
+		return exitOK
+	}
 	if args[0] == "uninstall" {
 		err := systemctl(ctx, errOut, "disable", "--now", "lazyaria")
 		if rerr := os.Remove(unit); rerr != nil && !errors.Is(rerr, os.ErrNotExist) {
@@ -66,22 +81,25 @@ func Service(ctx context.Context, args []string, out, errOut io.Writer) int {
 		return exitOK
 	}
 
-	// A daemon already holding the lock would make the service's daemon
-	// lose the race and exit 0, which Restart=on-failure never retries.
-	if err := stopRunningDaemon(ctx, out); err != nil {
-		return fail(errOut, "service", err)
-	}
 	if err := os.MkdirAll(filepath.Dir(unit), 0o755); err != nil {
 		return fail(errOut, "service", err)
 	}
 	if err := os.WriteFile(unit, []byte(fmt.Sprintf(unitTemplate, unitExec(exe))), 0o644); err != nil {
 		return fail(errOut, "service", err)
 	}
-	// restart, not start: a reinstall may point at a new executable.
-	for _, a := range [][]string{{"daemon-reload"}, {"enable", "lazyaria"}, {"restart", "lazyaria"}} {
+	for _, a := range [][]string{{"daemon-reload"}, {"enable", "lazyaria"}} {
 		if err := systemctl(ctx, errOut, a...); err != nil {
 			return fail(errOut, "service", err)
 		}
+	}
+	// A daemon already holding the lock would make the service's daemon
+	// lose the race and exit 0, which Restart=on-failure never retries.
+	if err := stopRunningDaemon(ctx, out); err != nil {
+		return fail(errOut, "service", err)
+	}
+	// restart, not start: a reinstall may point at a new executable.
+	if err := systemctl(ctx, errOut, "restart", "lazyaria"); err != nil {
+		return fail(errOut, "service", err)
 	}
 	time.Sleep(settleDelay)
 	if systemctl(ctx, io.Discard, "is-active", "--quiet", "lazyaria") != nil {

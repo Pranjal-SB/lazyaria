@@ -37,7 +37,7 @@ func sleeper(t *testing.T) *exec.Cmd {
 func TestDaemonStopNotRunning(t *testing.T) {
 	isolate(t)
 	code, out, errOut := run(t, Daemon, "", "stop")
-	if code != 0 || out != "lazyaria is not running\n" {
+	if code != 0 || out != "daemon is not running\n" {
 		t.Fatalf("exit %d, out %q, err %q", code, out, errOut)
 	}
 }
@@ -63,7 +63,7 @@ func TestDaemonStopIgnoresMissingSystemctl(t *testing.T) {
 	f.stop = func() { cmd.Process.Kill() }
 	t.Setenv("PATH", t.TempDir()) // no systemctl, and no real tools
 	code, out, errOut := run(t, Daemon, "", "stop")
-	if code != 0 || out != "stopped\n" {
+	if code != 0 || out != "daemon stopped\n" {
 		t.Fatalf("exit %d, out %q, err %q", code, out, errOut)
 	}
 }
@@ -74,7 +74,7 @@ func TestDaemonStopWaitsForExit(t *testing.T) {
 	f.pid = cmd.Process.Pid
 	f.stop = func() { time.AfterFunc(300*time.Millisecond, func() { cmd.Process.Kill() }) }
 	code, out, errOut := run(t, Daemon, "", "stop")
-	if code != 0 || out != "stopped\n" {
+	if code != 0 || out != "daemon stopped\n" {
 		t.Fatalf("exit %d, out %q, err %q", code, out, errOut)
 	}
 	if syscall.Kill(cmd.Process.Pid, 0) == nil {

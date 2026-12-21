@@ -46,7 +46,7 @@ func Daemon(ctx context.Context, args []string, out, errOut io.Writer) int {
 		if _, _, err := resolveLocal(os.Environ(), flags); err != nil {
 			return fail(errOut, "daemon", err)
 		}
-		return detachDaemon(*mode, errOut)
+		return detachDaemon(ctx, *mode, out, errOut)
 	}
 
 	flags := map[string]string{}
@@ -65,7 +65,7 @@ func Daemon(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if err != nil {
 		if _, lost := errors.AsType[*ipc.ErrAlreadyRunning](err); lost {
 			// Losing the race to another daemon is fine: one is serving.
-			fmt.Fprintln(errOut, "lazyaria:", err)
+			fmt.Fprintln(errOut, "lazyaria daemon:", err)
 			st.ready()
 			return 0
 		}

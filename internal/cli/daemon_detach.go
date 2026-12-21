@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -8,13 +9,31 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+
+	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 )
 
 // detachDaemon starts the daemon in its own session with stdio on
 // /dev/null, so a closed terminal or CLI pipe can never kill it, and
 // returns once it reports that it is serving. A failed start is printed
 // here, on the caller's stderr, with exit code 1.
-func detachDaemon(mode string, errOut io.Writer) int {
+func detachDaemon(ctx context.Context, mode string, out, errOut io.Writer) int {
+	_, p, err := resolveLocal(os.Environ(), nil)
+	if err != nil {
+		return fail(errOut, "daemon", err)
+	}
+	if c, err := ipc.Dial(ctx, p); err == nil {
+		st, serr := c.Status(ctx)
+		c.Close()
+		if serr == nil {
+			if mode != "" && mode != st.Mode {
+				fmt.Fprintf(errOut, "%s daemon: a daemon is already running (pid %d, mode %s); --mode %s was not applied. Stop it first with `%s daemon stop`\n", Prog, st.PID, st.Mode, mode, Prog)
+				return exitRefused
+			}
+			fmt.Fprintf(out, "daemon already running (pid %d, mode %s)\n", st.PID, st.Mode)
+			return exitOK
+		}
+	}
 	exe, err := os.Executable()
 	if err != nil {
 		fmt.Fprintln(errOut, "lazyaria daemon: cannot find my own executable:", err)
@@ -49,6 +68,15 @@ func detachDaemon(mode string, errOut io.Writer) int {
 	msg, _ := io.ReadAll(r) // ends when the daemon reports or exits
 	switch s := strings.TrimSpace(string(msg)); s {
 	case "ready":
+		if c, err := ipc.Dial(ctx, p); err == nil {
+			st, serr := c.Status(ctx)
+			c.Close()
+			if serr == nil {
+				fmt.Fprintf(out, "daemon started (pid %d, mode %s)\n", st.PID, st.Mode)
+				return 0
+			}
+		}
+		fmt.Fprintln(out, "daemon started")
 		return 0
 	case "":
 		fmt.Fprintln(errOut, "lazyaria daemon: the daemon exited during start-up; see `lazyaria logs` or run `lazyaria doctor`")
