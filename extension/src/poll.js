@@ -39,7 +39,7 @@ export function isLive(reply) {
 // prev and next: [{key, text, never}]. Same keys in the same order with the same buttons only
 // change text, so the DOM (and keyboard focus) stays.
 export function diffRows(prev, next) {
-  const same = prev.length === next.length && prev.every((p, i) => p.key === next[i].key && p.never === next[i].never);
+  const same = prev.length === next.length && prev.every((p, i) => p.key === next[i].key && p.never === next[i].never && p.undo === next[i].undo);
   if (!same) return { rebuild: true, updates: [] };
   const updates = [];
   next.forEach((n, index) => { if (n.text !== prev[index].text) updates.push({ index, text: n.text }); });
