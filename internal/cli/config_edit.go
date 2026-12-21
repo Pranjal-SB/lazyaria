@@ -3,6 +3,7 @@ package cli
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -12,6 +13,8 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+
+	"github.com/charmbracelet/x/term"
 
 	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
@@ -96,11 +99,11 @@ func configEdit(ctx context.Context, out, errOut io.Writer) error {
 // runEditor opens path in the user's editor. The editor may carry
 // arguments ("code -w"), so the shell splits it.
 func runEditor(path string) error {
-	ed := os.Getenv("VISUAL")
+	ed := cmp.Or(os.Getenv("VISUAL"), os.Getenv("EDITOR"))
 	if ed == "" {
-		ed = os.Getenv("EDITOR")
-	}
-	if ed == "" {
+		if !term.IsTerminal(os.Stdin.Fd()) || !term.IsTerminal(os.Stdout.Fd()) {
+			return errors.New("no editor to open: set $EDITOR (or $VISUAL) to a terminal editor, or edit the file shown by `" + Prog + " config path`")
+		}
 		ed = "vi"
 	}
 	cmd := exec.Command("sh", "-c", ed+` "$1"`, "sh", path)
