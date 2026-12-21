@@ -34,14 +34,25 @@ const seen = nextState(undefined, "seen");
 api.storage.session.set({ badge: seen }).catch(() => {});
 applyBadge(api.action, badgeLook(seen)).catch(() => {});
 
+const neverDone = new Set(); // hosts added from this popup, offered an Undo
+
 async function addNeverSite(host) {
+  neverDone.add(host);
   const { neverSites = [] } = await api.storage.local.get("neverSites");
   if (!neverSites.includes(host)) await api.storage.local.set({ neverSites: [...neverSites, host] });
   await render();
 }
 
+async function undoNeverSite(host) {
+  neverDone.delete(host);
+  const { neverSites = [] } = await api.storage.local.get("neverSites");
+  await api.storage.local.set({ neverSites: neverSites.filter((h) => h !== host) });
+  await render();
+}
+
 // One host port for the whole time the popup is open; the poller asks on it one call at a time.
 const hostPort = makePortClient((name) => api.runtime.connectNative(name));
+let answering = true; // false while the host does not reply to the poll
 let statusItems = new Map(); // token -> the host's status
 let shown = []; // the rows on screen: {key, text, never}
 let lis = []; // their <li>, same order
@@ -54,6 +65,7 @@ const poller = createPoller({
     return hostPort.send({ type: "status", protocol: PROTOCOL, version: VERSION, tokens });
   },
   apply: (r) => {
+    answering = !!r.ok;
     if (r.ok) statusItems = new Map((r.items || []).map((i) => [i.token, i]));
     render({ poll: false });
   },
@@ -66,6 +78,7 @@ function paintState(li, text) {
   const st = li.querySelector(".state");
   const look = stateLook(text);
   st.textContent = text;
+  st.title = text;
   st.className = ("state " + look.cls).trim();
   let bar = li.querySelector(".bar");
   if (look.pct < 0) return bar && bar.remove();
@@ -93,6 +106,17 @@ function makeRow(entry, state) {
   line.append(name, st);
   li.append(line);
   paintState(li, state);
+  if (entry.undo) {
+    const msg = document.createElement("span");
+    msg.className = "never-done";
+    msg.textContent = "Never capturing from " + entry.host + ". ";
+    const u = document.createElement("button");
+    u.type = "button";
+    u.className = "never";
+    u.textContent = "Undo";
+    u.addEventListener("click", () => undoNeverSite(entry.host));
+    li.append(msg, u);
+  }
   if (entry.never) {
     const b = document.createElement("button");
     b.type = "button";
@@ -126,8 +150,13 @@ async function render({ poll = true } = {}) {
   if (pending) $("pending-name").textContent = pending.name;
 
   const flags = neverFlags(local.recent, local.neverSites);
-  const entries = local.recent.map((e, i) => ({ ...e, key: e.token || String(e.at), never: flags[i] }));
-  const next = entries.map((e) => ({ key: e.key, never: e.never, text: recentParts(e, statusItems.get(e.token)).state }));
+  const undoSeen = new Set();
+  const entries = local.recent.map((e, i) => {
+    const undo = neverDone.has(e.host) && local.neverSites.includes(e.host) && !undoSeen.has(e.host);
+    if (e.host) undoSeen.add(e.host);
+    return { ...e, key: e.token || String(e.at), never: flags[i], undo };
+  });
+  const next = entries.map((e) => ({ key: e.key, never: e.never, undo: e.undo, text: recentParts(e, statusItems.get(e.token), answering).state }));
   const d = diffRows(shown, next);
   const list = $("recent");
   if (d.rebuild) {
@@ -160,6 +189,7 @@ $("start").addEventListener("click", async () => {
 $("notnow").addEventListener("click", async () => {
   const pending = firstPending((await api.storage.session.get("pending")).pending);
   if (pending) await removePending(api.storage.session, pending.token);
+  $("later").hidden = !pending;
   await render();
 });
 

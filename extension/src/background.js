@@ -252,7 +252,7 @@ notify.listen(async (action, x) => {
     if (r.ok || (r.error && r.error.code === "gone")) {
       if (await downloadInBrowser(x.url, x.name, x.item && x.item.cookieStoreId)) await markUndone(api.storage.local, x.token);
       else await notify.show({ title: "Could not send it to the browser", text: "Open the link again to download it.", buttons: [] }, {});
-    } else await notify.show({ title: "Could not undo", text: r.error?.text || "", buttons: [] }, {});
+    } else await notify.show({ title: "Could not undo", text: r.error?.text || "lazyaria did not answer. The download is still in lazyaria.", buttons: [] }, {});
   } else if (action === "again") {
     const fb = await capture(x.item, true);
     if (fb.fallback) await downloadInBrowser(x.url, x.name, x.item && x.item.cookieStoreId);

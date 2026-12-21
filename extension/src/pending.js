@@ -19,7 +19,7 @@ export const firstPending = (pending) => Object.values(pending || {})[0];
 // send(token) asks the host to start it. Returns "" when started, else the error text; the entry stays on an error.
 export async function startPending(session, token, send) {
   const r = await send(token);
-  if (!r || !r.ok) return (r && r.error && r.error.text) || "lazyaria could not start it.";
+  if (!r || !r.ok) return ((r && r.error && r.error.text) || "lazyaria could not start it.") + " Open lazyaria and start it there.";
   await removePending(session, token);
   return "";
 }
