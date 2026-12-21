@@ -13,6 +13,7 @@ import Pane from '../components/Pane.astro';
 import KeyBar from '../components/KeyBar.astro';
 
 import { SECTIONS } from '../scripts/beats';
+import { ORIGIN } from '../data/site.mjs';
 import Install from '../components/Install.astro';
 // The version shown follows the data: the highest milestone among released features.
 const num = (m: string) => m.replace(/^v/, '').split('.').map(Number);
@@ -20,6 +21,8 @@ const cmp = (x: number[], y: number[]) => x[0] - y[0] || x[1] - y[1] || (x[2] ??
 const version = features.filter((f) => f.status === 'released').map((f) => f.milestone).sort((a, b) => cmp(num(a), num(b))).pop()!;
 const load = (f: (typeof features)[number]) => getEntry('features', f.file.replace('.html', '')).then((e) => render(e!)).then(({ Content }) => ({ f, Content }));
 const released = await Promise.all(features.filter((f) => f.status === 'released').sort((a, b) => a.order - b.order).map(load));
+const title = 'lazyaria: a download manager for the terminal';
+const description = 'A download manager for the terminal, built on aria2. A live terminal interface and a command line work on the same downloads.';
 const waiting = await Promise.all(features.filter((f) => f.status === 'waiting').sort((a, b) => a.order - b.order).map(load));
 ---
 <html lang="en">
@@ -30,11 +33,26 @@ const waiting = await Promise.all(features.filter((f) => f.status === 'waiting')
     <link rel="icon" id="favicon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>lazyaria</title>
-    <meta name="description" content="A download manager for the terminal, built on aria2. A live terminal interface and a command line work on the same downloads." />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={ORIGIN + '/'} />
+    <meta name="theme-color" content="#121016" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="lazyaria" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={ORIGIN + '/'} />
+    <meta property="og:image" content={ORIGIN + '/og.png'} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ORIGIN + '/og.png'} />
     <script is:inline>document.documentElement.classList.add('js')</script>
   </head>
   <body class="in-hero">
+    <a class="skip" href="#install">Skip to install</a>
     <Header />
     <Hero version={version} />
     <main class="story">

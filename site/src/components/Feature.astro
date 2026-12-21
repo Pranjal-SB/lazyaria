@@ -8,6 +8,6 @@ const { f, n } = Astro.props;
     <h2>{f.title}</h2>
     <div class="body"><slot /></div>
     {f.cmd && <p class="fcmd"><span class="ps" aria-hidden="true">$</span> <code>{f.cmd}</code></p>}
-    {f.docs && <p class="more"><a href={f.docs}>Read more in the docs</a></p>}
+    {f.docs && <p class="more"><a href={f.docs} aria-label={`Read more in the docs: ${f.title.replace(/\.$/, '')}`}>Read more in the docs</a></p>}
   </div>
 </section>

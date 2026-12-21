@@ -3,6 +3,7 @@
 import { createField } from './piecefield';
 import { initPane } from './pane';
 import { initLive } from './live';
+import { initShots } from './shots';
 import { initFavicon } from './favicon';
 import { initWordmark } from './wordmark';
 import { initKeys, toast } from './keys';
@@ -37,6 +38,7 @@ const field = createField({
 });
 const pane = initPane(reduced, () => field.progress());
 initLive(reduced);
+initShots(reduced);
 initFavicon(reduced);
 initWordmark(reduced);
 
@@ -53,7 +55,7 @@ initKeys({
   pause: () => { paused = !paused; field.setPaused(paused); readout(); return paused; },
   replay: () => { field.start(reduced); },
 });
-watchIdle(30_000,
+watchIdle(120_000,
   () => { idle = true; field.setPaused(true); readout(); toast('Idle. The daemon would exit now. Any key wakes it.'); },
   () => { idle = false; field.setPaused(paused); readout(); toast('Awake. The daemon started again.'); });
 

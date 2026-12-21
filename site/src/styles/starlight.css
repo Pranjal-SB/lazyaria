@@ -78,6 +78,20 @@ starlight-toc h2,
   overflow-x: auto;
 }
 
+/* Touch: sidebar rows and the menu button reach 44px. */
+@media (pointer: coarse) {
+  .sidebar-content a,
+  .sidebar-content summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  starlight-menu-button button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto !important;
