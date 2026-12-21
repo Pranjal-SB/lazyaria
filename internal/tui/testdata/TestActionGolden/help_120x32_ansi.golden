@@ -1,31 +1,31 @@
  [1mlazyaria[m   [34m↓[m 12.1 MiB/s [34m  ▁▂▂▃▅▆▅▄▆█[m   [90m↑ 512.0 KiB/s[m                          [90mabout 4 min to finish all[m     [32m●[m aria2 ok
 
   [1mDownloading 3[m   Waiting 3   Finished 2   [31mProblems 1[m
- [34m╭─[m [34;1mKeys[m [34m────────────────────────────────────────────────────────────────────────────────────────────────────────────╮[m
-[34m╭│[m [1mj down       [m  move down                                  [1mR            [m  resume all; restarts aria2 if it stopped [34m│[90m─╮[m
-[34m││[m [1mk up         [m  move up                                    [1mS            [m  stop seeding this torrent                [34m│[m [90m│[m
-[34m││[m [1mg home       [m  go to the first download                   [1mr            [m  give a failed download a new link        [34m│[m [90m│[m
-[34m││[m [1mG end        [m  go to the last download                    [1mo            [m  open a finished file                     [34m│[m [90m│[m
-[34m││[m [1mpgup ctrl+u  [m  move a page up                             [1mO            [m  open the download's folder               [34m│[m [90m│[m
-[34m││[m [1mpgdown ctrl+d[m  move a page down                           [1my            [m  copy the download's link                 [34m│[m [90m│[m
-[34m││[m [1m1            [m  show what is downloading                   [1mY            [m  copy where it is saved                   [34m│[m [90m│[m
-[34m││[m [1m2            [m  show what is waiting                       [1ml            [m  speed limit for the selected download    [34m│[m [90m│[m
-[34m││[m [1m3            [m  show finished downloads                    [1mL            [m  speed limit for all downloads            [34m│[m [90m│[m
-[34m││[m [1m4            [m  show problems, when there are some         [1ms            [m  set when a torrent stops seeding         [34m│[m [90m│[m
-[34m││[m [1m] tab        [m  next tab                                   [1mf            [m  first and last pieces first, on or off   [34m│[m [90m│[m
-[34m││[m [1m[ shift+tab  [m  previous tab                               [1mT            [m  move a waiting download to the top       [34m│[m [90m│[m
-[34m││[m [1menter        [m  show or hide details on a narrow screen    [1m+            [m  move a waiting download up one           [34m│[m [90m│[m
-[34m││[m [1mJ            [m  scroll details down                        [1m-            [m  move a waiting download down one         [34m│[m [90m│[m
-[34m││[m [1mK            [m  scroll details up                          [1mB            [m  move a waiting download to the bottom    [34m│[m [90m│[m
-[34m││[m [1mv            [m  details: info, peers, trackers             [1mu            [m  undo the last remove, for a few seconds  [34m│[m [90m│[m
-[34m││[m [1ma            [m  add a download                             [1m,            [m  change settings                          [34m│[m [90m│[m
-[34m││[m [1m/            [m  filter downloads by name or link           [1mn            [m  show what is new in lazyaria             [34m│[m [90m│[m
-[34m││[m [1mspace        [m  pause or resume                            [1m?            [m  show or hide these keys                  [34m│[m [90m│[m
-[34m││[m [1mx delete     [m  remove from the list                       [1mq ctrl+c     [m  quit; downloads keep going               [34m│[m [90m│[m
-[34m││[m [1mP            [m  pause all                                                                                          [34m│[m [90m│[m
-[34m││[m                                                                                                                   [34m│[m [90m│[m
-[34m││[m [90mHold Shift to select text in your terminal.[m                                                                       [34m│[m [90m│[m
-[34m│╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯[m [90m│[m
+  [34m━━╭─[m [34;1mKeys[m [34m──────────────────────────────────────────────────────────────────────────────────────────────────────╮[90m───[m
+[34m╭─[m [34;1mD[22m│[m [1mj down       [m  move down                              [1mR            [m  resume all; restarts aria2 if stopped  [34m│[90m────╮[m
+[34m│▌[m [34m↓│[m [1mk up         [m  move up                                [1mS            [m  stop seeding this torrent              [34m│[m    [90m│[m
+[34m│▌[m  [34m│[m [1mg home       [m  go to the first download               [1mr            [m  give a failed download a new link      [34m│[m    [90m│[m
+[34m│[m   [34m│[m [1mG end        [m  go to the last download                [1mo            [m  open a finished file                   [34m│[m    [90m│[m
+[34m│[m  [34m↓│[m [1mpgup ctrl+u  [m  move a page up                         [1mO            [m  open the download's folder             [34m│[m    [90m│[m
+[34m│[m   [34m│[m [1mpgdown ctrl+d[m  move a page down                       [1my            [m  copy the download's link               [34m│[m    [90m│[m
+[34m│[m   [34m│[m [1m1            [m  show what is downloading               [1mY            [m  copy where it is saved                 [34m│[m    [90m│[m
+[34m│[m  [34m↓│[m [1m2            [m  show what is waiting                   [1ml            [m  speed limit for the selected download  [34m│[m    [90m│[m
+[34m│[m   [34m│[m [1m3            [m  show finished downloads                [1mL            [m  speed limit for all downloads          [34m│[m    [90m│[m
+[34m│[m   [34m│[m [1m4            [m  show problems, when there are some     [1ms            [m  set when a torrent stops seeding       [34m│[m    [90m│[m
+[34m│[m   [34m│[m [1m] tab        [m  next tab                               [1mf            [m  first and last pieces first, on or off [34m│[m]8;;https://example.com/files/ubuntu-26.04-desktop-amd64.isoiso]8;; [90m│[m
+[34m│[m   [34m│[m [1m[ shift+tab  [m  previous tab                           [1mT            [m  move a waiting download to the top     [34m│[m    [90m│[m
+[34m│[m   [34m│[m [1menter        [m  show or hide details when narrow       [1m+            [m  move a waiting download up one         [34m│[m    [90m│[m
+[34m│[m   [34m│[m [1mJ            [m  scroll details down                    [1m-            [m  move a waiting download down one       [34m│[m    [90m│[m
+[34m│[m   [34m│[m [1mK            [m  scroll details up                      [1mB            [m  move a waiting download to the bottom  [34m│[m    [90m│[m
+[34m│[m   [34m│[m [1mv            [m  torrent view: info, peers, trackers    [1mu            [m  undo the last remove, briefly          [34m│[m    [90m│[m
+[34m│[m   [34m│[m [1ma            [m  add a download                         [1m,            [m  change settings                        [34m│[m    [90m│[m
+[34m│[m   [34m│[m [1m/            [m  filter downloads by name or link       [1mn            [m  show what is new in lazyaria           [34m│[m    [90m│[m
+[34m│[m   [34m│[m [1mspace        [m  pause or resume                        [1m?            [m  show or hide these keys                [34m│[m    [90m│[m
+[34m│[m   [34m│[m [1mx delete     [m  remove from the list                   [1mq ctrl+c     [m  quit; downloads keep going             [34m│[m    [90m│[m
+[34m│[m   [34m│[m [1mP            [m  pause all                                                                                    [34m│[m    [90m│[m
+[34m│[m   [34m│[m                                                                                                             [34m│[m    [90m│[m
+[34m│[m   [34m│[m [90mHold Shift to select text in your terminal.[m                                                                 [34m│[m    [90m│[m
+[34m│[m   [34m╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────╯[m    [90m│[m
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m╰──────────────────────────────────────────────────────────────────────────────╯[90m╰──────────────────────────────────────╯[m

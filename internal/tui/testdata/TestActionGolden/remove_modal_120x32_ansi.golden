@@ -10,14 +10,14 @@
 [34m│[m   [34m███████▎[90m░░░░░░░░░░░░░░░░[m    30%    2.8 MiB/s   [90m9 min left[m                  [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m [90mSaved to[m                             [90m│[m
 [34m│[m  [34m↓[m [90m#14[m a-file-whose-name-is-far-too-long-to-fit-in-…t-all-even-wide.tar.gz   [34m│[90m│[m ]8;;file://box/home/me/Downloads/home/me/Downloads]8;;                   [90m│[m
-[34m│[m   [34mstarting[m                [34m╭─[m [34;1mRemove[m [34m─────────────────────────────────────────────────────╮[m                           [90m│[m
-[34m│[m                           [34m│[m                                                              [34m│[90m from[m                      [90m│[m
-[34m│[m                           [34m│[m  Remove ubuntu-26.04-desktop-amd64.iso?                      [34m│[m]8;;https://example.com/files/ubuntu-26.04-desktop-amd64.isoample.com/file…p-amd64.iso]8;; [90m│[m
-[34m│[m                           [34m│[m                                                              [34m│[m                           [90m│[m
-[34m│[m                           [34m│[m  [34;1;7m[ Remove from list ][m  [31m[ Delete files → Trash ][m  [ Cancel ]  [34m│[m                           [90m│[m
-[34m│[m                           [34m│[m                                                              [34m│[m                           [90m│[m
-[34m│[m                           [34m│[m  [90m← → choose   enter confirm   esc cancel[m                     [34m│[m                           [90m│[m
-[34m│[m                           [34m╰──────────────────────────────────────────────────────────────╯[m                           [90m│[m
+[34m│[m   [34mstarting[m               [34m╭─[m [34;1mRemove[m [34m───────────────────────────────────────────────────────╮[m                          [90m│[m
+[34m│[m                          [34m│[m                                                                [34m│[90mfrom[m                      [90m│[m
+[34m│[m                          [34m│[m  Remove ubuntu-26.04-desktop-amd64.iso?                        [34m│[m]8;;https://example.com/files/ubuntu-26.04-desktop-amd64.isomple.com/file…p-amd64.iso]8;; [90m│[m
+[34m│[m                          [34m│[m                                                                [34m│[m                          [90m│[m
+[34m│[m                          [34m│[m  [34;1;7m[ Remove from list ][m  [31m[ Remove and trash files ][m  [ Cancel ]  [34m│[m                          [90m│[m
+[34m│[m                          [34m│[m                                                                [34m│[m                          [90m│[m
+[34m│[m                          [34m│[m  [90m← → choose   enter confirm   esc cancel[m                       [34m│[m                          [90m│[m
+[34m│[m                          [34m╰────────────────────────────────────────────────────────────────╯[m                          [90m│[m
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m

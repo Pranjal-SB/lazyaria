@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -29,8 +30,23 @@ func (m Model) call(ok string, do func(context.Context, Daemon) error) tea.Cmd {
 	})
 }
 
+// countIn is how many listed jobs are in one of the states.
+func (m Model) countIn(states ...store.State) int {
+	n := 0
+	for _, j := range m.jobs {
+		if slices.Contains(states, j.State) {
+			n++
+		}
+	}
+	return n
+}
+
 func (m Model) pauseAll() tea.Cmd {
-	return m.call(textPausedAll, func(ctx context.Context, d Daemon) error { return d.PauseAll(ctx) })
+	n := m.countIn(store.Queued, store.Active, store.RetryWait)
+	if n == 0 {
+		return note(textNothingPause)
+	}
+	return m.call(plural(n, fmtPausedOne, fmtPausedMany), func(ctx context.Context, d Daemon) error { return d.PauseAll(ctx) })
 }
 
 // resumeAll resumes everything, or restarts aria2 when it failed: with
@@ -39,7 +55,11 @@ func (m Model) resumeAll() tea.Cmd {
 	if m.status.EngineState == supervisor.PhaseFailed {
 		return m.call(textRestarting, func(ctx context.Context, d Daemon) error { return d.RestartEngine(ctx) })
 	}
-	return m.call(textResumedAll, func(ctx context.Context, d Daemon) error { return d.ResumeAll(ctx) })
+	n := m.countIn(store.Paused)
+	if n == 0 {
+		return note(textNothingResume)
+	}
+	return m.call(plural(n, fmtResumedOne, fmtResumedMany), func(ctx context.Context, d Daemon) error { return d.ResumeAll(ctx) })
 }
 
 func (m Model) stopSeeding(j *store.Job) tea.Cmd {

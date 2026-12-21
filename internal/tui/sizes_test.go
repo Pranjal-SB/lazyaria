@@ -173,8 +173,8 @@ func TestFooterWraps(t *testing.T) {
 	}{
 		{120, 32, 1, ""},
 		{100, 24, 1, ""},
-		{80, 24, 1, actSettings},
-		{70, 20, 1, actSettings},
+		{80, 24, 1, ""},
+		{70, 20, 1, ""},
 		{40, 24, 1, actSettings},
 	} {
 		m := sampleModel(t, tc.w, tc.h)
@@ -200,7 +200,7 @@ func TestFooterWraps(t *testing.T) {
 
 // A click on a key in the footer's second row runs it.
 func TestClickSecondFooterRow(t *testing.T) {
-	m := sampleModel(t, 84, 24)
+	m := update(sampleModel(t, 84, 24), key("4"))
 	_, areas := m.footer(m.layout())
 	i := slices.IndexFunc(areas, func(a area) bool { return a.id == layerBtn+actSettings })
 	if i < 0 || areas[i].y != 1 {

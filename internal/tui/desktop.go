@@ -145,7 +145,7 @@ func (m Model) desktopBody(w, h int) (lines []string, rowAt []int, first int) {
 	for _, r := range d.rows {
 		nameW = max(nameW, lipgloss.Width(deskNames[r.Part]))
 	}
-	nameW = min(nameW, 28)
+	nameW = min(nameW, max(w/2, 12))
 	rowAt = make([]int, len(d.rows))
 	blockEnd := 0
 	for i, r := range d.rows {

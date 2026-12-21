@@ -134,19 +134,19 @@ func TestMenuKeys(t *testing.T) {
 	if m.menu.open() {
 		t.Fatal("esc left the menu open")
 	}
-	m = update(m, rightClick(10, 8), tea.KeyPressMsg{Code: tea.KeyDown}, key("enter"))
-	if m.menu.open() || !m.prompt.open() || m.prompt.act != actRefresh || m.prompt.jobID != "conference-talk-1080p.mkv" {
+	m = update(sampleModel(t, 120, 32), key("4"), rightClick(10, 5), tea.KeyPressMsg{Code: tea.KeyDown}, key("enter"))
+	if m.menu.open() || !m.prompt.open() || m.prompt.act != actRefresh {
 		t.Fatalf("down and enter: menu open %v, prompt %q on %q", m.menu.open(), m.prompt.act, m.prompt.jobID)
 	}
 
 	// A click counts once the pointer has left the cell that opened it.
-	m = update(sampleModel(t, 120, 32), rightClick(10, 8))
-	m.menu.openAt = [2]int{11, 10} // the second item's cell
-	if m = click(m, 11, 10); !m.menu.open() {
+	m = update(sampleModel(t, 120, 32), key("4"), rightClick(10, 5))
+	m.menu.openAt = [2]int{11, 7} // the second item's cell
+	if m = click(m, 11, 7); !m.menu.open() {
 		t.Fatal("the click that opened the menu pressed an item")
 	}
-	m = update(m, tea.MouseMotionMsg{X: 12, Y: 10})
-	if m = click(m, 11, 10); m.menu.open() || m.prompt.act != actRefresh {
+	m = update(m, tea.MouseMotionMsg{X: 12, Y: 7})
+	if m = click(m, 11, 7); m.menu.open() || m.prompt.act != actRefresh {
 		t.Fatalf("a click on Refresh link: menu open %v, prompt %q", m.menu.open(), m.prompt.act)
 	}
 }

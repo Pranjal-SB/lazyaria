@@ -15,7 +15,7 @@ func TestPauseAllCalls(t *testing.T) {
 	u.waitFor(t, textEngine)
 	u.Send(key("P"))
 	waitCalls(t, d, "pause all")
-	u.waitFor(t, textPausedAll)
+	u.waitFor(t, fmtPausedOne)
 	u.quit(t)
 }
 
@@ -59,5 +59,20 @@ func TestStopSeedingOnlyWhenAllowed(t *testing.T) {
 	u.Send(key("S"))
 	waitCalls(t, d, "stop seeding seed.iso")
 	u.waitFor(t, "Stopped seeding seed.iso")
+	u.quit(t)
+}
+
+func TestPauseAllResumeAllSayWhenNothingToDo(t *testing.T) {
+	d := newFakeDaemon(job(3, "old.iso", store.Done, daemon.ActRemove, daemon.ActOpen))
+	d.snap.Summary = daemon.Summary{Done: 1}
+	u := startTUI(t, options(t, d), 120, 32)
+	u.waitFor(t, textEngine)
+	u.Send(key("P"))
+	u.waitFor(t, textNothingPause)
+	u.Send(key("R"))
+	u.waitFor(t, textNothingResume)
+	if c := d.called(); len(c) > 0 {
+		t.Fatalf("calls %q", c)
+	}
 	u.quit(t)
 }

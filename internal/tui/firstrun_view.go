@@ -59,13 +59,13 @@ func (m Model) runtimeNote() string {
 }
 
 // firstRunView draws the screen at most maxW by maxH, with its clickable
-// parts. When the height is tight it drops the "coming later" text, then
-// the blank lines, so the Start line, the error and the keys always show.
+// parts. When the height is tight it drops the blank lines, so the Start
+// line, the error and the keys always show.
 func (m Model) firstRunView(maxW, maxH int) overlay {
 	w := min(firstRunMaxW, maxW)
 	var lines []string
 	var hits []hitArea
-	for level := 0; level <= 2; level++ {
+	for level := 0; level <= 1; level++ {
 		if lines, hits = m.firstRunLines(w, level); len(lines)+2 <= maxH {
 			break
 		}
@@ -75,14 +75,14 @@ func (m Model) firstRunView(maxW, maxH int) overlay {
 }
 
 // firstRunLines lays the screen out w wide. level 1 leaves out the
-// "coming later" text, level 2 also the blank lines.
+// blank lines.
 func (m Model) firstRunLines(w, level int) ([]string, []hitArea) {
 	t, f := m.theme, m.first
 	in := max(w-6, 1)
 	var lines []string
 	var hits []hitArea
 	spacer := func() {
-		if level < 2 {
+		if level < 1 {
 			lines = append(lines, "")
 		}
 	}
@@ -142,13 +142,7 @@ func (m Model) firstRunLines(w, level int) ([]string, []hitArea) {
 		choice(frRuntime, labelRuntime, runtimeChoices, m.runtimeNote())
 	}
 	add(fmt.Sprintf("%-*s", firstRunLabelW, labelVideo) + " " + t.muted.Render(truncate(m.videoNote(), max(in-firstRunLabelW-1, 0), t.G.ellipsis)))
-	if level == 0 {
-		spacer()
-		for _, l := range strings.Split(ansi.Wordwrap(textLater, in, ""), "\n") {
-			add(t.muted.Render(l))
-		}
-		spacer()
-	}
+	spacer()
 	btn := form.Buttons{Labels: []string{btnStart}, Focus: -1}
 	if f.focus == frStart {
 		btn.Focus = 0

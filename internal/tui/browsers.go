@@ -75,6 +75,15 @@ func detailOf(s browser.Status) string {
 	return d
 }
 
+// supportedBrowsers lists the supported browsers in words.
+func supportedBrowsers() string {
+	var names []string
+	for _, b := range browser.Known {
+		names = append(names, b.Name)
+	}
+	return fmt.Sprintf(fmtNameList, strings.Join(names[:len(names)-1], ", "), names[len(names)-1])
+}
+
 // canToggle says whether enter does anything on a row.
 func canToggle(s browser.Status) bool {
 	return s.State != browser.Unsupported // every other state has our files to remove
@@ -197,7 +206,7 @@ func (m Model) rowsInput(k tea.KeyPressMsg, act string, n int, toggle func(Model
 func (m Model) browsersBody(w, h int) (lines []string, rowAt []int, first int) {
 	t, br := m.theme, m.set.br
 	if len(br.rows) == 0 {
-		return []string{"  " + t.muted.Render(textNoBrowsers)}, nil, 0
+		return []string{"  " + t.muted.Render(truncate(fmt.Sprintf(fmtNoBrowsers, supportedBrowsers()), max(w-4, 1), t.G.ellipsis))}, nil, 0
 	}
 	nameW := 0
 	for _, r := range br.rows {

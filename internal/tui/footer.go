@@ -43,7 +43,7 @@ func (m Model) jobHints(j *store.Job, narrow bool) []hint {
 		case slices.Contains(j.Actions, daemon.ActResume):
 			hs = append(hs, hint{m.keyFor(actToggle), hintResume, actToggle})
 		}
-		if slices.Contains(j.Actions, daemon.ActRefresh) {
+		if canRefresh(j) {
 			hs = append(hs, hint{m.keyFor(actRefresh), hintRefresh, actRefresh})
 		}
 		if slices.Contains(j.Actions, daemon.ActOpen) && j.Path != "" {
@@ -79,7 +79,7 @@ func hintsWidth(hs []hint) int {
 // widestHints are the most keys any job can bring, for the footer's height
 // to hold still as the selection and its actions change.
 func (m Model) widestHints(narrow bool, toggle string) []hint {
-	j := &store.Job{Path: "-", Actions: []string{toggle, daemon.ActRefresh, daemon.ActOpen, daemon.ActRemove}}
+	j := &store.Job{Path: "-", State: store.Error, Actions: []string{toggle, daemon.ActRefresh, daemon.ActOpen, daemon.ActRemove}}
 	return m.jobHints(j, narrow)
 }
 

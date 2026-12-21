@@ -30,8 +30,8 @@ const (
 
 // deskNames are the row names, by part.
 var deskNames = map[desktop.Part]string{
-	desktop.App:   "app entry",
-	desktop.Links: "magnet and .torrent links",
+	desktop.App:   labelDeskApp,
+	desktop.Links: labelDeskLinks,
 }
 
 var deskStates = map[desktop.State]string{

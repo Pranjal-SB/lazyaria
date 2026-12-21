@@ -142,7 +142,7 @@ func TestDesktopTab(t *testing.T) {
 		t.Fatalf("tabs %v, want desktop last", got)
 	}
 	v := ansi.Strip(m.View().Content)
-	for _, w := range []string{"app entry", "magnet and .torrent links", stateDeskNotInstalled} {
+	for _, w := range []string{labelDeskApp, labelDeskLinks, stateDeskNotInstalled} {
 		if !strings.Contains(v, w) {
 			t.Fatalf("no %q:\n%s", w, v)
 		}

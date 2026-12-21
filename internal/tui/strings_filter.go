@@ -3,11 +3,11 @@ package tui
 // The filter.
 const (
 	helpFilter       = "filter downloads by name or link"
-	placeFilter      = "name or link; enter to go to the list, esc to go back"
+	placeFilter      = "type to filter   enter list   esc clear"
 	fmtResults       = "Results for %q (%d)"
 	fmtNoMatches     = "Nothing matches %q."
 	emptyFilterKey   = "esc"
-	fmtEmptyFilter   = "Press %s to go back to the tabs."
+	fmtEmptyFilter   = "Press %s to clear the filter."
 	textFilterKeys   = "enter go to list   esc clear"
 	textFilterPrompt = "/"
 	fmtPinnedHead    = "#%d %s"

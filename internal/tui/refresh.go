@@ -6,14 +6,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/Pranjal-SB/lazyaria/internal/daemon"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 	"github.com/Pranjal-SB/lazyaria/internal/tui/form"
 )
 
 // openRefresh asks for a new link for j, when the daemon allows one.
 func (m Model) openRefresh(j *store.Job) Model {
-	if !allows(j, daemon.ActRefresh) {
+	if !canRefresh(j) {
 		return m
 	}
 	f := form.NewField(labelLink, "", placeNewLink, m.theme.muted)
