@@ -241,6 +241,7 @@ Flags:
 
 ```text
   --delete-files  also delete the downloaded files
+  --json          print JSON
 ```
 
 ## resume
