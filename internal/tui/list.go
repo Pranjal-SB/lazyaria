@@ -300,6 +300,8 @@ func (m Model) emptyView(w, h int) string {
 		lines = []string{fmt.Sprintf(fmtNoMatches, m.filter.query), keyLine(t, fmtEmptyFilter, emptyFilterKey)}
 	case m.tab == 0:
 		lines = []string{lines[0], keyLine(t, fmtEmptyAdd, emptyAddKey), "", t.muted.Render(emptyKeepGoing)}
+	case m.tab == 2:
+		lines = []string{lines[0], keyLine(t, fmtEmptyFinished, emptyAddKey)}
 	}
 	return lipgloss.Place(w, h, lipgloss.Center, lipgloss.Center, lipgloss.JoinVertical(lipgloss.Center, lines...))
 }
