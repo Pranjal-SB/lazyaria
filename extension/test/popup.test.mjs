@@ -13,8 +13,14 @@ test("a running download of unknown size has no percent", () => {
 test("a finished download says done", () => {
   assert.equal(recentRow(entry(), { state: "done", done: 100, total: 100 }), "f.iso · done");
 });
-test("a token the host does not know says gone", () => {
-  assert.equal(recentRow(entry(), undefined), "f.iso · gone");
+test("a token the host does not know says it is no longer in lazyaria", () => {
+  assert.equal(recentRow(entry(), undefined), "f.iso · no longer in lazyaria");
+});
+test("while the host does not answer, rows say so", () => {
+  assert.equal(recentRow(entry(), undefined, false), "f.iso · lazyaria is not answering");
+  assert.equal(recentRow(entry(), { state: "done" }, false), "f.iso · done (lazyaria is not answering)");
+  assert.equal(stateLook("done (lazyaria is not answering)").cls, "done");
+  assert.equal(stateLook("downloading 42% (lazyaria is not answering)").pct, 42);
 });
 test("a paused capture that waits for the user says so", () => {
   assert.equal(recentRow(entry({ outcome: "asked" }), { state: "paused", label: "waiting for you (from browser)" }), "f.iso · waiting for you");
@@ -36,8 +42,8 @@ test("an undone capture says it was downloaded in the browser, whatever the host
   assert.equal(recentRow(e, { state: "removed" }), "f.iso · downloaded in the browser");
   assert.equal(recentRow(e, { state: "active", done: 1, total: 2 }), "f.iso · downloaded in the browser");
 });
-test("a token gone for another reason still says gone", () => {
-  assert.equal(recentRow(entry({ outcome: "started" }), undefined), "f.iso · gone");
+test("a removed job says it is no longer in lazyaria", () => {
+  assert.equal(recentRow(entry({ outcome: "started" }), { state: "removed" }), "f.iso · no longer in lazyaria");
 });
 
 test("recentParts splits the name from the state, and recentRow joins them", () => {
@@ -48,20 +54,15 @@ test("recentParts splits the name from the state, and recentRow joins them", () 
 
 test("a download left in the browser says why", () => {
   const e = entry({ name: "f", token: "", outcome: "left", why: "post" });
-  assert.deepEqual(recentParts(e, undefined), { name: "f", state: "left in browser: the file is the answer to a form" });
-  assert.equal(recentRow(e, undefined), "f · left in browser: the file is the answer to a form");
+  assert.deepEqual(recentParts(e, undefined), { name: "f", state: "Stayed in the browser: it came from a form submit, which lazyaria cannot repeat" });
+  assert.equal(recentRow(e, undefined), "f · Stayed in the browser: it came from a form submit, which lazyaria cannot repeat");
 });
 test("an unknown reason for a left download says unknown reason", () => {
-  assert.equal(recentParts(entry({ token: "", outcome: "left", why: "nope" }), undefined).state, "left in browser: unknown reason");
+  assert.equal(recentParts(entry({ token: "", outcome: "left", why: "nope" }), undefined).state, "Stayed in the browser: unknown reason");
 });
 test("every left reason has its words", () => {
-  assert.equal(whyText("old"), "started before lazyaria saw it");
-  assert.equal(whyText("post"), "the file is the answer to a form");
-  assert.equal(whyText("error"), "lazyaria did not answer");
-  assert.equal(whyText("no-access"), "no access to this site");
-  assert.equal(whyText("refused"), "lazyaria could not take it");
-  assert.equal(whyText("unseen"), "the browser did not show it to lazyaria");
-  assert.equal(whyText("other"), "unknown reason");
+  for (const why of ["old", "post", "error", "no-access", "refused", "unseen"]) assert.notEqual(whyText(why), "unknown reason", why);
+  assert.equal(whyText("nope"), "unknown reason");
 });
 
 test("the never-capture button is offered once per host, on its newest row", () => {

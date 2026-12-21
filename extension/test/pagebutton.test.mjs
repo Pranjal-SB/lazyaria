@@ -79,5 +79,5 @@ test("a host that did not answer says so", () => {
 });
 test("an answer the extension cannot read says to update", () => {
   const fb = pageFeedback({});
-  assert.match(fb.text, /Update lazyaria/);
+  assert.match(fb.text, /Update both/);
 });
