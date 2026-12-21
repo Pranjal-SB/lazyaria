@@ -97,6 +97,7 @@ echo '[debug] Optional libraries: yt_dlp_ejs-0.9.0'; exit 2`)
 
 func TestDoctorBTPortsAndRestart(t *testing.T) {
 	f := startFake(t)
+	t.Setenv("TERM", "xterm-256color")
 	f.jobs = []*store.Job{{ID: "01JC0000000000000000000009", Kind: "magnet", State: store.Active}}
 	code, m := doctorJSON(t, "--restart-engine")
 	bt, ok := m["bt ports"]
