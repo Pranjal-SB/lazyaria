@@ -38,8 +38,7 @@ func TUI(ctx context.Context, args []string, out, errOut io.Writer) int {
 // screen open, to go through those choices again.
 func Setup(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if len(args) > 0 {
-		fmt.Fprintln(errOut, "usage: lazyaria setup")
-		return helpExit(args)
+		return printHelp("setup", args, out, errOut)
 	}
 	if !term.IsTerminal(os.Stdin.Fd()) || !term.IsTerminal(os.Stdout.Fd()) {
 		return fail(errOut, "setup", usagef("setup needs a terminal"))

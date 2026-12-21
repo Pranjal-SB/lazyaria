@@ -81,8 +81,10 @@ it is. See [Download videos](videos.md) for what yt-dlp needs.
 
 ## Read the state as JSON
 
-`list`, `status`, `doctor` and `config list` take `--json`. The output is
-one JSON document:
+`list`, `status`, `doctor`, `config list` and `config get` take `--json`, and so do
+`add`, `remove` and `version`. The output is
+one JSON document. `add --json` prints the jobs it added in the same shape as
+`list --json`:
 
 ```sh
 lazyaria list --all --json | jq -r '.jobs[] | select(.state == "error") | "#\(.num) \(.name)"'
@@ -101,7 +103,9 @@ is still uploading), `done` or `error`. `list` without `--all` leaves out
 `done` jobs. Removed jobs are not listed.
 
 `doctor --json` prints one object per check, with `check`, `ok`,
-`detail` and `fix`, and exits with 1 when a check failed:
+`state` (`ok`, `info` for something not set up, `warn` for a passing check
+with a hint, or `fail`), `detail`, `fix` (only on a failing check) and
+`hint`. It exits with 1 when a check failed:
 
 ```sh
 lazyaria doctor --json | jq -r '.[] | select(.ok | not) | .check + ": " + .fix'

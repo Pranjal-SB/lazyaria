@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/Pranjal-SB/lazyaria/internal/config"
@@ -15,6 +17,16 @@ import (
 // ErrUnreachable means no daemon answered and none could be started. The
 // CLI exits with code 3 on it.
 var ErrUnreachable = errors.New("cannot reach the lazyaria daemon; run `lazyaria doctor`")
+
+// errNotRunning is ErrUnreachable for a daemon that is simply not running
+// while daemon.auto_start keeps clients from starting one.
+type errNotRunning struct{}
+
+func (errNotRunning) Error() string {
+	return "cannot reach the lazyaria daemon: it is not running and daemon.auto_start is off; start it with `lazyaria daemon --detach`"
+}
+
+func (errNotRunning) Is(target error) bool { return target == ErrUnreachable }
 
 const (
 	startPoll    = 20 * time.Millisecond
@@ -35,7 +47,13 @@ func Connect(ctx context.Context, p config.Paths, autoStart bool, exe string) (*
 	if err == nil {
 		return c, nil
 	}
-	if _, foreign := errors.AsType[*ErrForeignDaemon](err); foreign || !autoStart {
+	if _, foreign := errors.AsType[*ErrForeignDaemon](err); foreign {
+		return nil, fmt.Errorf("%w (%w)", ErrUnreachable, err)
+	}
+	if !autoStart {
+		if errors.Is(err, os.ErrNotExist) || errors.Is(err, syscall.ECONNREFUSED) {
+			return nil, errNotRunning{}
+		}
 		return nil, fmt.Errorf("%w (%w)", ErrUnreachable, err)
 	}
 	ctx, cancel := context.WithTimeout(ctx, startTimeout)

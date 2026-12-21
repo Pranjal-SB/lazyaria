@@ -67,8 +67,8 @@ func TestAutoStart_RaceTwoClients(t *testing.T) {
 func TestConnectUnreachable(t *testing.T) {
 	p := testPaths(shortDir(t))
 	_, err := Connect(context.Background(), p, false, "")
-	if !errors.Is(err, ErrUnreachable) || !strings.Contains(err.Error(), "lazyaria doctor") {
-		t.Fatalf("err = %v, want ErrUnreachable pointing to doctor", err)
+	if !errors.Is(err, ErrUnreachable) || !strings.Contains(err.Error(), "lazyaria daemon --detach") {
+		t.Fatalf("err = %v, want ErrUnreachable saying how to start the daemon", err)
 	}
 }
 

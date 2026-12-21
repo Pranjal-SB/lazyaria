@@ -21,7 +21,7 @@ const (
 // Logs runs `lazyaria logs [-f]`: the end of the daemon log, in human
 // format, and with -f everything written after.
 func Logs(ctx context.Context, args []string, out, errOut io.Writer) int {
-	fs := newFlags("logs", errOut)
+	fs := newFlags("logs", out, errOut)
 	follow := fs.Bool("f", false, "keep printing new lines")
 	if err := parseNoArgs(fs, args); err != nil {
 		return flagExit(err)

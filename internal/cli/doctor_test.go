@@ -17,6 +17,8 @@ type checkRow struct {
 	OK     bool   `json:"ok"`
 	Detail string `json:"detail"`
 	Fix    string `json:"fix"`
+	Hint   string `json:"hint"`
+	State  string `json:"state"`
 }
 
 func doctorJSON(t *testing.T, args ...string) (int, map[string]checkRow) {
@@ -81,7 +83,7 @@ echo '[debug] Optional libraries: yt_dlp_ejs-0.9.0'; exit 2`)
 	script("node", "echo v22.1.0")
 	t.Setenv("PATH", bin)
 	_, m := doctorJSON(t)
-	if y := m["yt-dlp"]; !y.OK || !strings.Contains(y.Detail, "2020.01.01") || y.Fix == "" {
+	if y := m["yt-dlp"]; !y.OK || !strings.Contains(y.Detail, "2020.01.01") || y.Hint == "" || y.Fix != "" {
 		t.Errorf("yt-dlp row = %+v, want an old-version fix", y)
 	}
 	if r := m["js runtime"]; !r.OK || !strings.Contains(r.Detail, "node 22.1.0") {
@@ -95,16 +97,16 @@ echo '[debug] Optional libraries: yt_dlp_ejs-0.9.0'; exit 2`)
 func TestDoctorBTPortsAndRestart(t *testing.T) {
 	f := startFake(t)
 	f.jobs = []*store.Job{{ID: "01JC0000000000000000000009", Kind: "magnet", State: store.Active}}
-	_, m := doctorJSON(t, "--restart-engine")
+	code, m := doctorJSON(t, "--restart-engine")
 	bt, ok := m["bt ports"]
-	if !ok || !strings.Contains(bt.Detail, "6881-6999") {
+	if !ok || !strings.Contains(bt.Detail, "6881-6999") || bt.Fix != "" || bt.Hint == "" || bt.State != "warn" {
 		t.Errorf("bt ports row = %+v", bt)
 	}
 	if !m["daemon"].OK {
 		t.Errorf("daemon row = %+v", m["daemon"])
 	}
-	if f.restarts != 1 {
-		t.Errorf("engine restarts = %d, want 1", f.restarts)
+	if r := m["engine restart"]; !r.OK || r.State != "info" || code != 0 || f.restarts != 0 {
+		t.Errorf("a healthy engine is not restarted: %+v, exit %d, restarts %d", r, code, f.restarts)
 	}
 	tls := m["tls"]
 	if !tls.OK || !strings.Contains(tls.Detail, "restart") {
@@ -136,13 +138,14 @@ func TestDoctorNoBTPortsWithoutTorrents(t *testing.T) {
 
 func TestDoctorRestartFailure(t *testing.T) {
 	f := startFake(t)
+	f.engineState = "failed"
 	f.restartErr = errors.New("aria2c exploded")
 	_, m := doctorJSON(t, "--restart-engine")
 	if r := m["engine restart"]; r.OK || !strings.Contains(r.Detail, "exploded") {
 		t.Errorf("engine restart row = %+v", r)
 	}
-	if !m["daemon"].OK {
-		t.Errorf("the daemon answered, so its row is ok: %+v", m["daemon"])
+	if m["daemon"].OK {
+		t.Errorf("a failed engine fails the daemon row: %+v", m["daemon"])
 	}
 }
 
@@ -202,5 +205,15 @@ func TestDoctorDesktopRows(t *testing.T) {
 	e.GOOS = "darwin"
 	if rows := checkDesktop(e); len(rows) != 0 {
 		t.Fatalf("darwin: %v", rows)
+	}
+}
+
+func TestDoctorMissingDownloadDir(t *testing.T) {
+	isolate(t)
+	_, m := doctorJSON(t)
+	for _, name := range []string{"download dir", "xattr"} {
+		if r := m[name]; !r.OK || r.State != "info" || strings.Contains(r.Detail, "no such file") {
+			t.Errorf("%s row = %+v, want a neutral row", name, r)
+		}
 	}
 }

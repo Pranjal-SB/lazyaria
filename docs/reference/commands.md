@@ -26,23 +26,23 @@ usage: lazyaria <command> [args]
                    same as lazyaria add
 
 commands:
-  add [--dir D] [--out F] [--paused] [--wait] [--force] [--video] <link|file.torrent|->...
+  add [--json] [--dir D] [--out F] [--paused] [--wait] [--force] [--video] <link|file.torrent|->...
             queue downloads; - reads links from stdin; --wait exits 0
-            when all finish, 1 if any fails; --force downloads a link
-            that is already in the list; --video resolves a video page
-            with yt-dlp first
+            when all finish, 1 if any fails (--paused cannot be used
+            with it); --force downloads a link that is already in the
+            list; --video resolves a video page with yt-dlp first
   list [--json] [--all] [--limit N]
             show jobs; --all includes finished ones; --limit shows
             at most N
   show [--json] <job>
             one job: files, sources, piece map and history
   status [--json]
-            daemon and engine status
+            daemon and download engine (aria2) status
   pause|resume <job>...
             a job is its number (14 or #14) or the start of its id
   move <job>... top|up|down|bottom
-            change which waiting download starts next
-  remove [--delete-files] <job>...
+            change which queued download starts next
+  remove [--json] [--delete-files] <job>...
             prints an undo command that works for remove.undo_seconds
   undo <token>
             bring back what a remove took, files included
@@ -50,73 +50,78 @@ commands:
             give a download a fresh link; it keeps its progress and
             its name
   seed [--ratio R] [--minutes M] <job>...
-            set when a torrent stops seeding: at share ratio R or
-            after M minutes; minutes 0 stops seeding
+            set when a torrent stops seeding: at share ratio R
+            (uploaded / downloaded) or after M minutes; minutes 0
+            stops seeding
   first-last <job>... on|off
             download a torrent's first and last pieces first, so a
             video can be previewed
-  config list [--json] | get KEY | set KEY VALUE | reset KEY | edit | path | keys
+  config list [--json] [--all] | get [--json] [--raw] KEY | set KEY VALUE | reset KEY | edit | path | keys
+            read and change settings; run "config list" to see them
   doctor [--json] [--restart-engine]
-            check the setup and say how to fix what is wrong
-  logs [-f]  show the daemon log; -f keeps following it
-  service install|uninstall
+            check the setup and say how to fix what is wrong;
+            --restart-engine restarts aria2 if it has stopped
+  logs [-f]
+            show the daemon log; -f keeps following it
+  service install|uninstall|status
             run the daemon as a systemd user service
-  setup     go through the first-run choices again in the
-            terminal interface
-  browser install|uninstall|status
+  setup
+            go through the first-run choices again in the terminal
+            interface
+  browser install [--crx FILE] [BROWSER...] | uninstall [BROWSER...] | status [--json]
             connect lazyaria to your browsers
   desktop install|uninstall|status [--json] [app|links]
             add lazyaria to the app list (app) and open magnet links
             and .torrent files with it (links); both when none is named
-  update    install a newer lazyaria now if one is out, or print
+  update
+            install a newer lazyaria now if one is out, or print
             the command that updates this copy
   daemon [--detach] [--mode on-demand|always] | stop
             run the daemon (normally started automatically), or
             stop the running one cleanly
-  version   print the version and IPC protocol
-  help      show this help
+  version [--json] [--verbose]
+            print the version
+  help [command]
+            show this help, or the help of one command
 
+Run "lazyaria <command> -h" for the flags of one command.
 exit codes: 0 ok, 1 error, 2 usage, 3 daemon unreachable, 4 duplicate or refused
 ```
 
 ## add
 
 ```text
-add [--dir D] [--out F] [--paused] [--wait] [--force] [--video] <link|file.torrent|->...
+add [--json] [--dir D] [--out F] [--paused] [--wait] [--force] [--video] <link|file.torrent|->...
           queue downloads; - reads links from stdin; --wait exits 0
-          when all finish, 1 if any fails; --force downloads a link
-          that is already in the list; --video resolves a video page
-          with yt-dlp first
+          when all finish, 1 if any fails (--paused cannot be used
+          with it); --force downloads a link that is already in the
+          list; --video resolves a video page with yt-dlp first
 ```
 
 Flags:
 
 ```text
-  -dir string
-    	download directory
-  -force
-    	add even if the link is already in the list
-  -out string
-    	file name to save as
-  -paused
-    	add the jobs paused
-  -video
-    	treat each link as a video page and resolve it with yt-dlp
-  -wait
-    	wait until every job finishes; exit 1 if any fails
+  --dir string  download directory
+  --force       add even if the link is already in the list
+  --json        print the added jobs as JSON
+  --out string  file name to save as
+  --paused      add the jobs paused
+  --video       treat each link as a video page and resolve it with yt-dlp
+  --wait        wait until every job finishes; exit 1 if any fails
 ```
 
 ## browser
 
 ```text
-browser install|uninstall|status
+browser install [--crx FILE] [BROWSER...] | uninstall [BROWSER...] | status [--json]
           connect lazyaria to your browsers
 ```
 
 ## config
 
 ```text
-config list [--json] | get KEY | set KEY VALUE | reset KEY | edit | path | keys
+config list [--json] [--all] | get [--json] [--raw] KEY | set KEY VALUE | reset KEY | edit | path | keys
+          read and change settings; run "config list" to see them
 ```
 
 ## daemon
@@ -130,10 +135,8 @@ daemon [--detach] [--mode on-demand|always] | stop
 Flags:
 
 ```text
-  -detach
-    	run in the background and return once the daemon is up
-  -mode string
-    	on-demand or always (overrides daemon.mode)
+  --detach       run in the background and return once the daemon is up
+  --mode string  on-demand or always (overrides daemon.mode)
 ```
 
 ## desktop
@@ -148,16 +151,15 @@ desktop install|uninstall|status [--json] [app|links]
 
 ```text
 doctor [--json] [--restart-engine]
-          check the setup and say how to fix what is wrong
+          check the setup and say how to fix what is wrong;
+          --restart-engine restarts aria2 if it has stopped
 ```
 
 Flags:
 
 ```text
-  -json
-    	print JSON
-  -restart-engine
-    	restart aria2 with a freshly read config first
+  --json            print JSON
+  --restart-engine  restart aria2 if it has stopped, with a freshly read config
 ```
 
 ## first-last
@@ -171,7 +173,8 @@ first-last <job>... on|off
 ## help
 
 ```text
-help      show this help
+help [command]
+          show this help, or the help of one command
 ```
 
 ## list
@@ -185,31 +188,29 @@ list [--json] [--all] [--limit N]
 Flags:
 
 ```text
-  -all
-    	include finished jobs
-  -json
-    	print JSON
-  -limit int
-    	show at most N jobs (0 = all)
+  --all        include finished jobs
+  --json       print JSON
+  --limit int  show at most N jobs (0 = all)
 ```
 
 ## logs
 
 ```text
-logs [-f]  show the daemon log; -f keeps following it
+logs [-f]
+          show the daemon log; -f keeps following it
 ```
 
 Flags:
 
 ```text
-  -f	keep printing new lines
+  --f  keep printing new lines
 ```
 
 ## move
 
 ```text
 move <job>... top|up|down|bottom
-          change which waiting download starts next
+          change which queued download starts next
 ```
 
 ## pause
@@ -230,15 +231,15 @@ refresh <job> <link>
 ## remove
 
 ```text
-remove [--delete-files] <job>...
+remove [--json] [--delete-files] <job>...
           prints an undo command that works for remove.undo_seconds
 ```
 
 Flags:
 
 ```text
-  -delete-files
-    	also delete the downloaded files
+  --delete-files  also delete the downloaded files
+  --json          print JSON
 ```
 
 ## resume
@@ -252,31 +253,31 @@ pause|resume <job>...
 
 ```text
 seed [--ratio R] [--minutes M] <job>...
-          set when a torrent stops seeding: at share ratio R or
-          after M minutes; minutes 0 stops seeding
+          set when a torrent stops seeding: at share ratio R
+          (uploaded / downloaded) or after M minutes; minutes 0
+          stops seeding
 ```
 
 Flags:
 
 ```text
-  -minutes int
-    	stop seeding after this many minutes (0 = do not seed)
-  -ratio float
-    	stop seeding at this share ratio (0 = no ratio target)
+  --minutes int  stop seeding after this many minutes (0 = do not seed)
+  --ratio float  stop seeding at this share ratio (0 = no ratio target)
 ```
 
 ## service
 
 ```text
-service install|uninstall
+service install|uninstall|status
           run the daemon as a systemd user service
 ```
 
 ## setup
 
 ```text
-setup     go through the first-run choices again in the
-          terminal interface
+setup
+          go through the first-run choices again in the terminal
+          interface
 ```
 
 ## show
@@ -289,22 +290,20 @@ show [--json] <job>
 Flags:
 
 ```text
-  -json
-    	print JSON
+  --json  print JSON
 ```
 
 ## status
 
 ```text
 status [--json]
-          daemon and engine status
+          daemon and download engine (aria2) status
 ```
 
 Flags:
 
 ```text
-  -json
-    	print JSON
+  --json  print JSON
 ```
 
 ## undo
@@ -317,12 +316,21 @@ undo <token>
 ## update
 
 ```text
-update    install a newer lazyaria now if one is out, or print
+update
+          install a newer lazyaria now if one is out, or print
           the command that updates this copy
 ```
 
 ## version
 
 ```text
-version   print the version and IPC protocol
+version [--json] [--verbose]
+          print the version
+```
+
+Flags:
+
+```text
+  --json     print JSON
+  --verbose  also print the IPC protocol version
 ```

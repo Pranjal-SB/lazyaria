@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 	"text/tabwriter"
 
@@ -16,12 +17,11 @@ import (
 // uninstall [BROWSER...] | status [--json]`.
 func Browser(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if len(args) == 0 || isHelp(args[0]) {
-		fmt.Fprintf(errOut, "usage: %s browser install [--crx FILE] [BROWSER...] | uninstall [BROWSER...] | status [--json]\n", Prog)
-		return helpExit(args)
+		return printHelp("browser", args, out, errOut)
 	}
 	sub, args := args[0], args[1:]
 	e := browser.EnvFromOS()
-	fs := newFlags("browser "+sub, errOut)
+	fs := newFlags("browser "+sub, out, errOut)
 	var (
 		crxFile *string
 		asJSON  *bool
@@ -39,6 +39,11 @@ func Browser(ctx context.Context, args []string, out, errOut io.Writer) int {
 	ids, err := parseArgs(fs, args)
 	if err != nil {
 		return flagExit(err)
+	}
+	if crxFile != nil && *crxFile != "" {
+		if _, serr := os.Stat(*crxFile); serr != nil {
+			return fail(errOut, "browser install", usagef("%s does not exist", *crxFile))
+		}
 	}
 	if sub == "status" && len(ids) > 0 {
 		fmt.Fprintf(errOut, "%s browser status: unexpected argument %q\n", Prog, ids[0])
@@ -62,7 +67,8 @@ func Browser(ctx context.Context, args []string, out, errOut io.Writer) int {
 	default:
 		st = browser.StatusAll(e)
 		if len(st) == 0 && !*asJSON {
-			return noBrowsers(errOut)
+			noBrowsers(errOut)
+			return exitOK
 		}
 	}
 	if err != nil {
@@ -144,7 +150,7 @@ func noBrowsers(errOut io.Writer) int {
 	for i, b := range browser.Known {
 		names[i] = b.Name
 	}
-	fmt.Fprintf(errOut, "no supported browser found (looked for: %s)\n", strings.Join(names, ", "))
+	fmt.Fprintf(errOut, "%s browser: no supported browser found (looked for: %s)\n", Prog, strings.Join(names, ", "))
 	return exitRuntime
 }
 

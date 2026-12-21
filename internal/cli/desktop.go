@@ -18,11 +18,10 @@ var desktopEnv = browser.EnvFromOS
 // Desktop runs `lazyaria desktop install|uninstall|status [--json] [app|links]`.
 func Desktop(_ context.Context, args []string, out, errOut io.Writer) int {
 	if len(args) == 0 || isHelp(args[0]) {
-		fmt.Fprintf(errOut, "usage: %s desktop install|uninstall|status [--json] [app|links]\n", Prog)
-		return helpExit(args)
+		return printHelp("desktop", args, out, errOut)
 	}
 	sub, args := args[0], args[1:]
-	fs := newFlags("desktop "+sub, errOut)
+	fs := newFlags("desktop "+sub, out, errOut)
 	var asJSON *bool
 	switch sub {
 	case "status":
@@ -70,7 +69,15 @@ func Desktop(_ context.Context, args []string, out, errOut io.Writer) int {
 			return fail(errOut, "desktop", werr)
 		}
 	} else {
-		printDesktop(out, st)
+		if err == nil && sub != "status" {
+			for _, p := range ps {
+				fmt.Fprintf(out, "%s the %s\n", map[string]string{"install": "added", "uninstall": "removed"}[sub], desktopPartName(p))
+			}
+			if len(ps) == 0 {
+				fmt.Fprintf(out, "%s the app entry and the magnet and .torrent links\n", map[string]string{"install": "added", "uninstall": "removed"}[sub])
+			}
+		}
+		printDesktop(out, st, sub != "status")
 	}
 	if err != nil {
 		fmt.Fprintf(errOut, "%s desktop %s: %v\n", Prog, sub, err)
@@ -84,7 +91,16 @@ func Desktop(_ context.Context, args []string, out, errOut io.Writer) int {
 	return code
 }
 
-func printDesktop(out io.Writer, st []desktop.Status) {
+func desktopPartName(p desktop.Part) string {
+	if p == desktop.Links {
+		return "magnet and .torrent links"
+	}
+	return "app entry"
+}
+
+// printDesktop writes one row per part. After an install or uninstall the
+// hint is not a fix: nothing failed.
+func printDesktop(out io.Writer, st []desktop.Status, changed bool) {
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
 	for _, s := range st {
 		mark := "○"
@@ -95,7 +111,11 @@ func printDesktop(out io.Writer, st []desktop.Status) {
 			mark = "✗"
 		}
 		fmt.Fprintf(tw, "%s %s\t%s\n", mark, s.Name, s.Detail)
-		if s.Fix != "" {
+		switch {
+		case s.Fix == "":
+		case changed && s.State != desktop.Broken:
+			fmt.Fprintf(tw, "\tto change that: %s\n", s.Fix)
+		default:
 			fmt.Fprintf(tw, "\tfix: %s\n", s.Fix)
 		}
 	}

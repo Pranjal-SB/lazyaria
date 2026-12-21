@@ -12,12 +12,12 @@ import (
 
 func TestParams(t *testing.T) {
 	tor := filepath.Join(t.TempDir(), "a.torrent")
-	if err := os.WriteFile(tor, []byte("d4:infoe"), 0o600); err != nil {
+	if err := os.WriteFile(tor, []byte("d4:infod4:name1:xee"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	for _, link := range []string{tor, "file://" + tor} {
 		p, err := Params(link)
-		if err != nil || string(p.Torrent) != "d4:infoe" || p.URIs != nil {
+		if err != nil || string(p.Torrent) != "d4:infod4:name1:xee" || p.URIs != nil {
 			t.Fatalf("Params(%q) = %+v, %v; want the file's bytes", link, p, err)
 		}
 	}
@@ -39,7 +39,7 @@ func TestParamsFileURL(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name string) string {
 		p := filepath.Join(dir, name)
-		if err := os.WriteFile(p, []byte("d4:infoe"), 0o600); err != nil {
+		if err := os.WriteFile(p, []byte("d4:infod4:name1:xee"), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		return p
@@ -55,7 +55,7 @@ func TestParamsFileURL(t *testing.T) {
 		"file://" + pct, // not valid escaping: falls back to the literal path
 	} {
 		p, err := Params(link)
-		if err != nil || string(p.Torrent) != "d4:infoe" || p.URIs != nil {
+		if err != nil || string(p.Torrent) != "d4:infod4:name1:xee" || p.URIs != nil {
 			t.Errorf("Params(%q) = %+v, %v; want the file's bytes", link, p, err)
 		}
 	}
@@ -72,10 +72,10 @@ func TestParamsFileURL(t *testing.T) {
 
 func TestFile(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "download")
-	if err := os.WriteFile(p, []byte("d4:infoe"), 0o600); err != nil {
+	if err := os.WriteFile(p, []byte("d4:infod4:name1:xee"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := File(p); err != nil || string(got.Torrent) != "d4:infoe" || got.URIs != nil {
+	if got, err := File(p); err != nil || string(got.Torrent) != "d4:infod4:name1:xee" || got.URIs != nil {
 		t.Fatalf("File = %+v, %v", got, err)
 	}
 	if _, err := File("/opt/a b/none"); err == nil {

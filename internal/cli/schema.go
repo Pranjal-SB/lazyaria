@@ -20,6 +20,19 @@ type listDoc struct {
 	Jobs []*store.Job `json:"jobs"`
 }
 
+// versionDoc is `lazyaria version --json`.
+type versionDoc struct {
+	Version  string `json:"version"`
+	Protocol int    `json:"protocol"`
+}
+
+// removeDoc is `lazyaria remove --json`.
+type removeDoc struct {
+	Removed   []string `json:"removed"`
+	Kept      []string `json:"kept"`
+	UndoToken string   `json:"undo_token"`
+}
+
 // statusDoc is `lazyaria status --json`.
 type statusDoc struct {
 	DaemonVersion string `json:"daemon_version"`
@@ -47,6 +60,11 @@ type checkDoc struct {
 	OK     bool   `json:"ok"`
 	Detail string `json:"detail"`
 	Fix    string `json:"fix"`
+	// Hint is advice on a row that passes, such as a firewall note; Fix is
+	// only for a row that fails.
+	Hint string `json:"hint,omitempty"`
+	// State is ok, info (fine, not set up), warn (fine, with a hint) or fail.
+	State string `json:"state"`
 	// Idle marks a row that is fine but not set up, such as a browser never
 	// connected; the text output shows it with a hollow mark instead of a tick.
 	Idle bool `json:"-"`

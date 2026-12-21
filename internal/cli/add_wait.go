@@ -10,6 +10,7 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/daemon"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
+	"github.com/Pranjal-SB/lazyaria/internal/textutil"
 )
 
 // waitJobs blocks until every job in ids is finished: 0 when all are done
@@ -24,6 +25,7 @@ func waitJobs(ctx context.Context, c *ipc.Client, events <-chan daemon.Event, id
 		pending[id] = true
 	}
 	code := exitOK
+	var done, failed int
 	paused := map[string]*store.Job{} // pending jobs last seen paused
 	// settle reports a job once it reaches a final state.
 	settle := func(j *store.Job, removed bool) {
@@ -39,19 +41,24 @@ func waitJobs(ctx context.Context, c *ipc.Client, events <-chan daemon.Event, id
 		case removed || j.State == store.Removed:
 			fmt.Fprintf(errOut, "%s add: %s was removed before it finished\n", Prog, ref)
 		case j.State == store.Error:
-			msg := ""
-			if j.ErrorMsg != nil {
-				msg = ": " + *j.ErrorMsg
+			why, link := "", ""
+			if j.Label != "" && j.Label != "failed" {
+				why = " (" + j.Label + ")"
 			}
-			fmt.Fprintf(errOut, "%s add: %s %s failed%s\n", Prog, ref, j.Name, msg)
+			if len(j.URIs) > 0 {
+				link = ": " + textutil.MaskURL(j.URIs[0])
+			}
+			fmt.Fprintf(errOut, "%s add: %s %s failed%s%s\n", Prog, ref, j.Name, why, link)
 		case j.State == store.Done || j.State == store.Seeding:
 			fmt.Fprintf(out, "done %s %s\n", ref, j.Name)
 			delete(pending, j.ID)
+			done++
 			return
 		default:
 			return
 		}
 		code = exitRuntime
+		failed++
 		delete(pending, j.ID)
 	}
 	// A pause by the daemon itself (no space, disk full) never ends on its
@@ -127,6 +134,9 @@ func waitJobs(ctx context.Context, c *ipc.Client, events <-chan daemon.Event, id
 				settle(ev.Job, ev.Type == "job.removed")
 			}
 		}
+	}
+	if done+failed > 1 && failed > 0 {
+		fmt.Fprintf(out, "%d done, %d failed\n", done, failed)
 	}
 	return code
 }

@@ -9,7 +9,7 @@ import (
 
 // List runs `lazyaria list [--json] [--all] [--limit N]`.
 func List(ctx context.Context, args []string, out, errOut io.Writer) int {
-	fs := newFlags("list", errOut)
+	fs := newFlags("list", out, errOut)
 	asJSON := fs.Bool("json", false, "print JSON")
 	all := fs.Bool("all", false, "include finished jobs")
 	limit := fs.Int("limit", 0, "show at most N jobs (0 = all)")
@@ -32,13 +32,13 @@ func List(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if *asJSON {
 		return fail(errOut, "list", writeJSON(out, listDoc{Jobs: r.Jobs}))
 	}
-	printJobs(out, r.Jobs)
+	printJobs(out, r.Jobs, *all)
 	return exitOK
 }
 
 // Status runs `lazyaria status [--json]`.
 func Status(ctx context.Context, args []string, out, errOut io.Writer) int {
-	fs := newFlags("status", errOut)
+	fs := newFlags("status", out, errOut)
 	asJSON := fs.Bool("json", false, "print JSON")
 	if err := parseNoArgs(fs, args); err != nil {
 		return flagExit(err)
@@ -64,6 +64,9 @@ func Status(ctx context.Context, args []string, out, errOut io.Writer) int {
 	fmt.Fprintf(out, "downloads  %s\n", st.DownloadDir)
 	if st.InhibitingSleep {
 		fmt.Fprintln(out, "sleep      held off while downloading")
+	}
+	if st.Update.Latest != "" {
+		fmt.Fprintf(out, "update     %s is available (run `%s update`)\n", st.Update.Latest, Prog)
 	}
 	return exitOK
 }

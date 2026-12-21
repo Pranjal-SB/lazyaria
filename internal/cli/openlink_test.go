@@ -56,11 +56,11 @@ func TestOpenLinkFileURL(t *testing.T) {
 	f := startFake(t)
 	dir := testutil.FakeXDG(t)
 	p := filepath.Join(t.TempDir(), "My File.torrent")
-	os.WriteFile(p, []byte("d4:spam4:eggse"), 0o600)
+	os.WriteFile(p, []byte("d4:infod4:name1:xee"), 0o600)
 	if code, _, errOut := run(t, OpenLink, "", "file://"+strings.ReplaceAll(p, " ", "%20")); code != 0 {
 		t.Fatalf("code %d, %q", code, errOut)
 	}
-	if len(f.adds) != 1 || string(f.adds[0].Torrent) != "d4:spam4:eggse" {
+	if len(f.adds) != 1 || string(f.adds[0].Torrent) != "d4:infod4:name1:xee" {
 		t.Fatalf("adds %+v", f.adds)
 	}
 	if !strings.Contains(notifyLog(t, dir), "Added to lazyaria") {
@@ -72,11 +72,11 @@ func TestOpenLinkPathWithoutSuffix(t *testing.T) {
 	f := startFake(t)
 	testutil.FakeXDG(t)
 	p := filepath.Join(t.TempDir(), "download")
-	os.WriteFile(p, []byte("d4:spam4:eggse"), 0o600)
+	os.WriteFile(p, []byte("d4:infod4:name1:xee"), 0o600)
 	if code, _, errOut := run(t, OpenLink, "", p); code != 0 {
 		t.Fatalf("code %d, %q", code, errOut)
 	}
-	if len(f.adds) != 1 || string(f.adds[0].Torrent) != "d4:spam4:eggse" {
+	if len(f.adds) != 1 || string(f.adds[0].Torrent) != "d4:infod4:name1:xee" {
 		t.Fatalf("adds %+v", f.adds)
 	}
 }
