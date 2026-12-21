@@ -12,4 +12,6 @@ const (
 	menuCopyPath    = "Copy path"
 	menuLimit       = "Set limit"
 	menuRemove      = "Remove"
+
+	textMenuKeys = "↑ ↓ choose   enter run   esc close"
 )

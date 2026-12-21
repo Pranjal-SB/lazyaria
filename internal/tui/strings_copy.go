@@ -3,7 +3,7 @@ package tui
 // Copying a link or a path.
 const (
 	helpCopyLink    = "copy the download's link"
-	helpCopyPath    = "copy where the download is saved"
+	helpCopyPath    = "copy where it is saved"
 	textCopiedLink  = "Copied the link"
 	textCopiedPath  = "Copied the path"
 	textSentLink    = "Sent the link to the terminal's clipboard"

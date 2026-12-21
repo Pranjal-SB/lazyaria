@@ -33,8 +33,17 @@ func (m Model) key(k tea.KeyPressMsg) (Model, tea.Cmd) {
 	case m.upd.open:
 		return m.whatsNewKey(k)
 	case m.help:
-		if a == actHelp || a == actQuit || k.String() == "esc" {
+		switch {
+		case a == actHelp || a == actQuit || k.String() == "esc":
 			m.help = false
+		case a == actDown:
+			m.helpScroll(1)
+		case a == actUp:
+			m.helpScroll(-1)
+		case a == actPageDown:
+			m.helpScroll(m.h)
+		case a == actPageUp:
+			m.helpScroll(-m.h)
 		}
 		return m, nil
 	case m.filter.focused:
@@ -108,7 +117,7 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 	case actUndo:
 		return m.undo()
 	case actHelp:
-		m.help = true
+		m.help, m.helpTop = true, 0
 	case actAdd:
 		return m.openAdd(nil)
 	case actFilter:

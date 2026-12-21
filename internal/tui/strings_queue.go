@@ -2,10 +2,10 @@ package tui
 
 // Moving a waiting download within the queue.
 const (
-	helpMoveTop        = "move the waiting download to the top of the queue"
-	helpMoveUp         = "move it up one"
-	helpMoveDown       = "move it down one"
-	helpMoveBottom     = "move it to the bottom of the queue"
+	helpMoveTop        = "move a waiting download to the top"
+	helpMoveUp         = "move a waiting download up one"
+	helpMoveDown       = "move a waiting download down one"
+	helpMoveBottom     = "move a waiting download to the bottom"
 	menuMoveTop        = "Move to top"
 	menuMoveUp         = "Move up"
 	menuMoveDown       = "Move down"

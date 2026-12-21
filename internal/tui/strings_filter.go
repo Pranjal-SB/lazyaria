@@ -8,6 +8,7 @@ const (
 	fmtNoMatches     = "Nothing matches %q."
 	emptyFilterKey   = "esc"
 	fmtEmptyFilter   = "Press %s to go back to the tabs."
+	textFilterKeys   = "enter go to list   esc clear"
 	textFilterPrompt = "/"
 	fmtPinnedHead    = "#%d %s"
 	fmtPinnedBack    = "Press %s to go back to the list."
