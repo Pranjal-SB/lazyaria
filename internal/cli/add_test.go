@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -255,5 +256,34 @@ func TestAddVideoFlag(t *testing.T) {
 	}
 	if code, _, _ := run(t, Add, "", "https://a/b"); code != 0 || f.adds[1].Video {
 		t.Fatalf("Video set without --video: %+v", f.adds[1])
+	}
+}
+
+func TestAddRejectsBadInputBeforeAdding(t *testing.T) {
+	f := startFake(t)
+	bad := filepath.Join(t.TempDir(), "bad.torrent")
+	os.WriteFile(bad, []byte("not a torrent"), 0o600)
+	for _, args := range [][]string{
+		{bad},
+		{filepath.Join(t.TempDir(), "missing.torrent")},
+		{"magnet:?bogus"},
+		{"ftp://x"},
+		{"--out", "../evil", "https://a/b"},
+	} {
+		if code, _, errOut := run(t, Add, "", args...); code != 2 {
+			t.Errorf("add %v: exit %d, want 2: %s", args, code, errOut)
+		}
+	}
+	if len(f.adds) != 0 {
+		t.Errorf("adds = %+v, want none", f.adds)
+	}
+}
+
+func TestAddJSON(t *testing.T) {
+	startFake(t)
+	code, out, errOut := run(t, Add, "", "--json", "https://a/x", "https://a/y")
+	var doc listDoc
+	if err := json.Unmarshal([]byte(out), &doc); err != nil || code != 0 || len(doc.Jobs) != 2 || doc.Jobs[0].Num != 1 {
+		t.Fatalf("exit %d, %v: %s %s", code, err, out, errOut)
 	}
 }

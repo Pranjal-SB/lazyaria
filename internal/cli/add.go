@@ -15,9 +15,10 @@ import (
 	"github.com/Pranjal-SB/lazyaria/internal/textutil"
 )
 
-// Add runs `lazyaria add [--dir D] [--out F] [--paused] [--wait] [--force] [--video] <link|file.torrent|->...`.
+// Add runs `lazyaria add [--json] [--dir D] [--out F] [--paused] [--wait] [--force] [--video] <link|file.torrent|->...`.
 func Add(ctx context.Context, args []string, out, errOut io.Writer) int {
 	fs := newFlags("add", errOut)
+	asJSON := fs.Bool("json", false, "print the added jobs as JSON")
 	dir := fs.String("dir", "", "download directory")
 	outName := fs.String("out", "", "file name to save as")
 	paused := fs.Bool("paused", false, "add the jobs paused")
@@ -30,6 +31,9 @@ func Add(ctx context.Context, args []string, out, errOut io.Writer) int {
 	}
 	if *paused && *wait {
 		return fail(errOut, "add", usagef("--wait never ends for a paused job; drop --paused or --wait"))
+	}
+	if strings.ContainsAny(*outName, `/\\`) {
+		return fail(errOut, "add", usagef("--out is a file name, not a path; use --dir for the folder"))
 	}
 	reqs, links, err := addRequests(pos)
 	if err != nil {
@@ -58,6 +62,11 @@ func Add(ctx context.Context, args []string, out, errOut io.Writer) int {
 	}
 
 	code, ids := exitOK, map[string]*store.Job{}
+	var added []*store.Job
+	text := out
+	if *asJSON {
+		text = io.Discard
+	}
 	for i, r := range reqs {
 		r.Dir, r.Out, r.StartPaused, r.Force, r.Video = *dir, *outName, *paused, *force, *video
 		j, err := c.Add(ctx, r)
@@ -76,19 +85,31 @@ func Add(ctx context.Context, args []string, out, errOut io.Writer) int {
 			fmt.Fprintf(errOut, "lazyaria add: not sent, add them again: %s\n", strings.Join(links[i:], " "))
 			return max(code, exitRuntime)
 		case skipped && j != nil:
-			fmt.Fprintf(out, "skipped %s: already in the list as %s (%s)\n", j.Name, numRef(j), j.State)
+			fmt.Fprintf(text, "skipped %s: already in the list as %s (%s)\n", j.Name, numRef(j), j.State)
 			ids[j.ID] = j
+			added = append(added, j)
 		case skipped:
-			fmt.Fprintf(out, "skipped: %s already exists\n", sk.Path)
+			fmt.Fprintf(text, "skipped: %s already exists\n", sk.Path)
 		case err != nil:
-			code = max(code, fail(errOut, "add", addError(err)))
+			err = addError(err)
+			if exitCode(err) == exitRefused {
+				err = fmt.Errorf("%s: %w", textutil.MaskURL(links[i]), err)
+			}
+			code = max(code, fail(errOut, "add", err))
 		default:
-			fmt.Fprintf(out, "added %s %s\n", numRef(j), j.Name)
+			fmt.Fprintf(text, "added %s %s\n", numRef(j), j.Name)
 			ids[j.ID] = j
+			added = append(added, j)
+		}
+	}
+	if *asJSON {
+		maskJobs(added)
+		if err := writeJSON(out, listDoc{Jobs: added}); err != nil {
+			return max(code, fail(errOut, "add", err))
 		}
 	}
 	if *wait && len(ids) > 0 {
-		code = max(code, waitJobs(ctx, c, events, ids, out, errOut))
+		code = max(code, waitJobs(ctx, c, events, ids, text, errOut))
 	}
 	return code
 }
@@ -140,5 +161,8 @@ func addRequest(link string) (daemon.AddParams, error) {
 	if errors.Is(err, addlink.ErrNotLink) {
 		return p, usagef("%q is not a link or a .torrent file", link)
 	}
-	return p, err
+	if err != nil {
+		return p, usageError{err.Error()}
+	}
+	return p, nil
 }

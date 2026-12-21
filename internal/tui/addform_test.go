@@ -241,7 +241,7 @@ func TestBatchDownloadAgainGoesOn(t *testing.T) {
 
 func TestPasteTorrentFile(t *testing.T) {
 	tor := filepath.Join(t.TempDir(), "debian.torrent")
-	if err := os.WriteFile(tor, []byte("d4:infoe"), 0o600); err != nil {
+	if err := os.WriteFile(tor, []byte("d4:infod4:name1:xee"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	d := sampleDaemon()
@@ -250,7 +250,7 @@ func TestPasteTorrentFile(t *testing.T) {
 	u.Send(tea.PasteMsg{Content: tor})
 	u.waitFor(t, titleAdd)
 	u.Send(key("enter"))
-	waitCalls(t, d, "add torrent(8 bytes) dir=/dl out= paused=false force=false")
+	waitCalls(t, d, "add torrent(19 bytes) dir=/dl out= paused=false force=false")
 	u.quit(t)
 }
 

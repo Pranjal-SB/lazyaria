@@ -98,6 +98,8 @@ Flags:
     	download directory
   -force
     	add even if the link is already in the list
+  -json
+    	print the added jobs as JSON
   -out string
     	file name to save as
   -paused
