@@ -1,5 +1,6 @@
 body.opts { width: auto; max-width: 560px; margin: 0 auto; padding: 28px; font-size: 14px; line-height: 1.5; background: var(--bg); }
-.opts .sub { margin: 4px 0 18px; font-size: 13px; color: var(--dim); }
+.opts .sub { display: block; margin: 4px 0 18px; font: 400 13px/1.4 var(--body); letter-spacing: 0; text-transform: none; color: var(--dim); }
+.opts .sub::after { display: none; }
 .opts h2 { display: flex; align-items: center; gap: 8px; margin: 22px 0 6px; }
 .opts h2::after { content: ""; flex: 1; height: 1px; background: var(--line2); }
 .opts .switch { font-size: 13px; }
