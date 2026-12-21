@@ -108,7 +108,9 @@ is still uploading), `done` or `error`. `list` without `--all` leaves out
 `done` jobs. Removed jobs are not listed.
 
 `doctor --json` prints one object per check, with `check`, `ok`,
-`detail` and `fix`, and exits with 1 when a check failed:
+`state` (`ok`, `info` for something not set up, `warn` for a passing check
+with a hint, or `fail`), `detail`, `fix` (only on a failing check) and
+`hint`. It exits with 1 when a check failed:
 
 ```sh
 lazyaria doctor --json | jq -r '.[] | select(.ok | not) | .check + ": " + .fix'
