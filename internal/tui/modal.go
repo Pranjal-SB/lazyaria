@@ -32,9 +32,9 @@ type removeModal struct {
 	openAt [2]int
 }
 
-func newRemoveModal(t Theme, id, name string) removeModal {
+func newRemoveModal(id, name string) removeModal {
 	return removeModal{ids: []string{id}, name: name, armed: true,
-		btns: form.Buttons{Labels: []string{btnKeep, fmt.Sprintf(fmtBtnTrash, t.G.arrow), btnCancel}}}
+		btns: form.Buttons{Labels: []string{btnKeep, btnTrash, btnCancel}}}
 }
 
 func (r removeModal) open() bool { return len(r.ids) > 0 }

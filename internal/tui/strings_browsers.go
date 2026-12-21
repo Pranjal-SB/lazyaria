@@ -5,7 +5,8 @@ package tui
 const (
 	tabBrowsers = "browsers" // named like the other tabs, after what it holds
 
-	textNoBrowsers       = "No supported browser found."
+	fmtNameList          = "%s and %s"
+	fmtNoBrowsers        = "No supported browser found. lazyaria works with %s, installed normally (not Flatpak or Snap)."
 	textBrowsersKeys     = "↑ ↓ choose   enter connect or disconnect   esc close"
 	textBrowsersBusy     = "working..."
 	textBrowserUntested  = "(untested)"

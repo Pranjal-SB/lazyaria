@@ -162,17 +162,20 @@ func TestFooterKeysUnderClick(t *testing.T) {
 	}
 }
 
-// Keys that do not fit on one row go on a second, and the list gives up
-// that row; only when two rows are not enough is a key dropped.
+// Keys that do not fit on one row go on a second when the terminal is
+// wider than 80 columns, and the list gives up that row. On 80 columns
+// or fewer the footer is one row: the least important keys go, and help
+// and quit stay.
 func TestFooterWraps(t *testing.T) {
 	for _, tc := range []struct {
 		w, h, rows int
 		dropped    string
 	}{
 		{120, 32, 1, ""},
-		{80, 24, 2, ""},
-		{70, 20, 2, ""},
-		{40, 24, 2, actQuit},
+		{100, 24, 1, ""},
+		{80, 24, 1, ""},
+		{70, 20, 1, ""},
+		{40, 24, 1, actSettings},
 	} {
 		m := sampleModel(t, tc.w, tc.h)
 		l := m.layout()
@@ -180,8 +183,8 @@ func TestFooterWraps(t *testing.T) {
 			t.Errorf("%dx%d: %d footer rows at %d, list ends at %d; want %d rows", tc.w, tc.h, len(l.hints), l.footY, l.list.y+l.list.h, tc.rows)
 		}
 		hs := m.hints()
-		if !hasHint(hs, actSettings) {
-			t.Errorf("%dx%d: no settings key in %v", tc.w, tc.h, hs)
+		if !hasHint(hs, actHelp) || !hasHint(hs, actQuit) {
+			t.Errorf("%dx%d: help or quit dropped from %v", tc.w, tc.h, hs)
 		}
 		if tc.dropped != "" && hasHint(hs, tc.dropped) {
 			t.Errorf("%dx%d: %s kept in %v", tc.w, tc.h, tc.dropped, hs)
@@ -197,7 +200,7 @@ func TestFooterWraps(t *testing.T) {
 
 // A click on a key in the footer's second row runs it.
 func TestClickSecondFooterRow(t *testing.T) {
-	m := sampleModel(t, 80, 24)
+	m := update(sampleModel(t, 84, 24), key("4"))
 	_, areas := m.footer(m.layout())
 	i := slices.IndexFunc(areas, func(a area) bool { return a.id == layerBtn+actSettings })
 	if i < 0 || areas[i].y != 1 {

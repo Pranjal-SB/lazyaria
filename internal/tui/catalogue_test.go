@@ -31,6 +31,7 @@ var catalogueAllowed = map[string]string{
 	"-selection":      "xclip flag",
 	".torrent":        "torrent file suffix",
 	"4:info":          "bencoded key every torrent file holds",
+	"http-":           "prefix of the daemon's error kind for an HTTP status",
 	"file://":         "scheme of a link to a local file",
 	"crash-":          "crash file name",
 	".log":            "crash file name",

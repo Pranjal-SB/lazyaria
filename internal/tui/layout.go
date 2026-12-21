@@ -47,7 +47,7 @@ func (m Model) layout() layout {
 		l.compact, l.wide = true, false
 	}
 	// the rows come from the widest keys, not the selected job's
-	oneRow := h < topRows+minList+2 // no room for a second row beside the list
+	oneRow := h < topRows+minList+2 || w <= minWidth // no room for a second row beside the list, or none wanted when narrow
 	rows := 1
 	for _, t := range []string{daemon.ActPause, daemon.ActResume} {
 		rows = max(rows, len(hintRows(m.widestHints(l.narrow(), t), w, oneRow)))

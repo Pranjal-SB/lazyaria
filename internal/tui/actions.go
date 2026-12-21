@@ -33,8 +33,17 @@ func (m Model) key(k tea.KeyPressMsg) (Model, tea.Cmd) {
 	case m.upd.open:
 		return m.whatsNewKey(k)
 	case m.help:
-		if a == actHelp || a == actQuit || k.String() == "esc" {
+		switch {
+		case a == actHelp || a == actQuit || k.String() == "esc":
 			m.help = false
+		case a == actDown:
+			m.helpScroll(1)
+		case a == actUp:
+			m.helpScroll(-1)
+		case a == actPageDown:
+			m.helpScroll(m.h)
+		case a == actPageUp:
+			m.helpScroll(-m.h)
 		}
 		return m, nil
 	case m.filter.focused:
@@ -98,6 +107,8 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 	case actDetView:
 		if j := m.selected(); j != nil && isTorrent(j) {
 			m.detView, m.detTop = (m.detView+1)%3, 0
+		} else if j != nil {
+			return m, m.showToast(toast{text: textNotTorrent})
 		}
 	case actPauseAll:
 		return m, m.pauseAll()
@@ -108,7 +119,7 @@ func (m Model) run(a string) (Model, tea.Cmd) {
 	case actUndo:
 		return m.undo()
 	case actHelp:
-		m.help = true
+		m.help, m.helpTop = true, 0
 	case actAdd:
 		return m.openAdd(nil)
 	case actFilter:
@@ -128,12 +139,15 @@ func (m Model) jobAction(a string, j *store.Job) (Model, tea.Cmd) {
 	if j == nil {
 		return m, nil
 	}
+	if why := notApplicable(a, j); why != "" {
+		return m, m.showToast(toast{text: why})
+	}
 	switch a {
 	case actToggle:
 		return m, m.toggle(j)
 	case actRemove:
 		if allows(j, daemon.ActRemove) {
-			m.remove = newRemoveModal(m.theme, j.ID, j.Name)
+			m.remove = newRemoveModal(j.ID, j.Name)
 		}
 	case actStopSeeding:
 		return m, m.stopSeeding(j)
@@ -167,6 +181,36 @@ func (m Model) jobAction(a string, j *store.Job) (Model, tea.Cmd) {
 
 // allows says whether the daemon lists action a for j.
 func allows(j *store.Job, a string) bool { return j != nil && slices.Contains(j.Actions, a) }
+
+// canRefresh says j is failed or expired and the daemon takes a new link for it.
+func canRefresh(j *store.Job) bool { return allows(j, daemon.ActRefresh) && j.State == store.Error }
+
+// notApplicable is why action a does nothing for j, or "" when it can run.
+func notApplicable(a string, j *store.Job) string {
+	switch a {
+	case actStopSeeding:
+		if !allows(j, daemon.ActStopSeeding) {
+			return textNotSeeding
+		}
+	case actRefresh:
+		if !canRefresh(j) {
+			return textRefreshOnly
+		}
+	case actOpen:
+		if !allows(j, daemon.ActOpen) || j.Path == "" {
+			return textNotFinished
+		}
+	case actSeedLimits, actFirstLast:
+		if !isTorrent(j) {
+			return textNotTorrent
+		}
+	case actMoveTop, actMoveUp, actMoveDown, actMoveBottom:
+		if !allows(j, daemon.ActMove) {
+			return fmt.Sprintf(fmtMoveNotWaiting, j.Num)
+		}
+	}
+	return ""
+}
 
 // openAdd opens the add form with links filled in, saving to the daemon's
 // folder, which it only knows once connected.
@@ -254,7 +298,7 @@ func (m Model) removeJobs(ids []string, name string, deleteFiles bool) tea.Cmd {
 func (m Model) undo() (Model, tea.Cmd) {
 	token, name, d := m.toast.undo, m.toast.name, m.d
 	if token == "" || d == nil {
-		return m, nil
+		return m, m.showToast(toast{text: textNothingUndo})
 	}
 	m.toast = toast{}
 	return m, m.cmd(func() tea.Msg {

@@ -23,7 +23,10 @@ const (
 	fmtFirstLastOff  = "%s: pieces in any order"
 	textFirstLast    = "first and last pieces first"
 
-	helpDetView       = "details: info, peers, trackers"
+	helpDetView       = "torrent view: info, peers, trackers"
+	textNotTorrent    = "Only torrents have this"
+	textNotSeeding    = "Only a seeding torrent can stop seeding"
+	textNotFinished   = "Not finished yet"
 	tabDetInfo        = "info"
 	fmtTabDetPeers    = "peers %d"
 	fmtTabDetTrackers = "trackers %d"

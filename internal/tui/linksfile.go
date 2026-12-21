@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -84,11 +85,15 @@ func (m Model) linksFileLoaded(msg linksFileMsg) Model {
 	name := filepath.Base(msg.path)
 	if msg.err != nil {
 		f.bad = true
-		switch msg.err {
-		case errTooBig:
+		switch {
+		case msg.err == errTooBig:
 			f.msg = fmt.Sprintf(fmtLinksFileBig, name)
-		case errNoLinks:
+		case msg.err == errNoLinks:
 			f.msg = fmt.Sprintf(fmtLinksFileNone, name)
+		case errors.Is(msg.err, fs.ErrNotExist):
+			f.msg = fmt.Sprintf(fmtLinksFileGone, msg.path)
+		case errors.Is(msg.err, fs.ErrPermission):
+			f.msg = fmt.Sprintf(fmtLinksFilePerm, msg.path)
 		default:
 			f.msg = fmt.Sprintf(fmtLinksFileRead, name, msg.err)
 		}

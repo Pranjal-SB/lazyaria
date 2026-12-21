@@ -21,9 +21,9 @@ type area struct {
 	y, x, w int
 }
 
-// hintPriority is which keys stay when they do not fit in two rows; ?
-// lists them all.
-var hintPriority = []string{actAdd, actToggle, actRefresh, actOpen, actRemove, actHelp, actSettings, actDetails, actQuit}
+// hintPriority is the keys in the order they stay when they do not fit,
+// most important first; ? lists them all.
+var hintPriority = []string{actHelp, actQuit, actAdd, actToggle, actDetails, actOpen, actRemove, actRefresh, actSettings}
 
 // hints are the keys the footer shows, first row first.
 func (m Model) hints() []hint { return slices.Concat(m.layout().hints...) }
@@ -43,7 +43,7 @@ func (m Model) jobHints(j *store.Job, narrow bool) []hint {
 		case slices.Contains(j.Actions, daemon.ActResume):
 			hs = append(hs, hint{m.keyFor(actToggle), hintResume, actToggle})
 		}
-		if slices.Contains(j.Actions, daemon.ActRefresh) {
+		if canRefresh(j) {
 			hs = append(hs, hint{m.keyFor(actRefresh), hintRefresh, actRefresh})
 		}
 		if slices.Contains(j.Actions, daemon.ActOpen) && j.Path != "" {
@@ -53,7 +53,11 @@ func (m Model) jobHints(j *store.Job, narrow bool) []hint {
 			hs = append(hs, hint{m.keyFor(actRemove), hintRemove, actRemove})
 		}
 		if narrow && m.o.Settings.UI.DetailsPosition != "hidden" {
-			hs = append(hs, hint{m.keyFor(actDetails), hintDetails, actDetails})
+			label := hintDetails
+			if m.showDetails {
+				label = hintCloseDetails
+			}
+			hs = append(hs, hint{m.keyFor(actDetails), label, actDetails})
 		}
 	}
 	hs = append(hs, hint{m.keyFor(actSettings), hintSettings, actSettings},
@@ -75,7 +79,7 @@ func hintsWidth(hs []hint) int {
 // widestHints are the most keys any job can bring, for the footer's height
 // to hold still as the selection and its actions change.
 func (m Model) widestHints(narrow bool, toggle string) []hint {
-	j := &store.Job{Path: "-", Actions: []string{toggle, daemon.ActRefresh, daemon.ActOpen, daemon.ActRemove}}
+	j := &store.Job{Path: "-", State: store.Error, Actions: []string{toggle, daemon.ActRefresh, daemon.ActOpen, daemon.ActRemove}}
 	return m.jobHints(j, narrow)
 }
 
@@ -145,22 +149,91 @@ func (m Model) footerLeft(l layout) (s string, undoX, undoW int) {
 	return "", -1, 0
 }
 
+// overlayKeys is the key line of the dialog or input that has the
+// keyboard, or "" when the list has it.
+func (m Model) overlayKeys() string {
+	switch {
+	case m.set.open:
+		return ""
+	case m.first.open:
+		return textFirstRunKeys
+	case m.remove.open():
+		return textRemoveKeys
+	case m.add.open:
+		return m.addKeys()
+	case m.prompt.open():
+		return textPromptKeys
+	case m.menu.open():
+		return textMenuKeys
+	case m.help:
+		if l := m.layout(); m.helpScrolls(l) {
+			return textHelpScrollKeys
+		}
+		return textHelpKeys
+	case m.upd.open:
+		return textWhatsNewKeys
+	case m.filter.focused:
+		return textFilterKeys
+	}
+	return ""
+}
+
+// addKeys is the add form's key line for what has focus.
+func (m Model) addKeys() string {
+	f := m.add
+	switch {
+	case f.busy:
+		return textAddBusyKeys
+	case f.dup != nil:
+		return textDupKeys
+	case f.focus == stopLink && f.list:
+		return textAddListKeys
+	case f.focus == stopFile:
+		return textAddFileKeys
+	case m.o.LocalFiles:
+		return textAddKeysFile
+	}
+	return textAddKeys
+}
+
 // footer lays out the keys at the right edge, on the rows the layout gave
 // them, with the left text on the first row, and says where each
-// clickable key is.
+// clickable key is. A dialog's own key line replaces the keys, and a
+// toast too long to sit beside them takes the whole first row.
 func (m Model) footer(l layout) (string, []area) {
 	rows := l.hints
 	if len(rows) == 0 { // every key unbound: the row still holds the text
 		rows = [][]hint{nil}
 	}
-	var areas []area
 	lines := make([]string, len(rows))
+	if keys := m.overlayKeys(); keys != "" {
+		left := " " + m.theme.muted.Render(keys)
+		if m.toast.text != "" {
+			s, _, _ := m.toastView()
+			left = " " + s
+		}
+		lines[0] = fit(truncate(left, l.w, m.theme.G.ellipsis), l.w)
+		for y := 1; y < len(lines); y++ {
+			lines[y] = fit("", l.w)
+		}
+		return strings.Join(lines, "\n"), nil
+	}
+	var areas []area
 	for y, hs := range rows {
 		parts := make([]string, len(hs))
 		for i, h := range hs {
 			parts[i] = m.hintView(h)
 		}
 		right := strings.Join(parts, "   ") + " "
+		var left string
+		undoX, undoW := -1, 0
+		if y == 0 {
+			left, undoX, undoW = m.footerLeft(l)
+			left = " " + left
+			if m.toast.text != "" && lipgloss.Width(left) > l.w-lipgloss.Width(right)-2 {
+				hs, parts, right = nil, nil, ""
+			}
+		}
 		x := max(l.w-lipgloss.Width(right), 0) // keys wider than the screen start at its left edge
 		for i, p := range parts {
 			areas = append(areas, area{layerBtn + hs[i].action, y, x, lipgloss.Width(p)})
@@ -170,8 +243,6 @@ func (m Model) footer(l layout) (string, []area) {
 			lines[y] = fit("", l.w-lipgloss.Width(right)) + right
 			continue
 		}
-		left, undoX, undoW := m.footerLeft(l)
-		left = " " + left
 		room := l.w - lipgloss.Width(right) - 2
 		if left == " " {
 			left = m.noticeLeft(room)

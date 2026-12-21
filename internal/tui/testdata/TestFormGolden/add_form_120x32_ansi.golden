@@ -8,7 +8,7 @@
 [34m│[m                                                                              [34m│[90m│[m 4.6 of 6.0 GiB                       [90m│[m
 [34m│[m  [34m↓[m [90m#15[m conference-ta[34m╭─[m [34;1mAdd a download[m [34m─────────────────────────────────────────────────────────╮[m left                [90m│[m
 [34m│[m   [34m███████▎[90m░░░░░░░░░░[34m│[m                                                                          [34m│[m                     [90m│[m
-[34m│[m                     [34m│[m  [34;1mLink[m                                                                    [34m│[m                     [90m│[m
+[34m│[m                     [34m│▌[m [34;1mLink[m                                                                    [34m│[m                     [90m│[m
 [34m│[m  [34m↓[m [90m#14[m a-file-whose-[34m│[m  [7mp[90;27maste one or more links, separated by spaces                          [m  [34m│[m]8;;file://box/home/me/Downloadsds]8;;                   [90m│[m
 [34m│[m   [34mstarting[m          [34m│[m                                                                          [34m│[m                     [90m│[m
 [34m│[m                     [34m│[m  [90mSave to[m                                                                 [34m│[m                     [90m│[m
@@ -29,4 +29,4 @@
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m╰──────────────────────────────────────────────────────────────────────────────╯[90m╰──────────────────────────────────────╯[m
- [31m✗ [m1 failed, press 4 to see                   [1ma[m [90madd[m   [1mspace[m [90mpause[m   [1mr[m [90mrefresh[m   [1mx[m [90mremove[m   [1m,[m [90msettings[m   [1m?[m [90mkeys[m   [1mq[m [90mquit[m
+ [90menter add   tab next   esc cancel[m

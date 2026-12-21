@@ -151,7 +151,7 @@ func TestHelpShowsRebound(t *testing.T) {
 	o := options(t)
 	o.Settings = bound(o.Settings, "quit", "Q")
 	m := update(New(o), tea.WindowSizeMsg{Width: 120, Height: 40}, key("?"))
-	v := m.helpView(118, 38).body
+	v := m.helpView(118, 60).body
 	if !strings.Contains(v, "Q") || strings.Contains(v, "q ctrl+c") {
 		t.Fatalf("help does not show the binding:\n%s", v)
 	}

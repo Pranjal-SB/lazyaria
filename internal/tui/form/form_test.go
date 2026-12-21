@@ -16,7 +16,7 @@ func TestButtonsMoveWraps(t *testing.T) {
 		}
 	}
 	s, spans := b.View(func(int, bool) lipgloss.Style { return lipgloss.NewStyle() })
-	if s != "[ a ]  [ b ]  [ c ]" || spans[1] != [2]int{7, 5} {
+	if s != "[ a ]  [ b ]  [>c<]" || spans[1] != [2]int{7, 5} {
 		t.Fatalf("view %q spans %v", s, spans)
 	}
 }

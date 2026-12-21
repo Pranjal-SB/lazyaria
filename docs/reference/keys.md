@@ -36,34 +36,34 @@ dialogs, forms and the settings screen cannot be changed.
 | `tab_1` | `1` | show what is downloading |
 | `tab_2` | `2` | show what is waiting |
 | `tab_3` | `3` | show finished downloads |
-| `tab_4` | `4` | show problems, when there are any |
+| `tab_4` | `4` | show problems, when there are some |
 | `next_tab` | `]` `tab` | next tab |
 | `prev_tab` | `[` `shift+tab` | previous tab |
-| `details` | `enter` | open or close details on a narrow terminal |
+| `details` | `enter` | show or hide details when narrow |
 | `details_down` | `J` | scroll details down |
 | `details_up` | `K` | scroll details up |
-| `details_view` | `v` | details: info, peers, trackers |
+| `details_view` | `v` | torrent view: info, peers, trackers |
 | `add` | `a` | add a download |
 | `filter` | `/` | filter downloads by name or link |
 | `pause_resume` | `space` | pause or resume |
 | `remove` | `x` `delete` | remove from the list |
 | `pause_all` | `P` | pause all |
-| `resume_all` | `R` | resume all; restart aria2 if it failed |
-| `stop_seeding` | `S` | stop seeding the selected torrent |
+| `resume_all` | `R` | resume all; restarts aria2 if stopped |
+| `stop_seeding` | `S` | stop seeding this torrent |
 | `refresh` | `r` | give a failed download a new link |
 | `open` | `o` | open a finished file |
 | `open_folder` | `O` | open the download's folder |
 | `copy_link` | `y` | copy the download's link |
-| `copy_path` | `Y` | copy where the download is saved |
+| `copy_path` | `Y` | copy where it is saved |
 | `limit` | `l` | speed limit for the selected download |
 | `global_limit` | `L` | speed limit for all downloads |
 | `seed_limits` | `s` | set when a torrent stops seeding |
 | `first_last` | `f` | first and last pieces first, on or off |
-| `move_top` | `T` | move the waiting download to the top of the queue |
-| `move_up` | `+` | move it up one |
-| `move_down` | `-` | move it down one |
-| `move_bottom` | `B` | move it to the bottom of the queue |
-| `undo` | `u` | undo a remove while its note shows |
+| `move_top` | `T` | move a waiting download to the top |
+| `move_up` | `+` | move a waiting download up one |
+| `move_down` | `-` | move a waiting download down one |
+| `move_bottom` | `B` | move a waiting download to the bottom |
+| `undo` | `u` | undo the last remove, briefly |
 | `settings` | `,` | change settings |
 | `whats_new` | `n` | show what is new in lazyaria |
 | `help` | `?` | show or hide these keys |

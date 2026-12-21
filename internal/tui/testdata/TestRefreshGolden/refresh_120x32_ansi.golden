@@ -10,14 +10,14 @@
 [34m│[m   [34m███████▎[90m░░░░░░░░░░░░░░░░[m    30%    2.8 MiB/s   [90m9 min left[m                  [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m [90mSaved to[m                             [90m│[m
 [34m│[m  [34m↓[m [90m#14[m a-file-whose-name-is-far-too-long-to-fit-in-…t-all-even-wide.tar.gz   [34m│[90m│[m ]8;;file://box/home/me/Downloads/home/me/Downloads]8;;                   [90m│[m
-[34m│[m   [34mstarting[m          [34m╭─[m [34;1mNew link for #16 ubuntu-26.04-desktop-amd64.iso[m [34m────────────────────────╮[m                     [90m│[m
-[34m│[m                     [34m│[m                                                                          [34m│[m                     [90m│[m
-[34m│[m                     [34m│[m  [34;1mLink[m                                                                    [34m│[m]8;;https://example.com/files/ubuntu-26.04-desktop-amd64.isocom/file…p-amd64.iso]8;; [90m│[m
-[34m│[m                     [34m│[m  [7mp[90;27maste the new link                                                    [m  [34m│[m                     [90m│[m
-[34m│[m                     [34m│[m                                                                          [34m│[m                     [90m│[m
-[34m│[m                     [34m│[m  [ Refresh ]  [ Cancel ]                                                 [34m│[m                     [90m│[m
-[34m│[m                     [34m│[m                                                                          [34m│[m                     [90m│[m
-[34m│[m                     [34m╰──────────────────────────────────────────────────────────────────────────╯[m                     [90m│[m
+[34m│[m   [34mstarting[m                                                                   [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m [90mDownloaded from[m                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m ]8;;https://example.com/files/ubuntu-26.04-desktop-amd64.isohttps://example.com/file…p-amd64.iso]8;; [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
+[34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
@@ -29,4 +29,4 @@
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m│[m                                                                              [34m│[90m│[m                                      [90m│[m
 [34m╰──────────────────────────────────────────────────────────────────────────────╯[90m╰──────────────────────────────────────╯[m
- [31m✗ [m1 failed, press 4 to see                   [1ma[m [90madd[m   [1mspace[m [90mpause[m   [1mr[m [90mrefresh[m   [1mx[m [90mremove[m   [1m,[m [90msettings[m   [1m?[m [90mkeys[m   [1mq[m [90mquit[m
+ Only failed downloads can take a new link                [1ma[m [90madd[m   [1mspace[m [90mpause[m   [1mx[m [90mremove[m   [1m,[m [90msettings[m   [1m?[m [90mkeys[m   [1mq[m [90mquit[m

@@ -181,3 +181,15 @@ func TestSelectionMovedGuard(t *testing.T) {
 		t.Fatal("space still did nothing after the guard")
 	}
 }
+
+// A key that does not apply to the selected download says why.
+func TestKeyThatDoesNotApplyToasts(t *testing.T) {
+	d := actionDaemon()
+	u := startTUI(t, options(t, d), 120, 32)
+	u.waitFor(t, "run.iso")
+	for key_, want := range map[string]string{"s": textNotTorrent, "r": textRefreshOnly, "o": textNotFinished, "S": textNotSeeding, "u": textNothingUndo} {
+		u.Send(key(key_))
+		u.waitFor(t, want)
+	}
+	u.quit(t)
+}

@@ -2,12 +2,16 @@ package tui
 
 import (
 	"context"
+	"fmt"
+	"os"
+	"os/exec"
 	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/tui/form"
 )
@@ -17,6 +21,7 @@ import (
 // config.changed event brings the new list back.
 type settingsScreen struct {
 	open     bool
+	local    bool // the daemon runs on this machine, so paths can be checked here
 	entries  []ipc.ConfigEntry
 	sel, top int // the selected entry; the first body line shown
 
@@ -48,12 +53,13 @@ type (
 	}
 )
 
-// shownSettings leaves out key bindings, colours and the file's format
-// version, which are edited in the config file.
+// shownSettings leaves out key bindings, colors and the file's format
+// version, which are edited in the config file, and settings nothing
+// reads yet.
 func shownSettings(es []ipc.ConfigEntry) []ipc.ConfigEntry {
 	var out []ipc.ConfigEntry
 	for _, e := range es {
-		if sec, _, ok := strings.Cut(e.Key, "."); ok && sec != "keys" && sec != "theme" {
+		if sec, _, ok := strings.Cut(e.Key, "."); ok && sec != "keys" && sec != "theme" && !config.Unused(e.Key) {
 			out = append(out, e)
 		}
 	}
@@ -291,6 +297,10 @@ func (s settingsScreen) editUpdate(msg tea.Msg, d Daemon) (settingsScreen, tea.C
 			if s.editKey == "downloads.dir" {
 				v = expandHome(v)
 			}
+			if p := s.pathProblem(s.editKey, v); p != "" {
+				s.err, s.errKey = p, s.editKey
+				return s, nil
+			}
 			if i := slices.IndexFunc(s.entries, func(e ipc.ConfigEntry) bool { return e.Key == s.editKey }); i >= 0 && s.entries[i].Text() == v {
 				s.editing, s.err = false, "" // the same value: saving it would only pin it as an override
 				return s, nil
@@ -302,6 +312,35 @@ func (s settingsScreen) editUpdate(msg tea.Msg, d Daemon) (settingsScreen, tea.C
 	var cmd tea.Cmd
 	s.edit, cmd = s.edit.Update(msg)
 	return s, cmd
+}
+
+// pathProblem says in plain words why v cannot be the path setting key
+// takes, or "" when it can. Only a daemon on this machine is checked: a
+// remote one sees other files.
+func (s settingsScreen) pathProblem(key, v string) string {
+	if !s.local || v == "" {
+		return ""
+	}
+	p := expandHome(v)
+	st, err := os.Stat(p)
+	switch key {
+	case "downloads.dir":
+		switch {
+		case err != nil:
+			return fmt.Sprintf(fmtNoFolder, v)
+		case !st.IsDir():
+			return fmt.Sprintf(fmtNotFolder, v)
+		}
+	case "network.ca_certificate", "engine.attach_secret_file":
+		if err != nil || st.IsDir() {
+			return fmt.Sprintf(fmtNoFile, v)
+		}
+	case "engine.aria2c_path", "video.ytdlp_path":
+		if _, lerr := exec.LookPath(p); lerr != nil {
+			return fmt.Sprintf(fmtNoProgram, v)
+		}
+	}
+	return ""
 }
 
 // call runs one change on the daemon.
@@ -339,7 +378,7 @@ func (m Model) openSettings() (Model, tea.Cmd) {
 	if m.d == nil {
 		return m, m.showToast(toast{text: textNotConnected})
 	}
-	m.set = settingsScreen{open: true, br: browsersTab{offered: m.o.Browsers != nil},
+	m.set = settingsScreen{open: true, local: m.o.LocalFiles, br: browsersTab{offered: m.o.Browsers != nil},
 		desk: desktopTab{offered: m.o.Desktop != nil}} // keys typed before the list comes go to the screen
 	cmd := m.fetchSettings(true) // before m is returned: it counts the request
 	return m, tea.Batch(cmd, m.readBrowsers(), m.readDesktop())

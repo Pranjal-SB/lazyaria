@@ -59,13 +59,13 @@ func (m Model) runtimeNote() string {
 }
 
 // firstRunView draws the screen at most maxW by maxH, with its clickable
-// parts. When the height is tight it drops the "coming later" text, then
-// the blank lines, so the Start line, the error and the keys always show.
+// parts. When the height is tight it drops the blank lines, so the Start
+// line, the error and the keys always show.
 func (m Model) firstRunView(maxW, maxH int) overlay {
 	w := min(firstRunMaxW, maxW)
 	var lines []string
 	var hits []hitArea
-	for level := 0; level <= 2; level++ {
+	for level := 0; level <= 1; level++ {
 		if lines, hits = m.firstRunLines(w, level); len(lines)+2 <= maxH {
 			break
 		}
@@ -75,18 +75,26 @@ func (m Model) firstRunView(maxW, maxH int) overlay {
 }
 
 // firstRunLines lays the screen out w wide. level 1 leaves out the
-// "coming later" text, level 2 also the blank lines.
+// blank lines.
 func (m Model) firstRunLines(w, level int) ([]string, []hitArea) {
 	t, f := m.theme, m.first
 	in := max(w-6, 1)
 	var lines []string
 	var hits []hitArea
 	spacer := func() {
-		if level < 2 {
+		if level < 1 {
 			lines = append(lines, "")
 		}
 	}
 	add := func(s string) { lines = append(lines, "  "+s) }
+	addAt := func(on bool, s string) {
+		if on {
+			s = t.accent.Render(t.G.sel) + " " + s
+		} else {
+			s = "  " + s
+		}
+		lines = append(lines, s)
+	}
 	hit := func(stop int, opt string, x, w int) {
 		hits = append(hits, hitArea{layerModal + frIDs[stop] + opt, 3 + x, len(lines), w, 1})
 	}
@@ -104,7 +112,7 @@ func (m Model) firstRunLines(w, level int) ([]string, []hitArea) {
 	if f.focus == frDir {
 		label = t.accent.Bold(true).Render(labelSaveTo)
 	}
-	add(label)
+	addAt(f.focus == frDir, label)
 	hit(frDir, "", 0, in)
 	add(f.dir.View())
 	hit(frDir, "", 0, in)
@@ -116,7 +124,7 @@ func (m Model) firstRunLines(w, level int) ([]string, []hitArea) {
 		}
 		box := focused(stop, b.View())
 		bw := lipgloss.Width(box)
-		add(box + "  " + t.muted.Render(truncate(boxNotes[i], max(in-bw-2, 0), t.G.ellipsis)))
+		addAt(f.focus == stop, box+"  "+t.muted.Render(truncate(boxNotes[i], max(in-bw-2, 0), t.G.ellipsis)))
 		hit(stop, "", 0, bw)
 	}
 	choice := func(stop int, label string, opts []string, note string) {
@@ -134,7 +142,7 @@ func (m Model) firstRunLines(w, level int) ([]string, []hitArea) {
 			hits = append(hits, hitArea{layerModal + frIDs[stop] + "=" + strconv.Itoa(i), 3 + x + 1, len(lines) + 1, lipgloss.Width(s), 1})
 			x += 1 + lipgloss.Width(s)
 		}
-		add(row + "   " + t.muted.Render(truncate(note, max(in-x-3, 0), t.G.ellipsis)))
+		addAt(f.focus == stop, row+"   "+t.muted.Render(truncate(note, max(in-x-3, 0), t.G.ellipsis)))
 	}
 	choice(frMouse, labelMouse, mouseChoices, mouseNotes[f.choice[0]])
 	choice(frGlyphs, labelGlyphs, glyphChoices, m.glyphNote(f.choice[1]))
@@ -142,13 +150,7 @@ func (m Model) firstRunLines(w, level int) ([]string, []hitArea) {
 		choice(frRuntime, labelRuntime, runtimeChoices, m.runtimeNote())
 	}
 	add(fmt.Sprintf("%-*s", firstRunLabelW, labelVideo) + " " + t.muted.Render(truncate(m.videoNote(), max(in-firstRunLabelW-1, 0), t.G.ellipsis)))
-	if level == 0 {
-		spacer()
-		for _, l := range strings.Split(ansi.Wordwrap(textLater, in, ""), "\n") {
-			add(t.muted.Render(l))
-		}
-		spacer()
-	}
+	spacer()
 	btn := form.Buttons{Labels: []string{btnStart}, Focus: -1}
 	if f.focus == frStart {
 		btn.Focus = 0

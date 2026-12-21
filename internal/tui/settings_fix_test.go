@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/Pranjal-SB/lazyaria/internal/config"
 	"github.com/Pranjal-SB/lazyaria/internal/ipc"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 )
@@ -97,16 +98,15 @@ func TestSettingsUnchangedEditSavesNothing(t *testing.T) {
 	}
 }
 
-func TestSettingsNotUsedYetMark(t *testing.T) {
-	d := shortDaemon(t)
-	u := openSettings(t, d, 120, 32, "ui.sort")
-	for _, l := range strings.Split(u.quit(t).View().Content, "\n") {
-		if strings.Contains(l, settingsLine("ui.sort")) && !strings.Contains(l, textNotUsedYet) {
-			t.Fatalf("ui.sort is not marked: %q", l)
+// A setting nothing reads yet is not offered, so it cannot look editable.
+func TestSettingsHideUnused(t *testing.T) {
+	for _, e := range shownSettings(schemaEntries(t)) {
+		if config.Unused(e.Key) {
+			t.Errorf("%s is shown", e.Key)
 		}
-		if strings.Contains(l, " units ") && strings.Contains(l, textNotUsedYet) {
-			t.Fatalf("ui.units is marked: %q", l)
-		}
+	}
+	if len(shownSettings(schemaEntries(t))) == 0 {
+		t.Fatal("nothing is shown")
 	}
 }
 

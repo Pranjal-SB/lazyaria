@@ -172,9 +172,17 @@ func renderRow(t Theme, j *store.Job, width int, o rowOpts, compact bool) string
 	case store.Seeding:
 		parts = append(parts, t.ok.Render(j.Label), t.muted.Render(t.G.up+" "+fmt.Sprintf(fmtSpeed, textutil.Bytes(j.SpeedUp, o.si))))
 	default:
-		parts = append(parts, t.role(j.State).Render(j.Label))
+		label := j.Label
+		if j.State == store.Error && label == textHistoryFail && j.ErrorMsg != nil {
+			label = fmt.Sprintf(fmtFailedWhy, textHistoryFail, strings.SplitN(*j.ErrorMsg, "\n", 2)[0])
+		}
+		parts = append(parts, t.role(j.State).Render(label))
 	}
 	line2 := mark + "  " + strings.Join(parts, "   ")
+	for len(parts) > 2 && lipgloss.Width(line2) > width-1 { // keep a gutter before the border: drop the time left, then the speed
+		parts = parts[:len(parts)-1]
+		line2 = mark + "  " + strings.Join(parts, "   ")
+	}
 	return line1 + "\n" + fit(line2, width)
 }
 
@@ -292,6 +300,8 @@ func (m Model) emptyView(w, h int) string {
 		lines = []string{fmt.Sprintf(fmtNoMatches, m.filter.query), keyLine(t, fmtEmptyFilter, emptyFilterKey)}
 	case m.tab == 0:
 		lines = []string{lines[0], keyLine(t, fmtEmptyAdd, emptyAddKey), "", t.muted.Render(emptyKeepGoing)}
+	case m.tab == 2:
+		lines = []string{lines[0], keyLine(t, fmtEmptyFinished, emptyAddKey)}
 	}
 	return lipgloss.Place(w, h, lipgloss.Center, lipgloss.Center, lipgloss.JoinVertical(lipgloss.Center, lines...))
 }

@@ -51,6 +51,10 @@ func (m Model) submitForm() (Model, tea.Cmd) {
 	if m.add.list && m.add.checked() == 0 {
 		return m, nil
 	}
+	if ls := m.add.links(); len(ls) > 0 && !slices.ContainsFunc(ls, looksLikeLink) {
+		m.add.msg, m.add.bad = textNotLinks, true
+		return m, nil
+	}
 	return m.submit(m.add.items())
 }
 
@@ -139,6 +143,9 @@ func (m Model) added(msg addMsg) (Model, tea.Cmd) {
 	if msg.dup != nil {
 		f.dup, f.dupItem, f.rest = msg.dup, msg.dupItem, msg.rest
 		label := f.dup.Label
+		if w, ok := stateNames[f.dup.State]; ok && (label == "" || label == string(f.dup.State)) {
+			label = w
+		}
 		if label == "" {
 			label = string(f.dup.State)
 		}
