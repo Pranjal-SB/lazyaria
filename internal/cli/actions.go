@@ -56,7 +56,7 @@ func Remove(ctx context.Context, args []string, out, errOut io.Writer) int {
 // Undo runs `lazyaria undo <token>`, which brings back what a recent remove
 // took, files included.
 func Undo(ctx context.Context, args []string, out, errOut io.Writer) int {
-	pos, err := parseArgs(newFlags("undo", errOut), args)
+	pos, err := parseArgs(newFlags("undo", out, errOut), args)
 	if err != nil {
 		return flagExit(err)
 	}
@@ -78,7 +78,7 @@ func Undo(ctx context.Context, args []string, out, errOut io.Writer) int {
 // Refresh runs `lazyaria refresh <job> <link>`: the job carries on
 // from a fresh link and keeps what it has downloaded.
 func Refresh(ctx context.Context, args []string, out, errOut io.Writer) int {
-	pos, err := parseArgs(newFlags("refresh", errOut), args)
+	pos, err := parseArgs(newFlags("refresh", out, errOut), args)
 	if err != nil {
 		return flagExit(err)
 	}
@@ -96,7 +96,7 @@ func Refresh(ctx context.Context, args []string, out, errOut io.Writer) int {
 
 // jobAction resolves id prefixes and applies do to the matching jobs.
 func jobAction(ctx context.Context, name string, args []string, out, errOut io.Writer, flags func(*flag.FlagSet), do func(*ipc.Client, []string) error) int {
-	fs := newFlags(name, errOut)
+	fs := newFlags(name, out, errOut)
 	if flags != nil {
 		flags(fs)
 	}

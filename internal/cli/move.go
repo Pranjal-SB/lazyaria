@@ -9,7 +9,7 @@ import (
 // Move runs `lazyaria move <job>... top|up|down|bottom`: change which
 // waiting download starts next.
 func Move(ctx context.Context, args []string, out, errOut io.Writer) int {
-	pos, err := parseArgs(newFlags("move", errOut), args)
+	pos, err := parseArgs(newFlags("move", out, errOut), args)
 	if err != nil {
 		return flagExit(err)
 	}

@@ -22,8 +22,7 @@ const daemonStopTimeout = 30 * time.Second
 // daemonStop runs `lazyaria daemon stop`: a clean exit of the running daemon.
 func daemonStop(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if len(args) > 0 {
-		fmt.Fprintln(errOut, "usage: lazyaria daemon stop")
-		return helpExit(args)
+		return printHelp("daemon", args, out, errOut)
 	}
 	_, p, err := resolveLocal(os.Environ(), nil)
 	if err != nil {

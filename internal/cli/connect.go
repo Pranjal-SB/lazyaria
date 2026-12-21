@@ -8,6 +8,8 @@ import (
 	"io"
 	"os"
 	"slices"
+	"strings"
+	"text/tabwriter"
 	"time"
 
 	"github.com/Pranjal-SB/lazyaria/internal/config"
@@ -189,6 +191,7 @@ func fail(errOut io.Writer, cmd string, err error) int {
 // positional arguments, which the flag package alone does not allow.
 // shortcut: no "--" terminator, add it if a positional ever starts with "-".
 func parseArgs(fs *flag.FlagSet, args []string) ([]string, error) {
+	askHelp(fs, args)
 	var pos []string
 	for {
 		if err := fs.Parse(args); err != nil {
@@ -212,11 +215,76 @@ func parseNoArgs(fs *flag.FlagSet, args []string) error {
 	return err
 }
 
-// newFlags returns a flag set that reports to errOut.
-func newFlags(name string, errOut io.Writer) *flag.FlagSet {
+// CommandHelp returns the help entry of a command (its synopsis and
+// description lines, without the margin). main sets it from the help text.
+var CommandHelp = func(string) string { return "" }
+
+// usageWriter sends a flag set's output to errOut, or to out once the
+// arguments asked for help.
+type usageWriter struct {
+	out, errOut io.Writer
+	help        bool
+}
+
+func (w *usageWriter) Write(p []byte) (int, error) {
+	if w.help {
+		return w.out.Write(p)
+	}
+	return w.errOut.Write(p)
+}
+
+// newFlags returns a flag set for the named command. Its usage is the
+// command's help entry followed by its flags, in the same form for every
+// command: on out when -h asked for it, on errOut after a mistake.
+func newFlags(name string, out, errOut io.Writer) *flag.FlagSet {
 	fs := flag.NewFlagSet(Prog+" "+name, flag.ContinueOnError)
-	fs.SetOutput(errOut)
+	w := &usageWriter{out: out, errOut: errOut}
+	fs.SetOutput(w)
+	fs.Usage = func() { printUsage(w, name, fs) }
 	return fs
+}
+
+// askHelp makes fs print to stdout if args ask for help.
+func askHelp(fs *flag.FlagSet, args []string) {
+	if w, ok := fs.Output().(*usageWriter); ok {
+		w.help = slices.ContainsFunc(args, isHelp)
+	}
+}
+
+// printUsage writes "usage: lazyaria <entry>" and the flags of fs, if any.
+func printUsage(w io.Writer, name string, fs *flag.FlagSet) {
+	entry := CommandHelp(strings.Fields(name)[0])
+	if entry == "" {
+		entry = name + "\n"
+	}
+	fmt.Fprintf(w, "usage: %s %s", Prog, entry)
+	var rows [][2]string
+	if fs != nil {
+		fs.VisitAll(func(f *flag.Flag) {
+			label, usage := flag.UnquoteUsage(f)
+			rows = append(rows, [2]string{strings.TrimSpace("--" + f.Name + " " + label), usage})
+		})
+	}
+	if len(rows) == 0 {
+		return
+	}
+	fmt.Fprintln(w, "\nflags:")
+	tw := tabwriter.NewWriter(w, 0, 4, 2, ' ', 0)
+	for _, r := range rows {
+		fmt.Fprintf(tw, "  %s\t%s\n", r[0], r[1])
+	}
+	tw.Flush()
+}
+
+// printHelp writes the help of a command that has no flag set: on out when
+// args ask for help, else on errOut. It returns the exit code.
+func printHelp(name string, args []string, out, errOut io.Writer) int {
+	w := errOut
+	if slices.ContainsFunc(args, isHelp) {
+		w = out
+	}
+	printUsage(w, name, nil)
+	return helpExit(args)
 }
 
 // isHelp reports whether arg asks for help the way the flag package takes it.

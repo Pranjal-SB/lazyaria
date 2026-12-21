@@ -18,7 +18,7 @@ import (
 // updates it. A running daemon moves to the new binary at once, through
 // the upgrade hand-off that keeps downloads running.
 func Update(ctx context.Context, args []string, out, errOut io.Writer) int {
-	fs := newFlags("update", errOut)
+	fs := newFlags("update", out, errOut)
 	if err := parseNoArgs(fs, args); err != nil {
 		return flagExit(err)
 	}

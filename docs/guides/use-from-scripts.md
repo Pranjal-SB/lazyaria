@@ -88,8 +88,10 @@ what yt-dlp needs.
 
 ## Read the state as JSON
 
-`list`, `status`, `doctor` and `config list` take `--json`. The output is
-one JSON document:
+`list`, `status`, `doctor`, `config list` and `config get` take `--json`, and so do
+`add`, `remove` and `version`. The output is
+one JSON document. `add --json` prints the jobs it added in the same shape as
+`list --json`:
 
 ```sh
 lazyaria list --all --json | jq -r '.jobs[] | select(.state == "error") | "#\(.num) \(.name)"'

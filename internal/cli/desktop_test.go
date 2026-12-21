@@ -38,9 +38,9 @@ func desktopSetup(t *testing.T) (apps, exe string) {
 }
 
 func TestDesktopHelp(t *testing.T) {
-	code, _, errOut := run(t, Desktop, "", "-h")
-	if code != 0 || !strings.Contains(errOut, "usage: lazyaria desktop install|uninstall|status [--json] [app|links]") {
-		t.Fatalf("code %d, %q", code, errOut)
+	code, out, errOut := run(t, Desktop, "", "-h")
+	if code != 0 || !strings.HasPrefix(out, "usage: lazyaria desktop") || errOut != "" {
+		t.Fatalf("code %d, stdout %q, stderr %q; want the usage on stdout", code, out, errOut)
 	}
 	if code, _, _ := run(t, Desktop, ""); code != 2 {
 		t.Fatalf("no args: code %d", code)

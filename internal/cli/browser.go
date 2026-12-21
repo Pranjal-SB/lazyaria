@@ -16,12 +16,11 @@ import (
 // uninstall [BROWSER...] | status [--json]`.
 func Browser(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if len(args) == 0 || isHelp(args[0]) {
-		fmt.Fprintf(errOut, "usage: %s browser install [--crx FILE] [BROWSER...] | uninstall [BROWSER...] | status [--json]\n", Prog)
-		return helpExit(args)
+		return printHelp("browser", args, out, errOut)
 	}
 	sub, args := args[0], args[1:]
 	e := browser.EnvFromOS()
-	fs := newFlags("browser "+sub, errOut)
+	fs := newFlags("browser "+sub, out, errOut)
 	var (
 		crxFile *string
 		asJSON  *bool

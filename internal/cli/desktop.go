@@ -18,11 +18,10 @@ var desktopEnv = browser.EnvFromOS
 // Desktop runs `lazyaria desktop install|uninstall|status [--json] [app|links]`.
 func Desktop(_ context.Context, args []string, out, errOut io.Writer) int {
 	if len(args) == 0 || isHelp(args[0]) {
-		fmt.Fprintf(errOut, "usage: %s desktop install|uninstall|status [--json] [app|links]\n", Prog)
-		return helpExit(args)
+		return printHelp("desktop", args, out, errOut)
 	}
 	sub, args := args[0], args[1:]
-	fs := newFlags("desktop "+sub, errOut)
+	fs := newFlags("desktop "+sub, out, errOut)
 	var asJSON *bool
 	switch sub {
 	case "status":

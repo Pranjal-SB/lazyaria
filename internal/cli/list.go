@@ -9,7 +9,7 @@ import (
 
 // List runs `lazyaria list [--json] [--all] [--limit N]`.
 func List(ctx context.Context, args []string, out, errOut io.Writer) int {
-	fs := newFlags("list", errOut)
+	fs := newFlags("list", out, errOut)
 	asJSON := fs.Bool("json", false, "print JSON")
 	all := fs.Bool("all", false, "include finished jobs")
 	limit := fs.Int("limit", 0, "show at most N jobs (0 = all)")
@@ -38,7 +38,7 @@ func List(ctx context.Context, args []string, out, errOut io.Writer) int {
 
 // Status runs `lazyaria status [--json]`.
 func Status(ctx context.Context, args []string, out, errOut io.Writer) int {
-	fs := newFlags("status", errOut)
+	fs := newFlags("status", out, errOut)
 	asJSON := fs.Bool("json", false, "print JSON")
 	if err := parseNoArgs(fs, args); err != nil {
 		return flagExit(err)

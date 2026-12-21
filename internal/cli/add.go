@@ -17,7 +17,7 @@ import (
 
 // Add runs `lazyaria add [--json] [--dir D] [--out F] [--paused] [--wait] [--force] [--video] <link|file.torrent|->...`.
 func Add(ctx context.Context, args []string, out, errOut io.Writer) int {
-	fs := newFlags("add", errOut)
+	fs := newFlags("add", out, errOut)
 	asJSON := fs.Bool("json", false, "print the added jobs as JSON")
 	dir := fs.String("dir", "", "download directory")
 	outName := fs.String("out", "", "file name to save as")

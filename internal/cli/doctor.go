@@ -33,7 +33,7 @@ type daemonView struct {
 // folders, the daemon, BitTorrent ports and proxy variables.
 // It exits 1 when any check fails.
 func Doctor(ctx context.Context, args []string, out, errOut io.Writer) int {
-	fs := newFlags("doctor", errOut)
+	fs := newFlags("doctor", out, errOut)
 	asJSON := fs.Bool("json", false, "print JSON")
 	restart := fs.Bool("restart-engine", false, "restart aria2 if it has stopped, with a freshly read config")
 	if err := parseNoArgs(fs, args); err != nil {

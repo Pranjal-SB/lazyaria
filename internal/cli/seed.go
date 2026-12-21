@@ -38,7 +38,7 @@ func seedValues(fs *flag.FlagSet, ratio *float64, minutes *int) (r *float64, m *
 func Seed(ctx context.Context, args []string, out, errOut io.Writer) int {
 	// The flags are checked before any connection, so bad usage exits 2
 	// whether or not a daemon is reachable; jobAction parses them again.
-	chk := newFlags("seed", errOut)
+	chk := newFlags("seed", out, errOut)
 	cr, cm := seedFlags(chk)
 	if _, err := parseArgs(chk, args); err != nil {
 		return flagExit(err)

@@ -36,8 +36,7 @@ WantedBy=default.target
 // service that keeps the daemon running, for people who want it always on.
 func Service(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if len(args) != 1 || (args[0] != "install" && args[0] != "uninstall") {
-		fmt.Fprintln(errOut, "usage: lazyaria service install|uninstall")
-		return helpExit(args)
+		return printHelp("service", args, out, errOut)
 	}
 	exe, err := os.Executable()
 	if err == nil {

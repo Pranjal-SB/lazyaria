@@ -20,6 +20,12 @@ type listDoc struct {
 	Jobs []*store.Job `json:"jobs"`
 }
 
+// versionDoc is `lazyaria version --json`.
+type versionDoc struct {
+	Version  string `json:"version"`
+	Protocol int    `json:"protocol"`
+}
+
 // statusDoc is `lazyaria status --json`.
 type statusDoc struct {
 	DaemonVersion string `json:"daemon_version"`

@@ -9,7 +9,7 @@ import (
 // FirstLast runs `lazyaria first-last <job>... on|off`: download a
 // torrent's first and last pieces first, so a video can be previewed.
 func FirstLast(ctx context.Context, args []string, out, errOut io.Writer) int {
-	pos, err := parseArgs(newFlags("first-last", errOut), args)
+	pos, err := parseArgs(newFlags("first-last", out, errOut), args)
 	if err != nil {
 		return flagExit(err)
 	}

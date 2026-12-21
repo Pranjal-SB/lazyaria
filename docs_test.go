@@ -126,36 +126,12 @@ This is what ` + "`lazyaria help`" + ` prints:
 		fmt.Fprintf(&b, "\n## %s\n\n", name)
 		b.WriteString("```text\n" + entries[name] + "```\n")
 		var help bytes.Buffer
-		commands[name](context.Background(), []string{"-h"}, io.Discard, &help)
-		// Only a flag set prints "Usage of"; other commands reject -h.
-		if _, flags, ok := strings.Cut(help.String(), ":\n"); ok && flags != "" && strings.HasPrefix(help.String(), "Usage of ") {
+		commands[name](context.Background(), []string{"-h"}, &help, io.Discard)
+		if _, flags, ok := strings.Cut(help.String(), "\nflags:\n"); ok {
 			b.WriteString("\nFlags:\n\n```text\n" + flags + "```\n")
 		}
 	}
 	return b.String()
-}
-
-// helpEntries splits the usage text into one entry per command. An entry
-// starts at a line indented by two spaces; "pause|resume" belongs to both.
-func helpEntries() map[string]string {
-	out := map[string]string{}
-	var cur []string
-	for _, line := range strings.SplitAfter(usage, "\n") {
-		switch {
-		case strings.HasPrefix(line, "  ") && !strings.HasPrefix(line, "   "):
-			cur = strings.Split(strings.Fields(line)[0], "|")
-			for _, c := range cur {
-				out[c] = strings.TrimPrefix(line, "  ")
-			}
-		case strings.HasPrefix(line, "   "):
-			for _, c := range cur {
-				out[c] += strings.TrimPrefix(line, "  ")
-			}
-		default:
-			cur = nil
-		}
-	}
-	return out
 }
 
 // keysDoc is the terminal interface's key table.
