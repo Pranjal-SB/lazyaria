@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Pranjal-SB/lazyaria/internal/browser"
 	"github.com/Pranjal-SB/lazyaria/internal/store"
 )
 
@@ -155,6 +156,14 @@ func TestDoctorRestartUnreachable(t *testing.T) {
 	d := m["daemon"]
 	if d.OK || !strings.Contains(d.Detail, "cannot reach") || strings.Contains(d.Fix, "stale socket") {
 		t.Errorf("daemon row = %+v", d)
+	}
+}
+
+func TestDoctorNoBrowserRow(t *testing.T) {
+	e := browser.Env{Getenv: func(string) string { return "" }, LookPath: func(string) (string, error) { return "", os.ErrNotExist }, GOOS: "linux"}
+	rows := checkBrowsers(e)
+	if len(rows) != 1 || !rows[0].OK || !rows[0].Idle || !strings.Contains(rows[0].Detail, "no supported browser found") || rows[0].Hint == "" {
+		t.Fatalf("rows: %+v", rows)
 	}
 }
 
