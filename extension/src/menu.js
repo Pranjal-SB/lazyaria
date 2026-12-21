@@ -1,4 +1,4 @@
-// The "Download video with lazyaria" context menu and the payload its click
+// The "Send to lazyaria" context menu and the payload its click
 // shares with the popup's page button. No browser globals, so node --test covers it.
 import { firstParty } from "./cookies.js";
 import { pageCaptureMessage } from "./request.js";
@@ -16,7 +16,7 @@ export function menuUrl(info) {
 // Firefox answers to menus, Chromium to contextMenus.
 export function registerMenus(api, onClick) {
   const menus = api.menus ?? api.contextMenus;
-  menus.create({ id: MENU_ID, title: "Download video with lazyaria", contexts: ["page", "link", "video", "audio"] });
+  menus.create({ id: MENU_ID, title: "Send to lazyaria (video page)", contexts: ["page", "link", "video", "audio"] });
   menus.onClicked.addListener((info, tab) => onClick(menuUrl(info), tab));
 }
 
