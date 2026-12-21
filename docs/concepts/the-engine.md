@@ -1,14 +1,13 @@
 ---
 title: The engine
-parent: Concepts
-nav_order: 4
 ---
 
 # The engine
 
 lazyaria does not download anything itself. The downloading is done by
 [aria2](https://aria2.github.io/), a free, long-standing command-line
-download tool. In these pages, aria2 is called the engine.
+download tool. The `status` and `doctor` output and the `engine.*`
+settings call aria2 "the engine".
 
 ## Why aria2
 
@@ -20,7 +19,7 @@ aria2 already handles the hard parts, and has done so for years:
   the file;
 - resuming an unfinished download from its `.aria2` control file.
 
-lazyaria adds what aria2 leaves to you: a job list that survives
+lazyaria adds what aria2 leaves to you: a download list that survives
 restarts, file naming and removal, clear errors, and a process that looks
 after itself.
 
@@ -52,10 +51,8 @@ stops it when it exits. You do not run or configure aria2 yourself.
   starts and the file is over 4 MiB, it is emptied first.
 
 With `engine.attach_url`, lazyaria uses an aria2 that is already running
-instead of starting one, and it never stops that aria2. lazyaria still
-keeps its queue; the attached aria2's own `max-concurrent-downloads`
-applies as well, and that limit counts seeding torrents, unlike
-`downloads.max_concurrent`. See [The queue](the-queue.md).
+and never stops it. How that affects the queue is in
+[The queue](the-queue.md#with-an-external-aria2).
 
 ## What lazyaria changes
 
@@ -83,7 +80,9 @@ applies as well, and that limit counts seeding torrents, unlike
   options. aria2 allows at most 16 connections per server.
 - **Protocols.** lazyaria supports what aria2 supports, and nothing more.
   For example, aria2 does not speak HTTP/2 or HTTP/3, and it cannot read
-  video pages; it needs a direct link to the file.
+  a web page to find the file. For video pages, lazyaria asks yt-dlp for
+  the direct link first and hands that link to aria2. See
+  [Download videos](../guides/videos.md).
 
 ## Passing other options to aria2
 

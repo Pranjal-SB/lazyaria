@@ -13,29 +13,26 @@ Home page and docs: [lazyaria.psbhatnagar.in](https://lazyaria.psbhatnagar.in).
 - **A terminal interface and a command line over the same downloads.**
   `lazyaria` opens a live list with tabs, speeds, a piece map and mouse
   support; every command works next to it, from any terminal or script.
-- **Nothing runs when nothing downloads.** The background daemon starts
-  with the first command that needs it and exits about 30 seconds after
-  the last download ends. There is no service to set up.
+- **Nothing runs when nothing downloads.** The daemon, a small background
+  program, starts with the first command that needs it and exits about 30
+  seconds after the last download ends. There is no service to set up.
 - **Unfinished downloads stay out of the way.** A download runs in a
   hidden `.laria` folder and appears in the download folder when it is
   finished. Meanwhile a `name.laria` link points at the unfinished file.
 - **Refresh an expired link.** When a download link stops working halfway,
   `lazyaria refresh` gives the download a new link and keeps the part it
   already has.
-- **Capture downloads from your browser.** An extension for Chromium,
-  Helium and Firefox (and Zen) sends the downloads you start there to
-  lazyaria, with the cookies the site needs.
-- **Survives crashes and restarts.** The job list lives in a database. If
-  aria2 crashes, the daemon starts it again and hands back the unfinished
-  downloads; if the daemon stops, the next command picks them up.
-- **Made for scripts.** Clear exit codes, `add --wait`, links from
-  standard input, and `--json` output.
-- **A queue you can reorder.** Downloads wait in lazyaria's own queue and
-  start in order; move one to the top, up, down or to the bottom.
-- **One tool for HTTP, HTTPS, FTP, SFTP, torrents and magnet links,**
-  through aria2, with seeding limits and peer and tracker views.
-- **`lazyaria doctor`** checks the setup and prints a fix for each problem
-  it finds.
+- **Capture from your browser.** An extension for Chromium-based browsers,
+  Firefox and Zen sends your downloads to lazyaria, cookies included.
+- **Survives crashes.** The download list lives in a database. If aria2 or
+  the daemon stops, the next command picks the downloads up again.
+- **Made for scripts.** Clear exit codes, `add --wait`, links from standard
+  input and `--json` output.
+- **One tool for everything aria2 does:** HTTP, HTTPS, FTP, SFTP, torrents
+  and magnet links, plus video pages through yt-dlp.
+
+`lazyaria doctor` checks your setup and prints a fix for each problem it
+finds.
 
 ## Install
 
@@ -45,22 +42,23 @@ curl -fsSL https://lazyaria.psbhatnagar.in/install.sh | sh
 
 The script installs `lazyaria` and the short name `laria` to
 `~/.local/bin`, checks the download's checksum, and offers to install
-aria2 (1.35 or newer) if it is missing. There are builds for Linux, macOS
-and FreeBSD; lazyaria is tested on Linux. [Installation](docs/getting-started/installation.md) has its
-options and the other ways: mise, `go install`, a release by hand, or
-from source.
+aria2 (1.35 or newer) if it is missing. Builds exist for Linux, macOS and
+FreeBSD, but only Linux is tested. [Installation](docs/getting-started/installation.md)
+covers the options and the other ways: mise, `go install`, a release
+tarball, or source.
 
 ## Quick start
-
-Run `lazyaria` with no command to open the terminal interface. Paste a
-link, or press `a`, to add a download. Quitting leaves the downloads
-running. See [The terminal interface](docs/guides/terminal-interface.md).
 
 Give `laria` a link, a magnet or a `.torrent` file to download it:
 
 ```sh
 laria https://example.com/files/ubuntu.iso
 ```
+
+`laria` is the short name the installer adds for `lazyaria`. Run it with no
+command to open the terminal interface. Paste a link, or press `a`, to add
+a download. Quitting leaves the downloads running. See
+[The terminal interface](docs/guides/terminal-interface.md).
 
 The same works with the full commands:
 
@@ -81,7 +79,7 @@ lazyaria list
 #1  active  -     -     ubuntu.iso
 ```
 
-Pause, resume and remove take the job number:
+Pause, resume and remove take the download's number:
 
 ```sh
 lazyaria pause 1
@@ -96,6 +94,11 @@ Wait for a download in a script; the exit code is 0 when it finished and
 lazyaria add --wait https://example.com/files/notes.pdf
 ```
 
+To download the video on a page, add `--video` (see
+[Download videos](docs/guides/videos.md)). To change a setting, see
+[Change settings](docs/guides/settings.md). To start lazyaria at login, see
+[Keep it running](docs/concepts/the-daemon.md#keep-it-running).
+
 More in [Your first download](docs/getting-started/first-download.md).
 
 ## Coming next
@@ -106,22 +109,10 @@ More in [Your first download](docs/getting-started/first-download.md).
 
 ## Documentation
 
-The [documentation](docs/README.md) has four parts:
-
-- [Getting started](docs/README.md#getting-started): installation and a
-  first download.
-- [Guides](docs/README.md#guides): the terminal interface, refresh an
-  expired link, capture downloads from your browser, use lazyaria from scripts.
-- [Concepts](docs/README.md#concepts): the daemon, where files go, the
-  engine, and [how lazyaria compares](docs/comparison.md) with other
-  download managers.
-- [Reference](docs/README.md#reference): [commands](docs/reference/commands.md),
-  [keys](docs/reference/keys.md), [settings](docs/reference/settings.md),
-  [exit codes](docs/reference/exit-codes.md),
-  [files and paths](docs/reference/files-and-paths.md) and
-  [troubleshooting](docs/reference/troubleshooting.md).
-
-`lazyaria help` lists every command.
+The [documentation](docs/README.md) covers installing, the terminal
+interface, scripting, videos, settings, browser capture, torrents and a
+full command, key and settings reference. `lazyaria help` lists every
+command.
 
 ## Contributing
 
@@ -130,27 +121,13 @@ are welcome as issues. Please open an issue before a large change. See
 [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, see
 [SECURITY.md](SECURITY.md).
 
-To work on the code:
-
-```sh
-go vet ./...
-go test -race ./...
-go test -race -tags e2e ./e2e/    # end-to-end tests; need aria2c
-```
-
-The command, key and settings reference pages are generated from the
-code. After you change a command's help, a flag, a key or a setting, run:
-
-```sh
-go generate .
-```
-
-A test fails when the generated pages are out of date.
+To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Video downloads
 
 Video downloads use yt-dlp. Only download what you have the right to.
-Some sites forbid downloading, and lazyaria does not bypass DRM.
+Some sites forbid downloading, and lazyaria does not bypass DRM. See
+[Download videos](docs/guides/videos.md).
 
 ## Licence
 

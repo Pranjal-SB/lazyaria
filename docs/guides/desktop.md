@@ -1,7 +1,5 @@
 ---
 title: Open magnet links and torrents with lazyaria
-parent: Guides
-nav_order: 8
 ---
 
 # Open magnet links and torrents with lazyaria

@@ -1,7 +1,5 @@
 ---
 title: Torrents
-parent: Guides
-nav_order: 6
 ---
 
 # Torrents

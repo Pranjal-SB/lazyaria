@@ -1,7 +1,5 @@
 ---
 title: Keys
-parent: Reference
-nav_order: 4
 ---
 
 # Keys
