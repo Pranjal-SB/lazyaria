@@ -62,6 +62,18 @@ func TestStopSeedingOnlyWhenAllowed(t *testing.T) {
 	u.quit(t)
 }
 
+func TestResumeAllCountsFromTheDaemonNotTheRows(t *testing.T) {
+	d := newFakeDaemon(job(1, "a.iso", store.Active, daemon.ActPause))
+	u := startTUI(t, options(t, d), 120, 32)
+	u.waitFor(t, textEngine)
+	u.waitFor(t, "a.iso")
+	d.snap.Jobs = []*store.Job{job(1, "a.iso", store.Paused, daemon.ActResume)}
+	u.Send(key("R"))
+	waitCalls(t, d, "resume all")
+	u.waitFor(t, fmtResumedOne)
+	u.quit(t)
+}
+
 func TestPauseAllResumeAllSayWhenNothingToDo(t *testing.T) {
 	d := newFakeDaemon(job(3, "old.iso", store.Done, daemon.ActRemove, daemon.ActOpen))
 	d.snap.Summary = daemon.Summary{Done: 1}
