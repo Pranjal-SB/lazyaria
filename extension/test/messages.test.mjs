@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { feedback, leftFeedback } from "../src/messages.js";
-import { versionNote } from "../src/version.js";
+import { versionNote, hostMissing } from "../src/version.js";
 
 const ok = (outcome, name = "f.iso") => ({ ok: true, protocol: 1, version: "0.2.0", outcome, item: { name } });
 const btn = { buttonsSupported: true };
@@ -66,11 +66,19 @@ test("leftFeedback without a name gives just the reason", () => {
 test("versionNote: same version is quiet", () => {
   assert.equal(versionNote("0.2.0", { ok: true, version: "0.2.0" }), "");
 });
-test("versionNote: an older extension asks for a restart", () => {
-  assert.equal(versionNote("0.1.9", { ok: true, version: "0.2.0" }), "restart the browser to update the extension");
+test("versionNote: an older extension says so with both versions", () => {
+  const note = versionNote("0.1.9", { ok: true, version: "0.2.0" });
+  assert.match(note, /extension \(0\.1\.9\) is older than lazyaria \(0\.2\.0\)/);
 });
-test("versionNote: a newer extension asks for a lazyaria update", () => {
-  assert.equal(versionNote("0.3.0", { ok: true, version: "0.2.0" }), "update lazyaria");
+test("versionNote: an older lazyaria says so with both versions", () => {
+  const note = versionNote("0.3.0", { ok: true, version: "0.2.0" });
+  assert.match(note, /lazyaria \(0\.2\.0\) is older than the extension \(0\.3\.0\)/);
+});
+test("hostMissing: only a host that could not start", () => {
+  assert.equal(hostMissing({ ok: false, error: { code: "host_missing", text: "x" } }), true);
+  assert.equal(hostMissing({ ok: false, error: { code: "protocol_mismatch" } }), false);
+  assert.equal(hostMissing({ ok: true, version: "0.2.0" }), false);
+  assert.equal(hostMissing(undefined), false);
 });
 test("versionNote: a protocol mismatch gives the host's text", () => {
   const r = { ok: false, error: { code: "protocol_mismatch", text: "lazyaria v0.3.0 needs a newer extension: restart your browser." } };

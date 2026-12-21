@@ -1,8 +1,9 @@
-import { DOCS_URL, PROTOCOL } from "./names.js";
+import { DOCS_URL, ISSUES_URL, PROTOCOL } from "./names.js";
+import { issueUrl } from "./issues.js";
 import { sendHost, makePortClient } from "./host.js";
 import { createPoller, isLive, diffRows } from "./poll.js";
 import { recentParts, neverFlags, stateLook } from "./rows.js";
-import { versionNote } from "./version.js";
+import { versionNote, hostMissing } from "./version.js";
 import { firstPending, removePending, startPending } from "./pending.js";
 import { pageMessage, pageCanCapture } from "./menu.js";
 import { pageFeedback } from "./messages.js";
@@ -12,6 +13,21 @@ const api = globalThis.browser ?? globalThis.chrome;
 const VERSION = api.runtime.getManifest().version;
 const $ = (id) => document.getElementById(id);
 $("docs").href = DOCS_URL;
+const isFirefox = typeof globalThis.browser !== "undefined" && typeof globalThis.browser.runtime.getBrowserInfo === "function";
+
+// What the host said when the popup opened; null until it answers.
+let hostReply = null;
+function setIssueLinks() {
+  const href = issueUrl(ISSUES_URL, {
+    browser: isFirefox ? "firefox" : "chromium",
+    userAgent: navigator.userAgent,
+    extension: VERSION,
+    lazyaria: hostReply && hostReply.ok ? hostReply.version : "",
+  });
+  $("issues").href = href;
+  $("offline-issues").href = href;
+}
+setIssueLinks();
 
 // Opening the popup is seeing the captures: clear the toolbar count it covers.
 const seen = nextState(undefined, "seen");
@@ -99,7 +115,9 @@ async function render({ poll = true } = {}) {
   document.querySelector(".wm").classList.toggle("off", local.enabled === false);
   $("recent").classList.toggle("off", local.enabled === false);
 
-  const note = versionNote(VERSION, local.hostState && local.hostState.reply);
+  const offline = hostMissing(hostReply);
+  $("offline").hidden = !offline;
+  const note = versionNote(VERSION, hostReply || (local.hostState && local.hostState.reply));
   $("note").hidden = !note;
   $("note").textContent = note;
 
@@ -119,7 +137,7 @@ async function render({ poll = true } = {}) {
     for (const u of d.updates) paintState(lis[u.index], u.text); // in place: focus stays
   }
   shown = next;
-  $("empty").hidden = local.recent.length > 0;
+  $("empty").hidden = local.recent.length > 0 || hostReply === null || offline;
   if (poll) poller.kick();
 }
 
@@ -144,7 +162,6 @@ $("notnow").addEventListener("click", async () => {
 
 // "Download this page's video": the active tab's url goes to the resolver, with the
 // button off for tabs lazyaria cannot fetch (anything but http(s)).
-const isFirefox = typeof globalThis.browser !== "undefined" && typeof globalThis.browser.runtime.getBrowserInfo === "function";
 async function activeTab() {
   const [tab] = await api.tabs.query({ active: true, currentWindow: true });
   return tab || {};
@@ -153,6 +170,11 @@ async function showTab() {
   $("page").hidden = !(pageCanCapture((await activeTab()).url));
 }
 $("page").addEventListener("click", async () => {
+  const button = $("page");
+  if (button.disabled) return;
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = "Sending...";
   const reply = await sendHost(await pageMessage(await activeTab(), {
     getAll: (q) => api.cookies.getAll(q),
     isFirefox,
@@ -161,6 +183,8 @@ $("page").addEventListener("click", async () => {
   const err = reply.ok ? "" : pageFeedback(reply).text;
   $("page-error").textContent = err;
   $("page-error").hidden = !err;
+  button.textContent = err ? label : "Sent to lazyaria";
+  button.disabled = !err;
 });
 showTab();
 
@@ -180,3 +204,9 @@ $("grant").addEventListener("click", async () => {
 api.storage.onChanged.addListener(() => render());
 addEventListener("pagehide", () => { poller.stop(); hostPort.close(); });
 render();
+// Ask the host on every open, so a missing install shows now and not after the next browser start.
+sendHost({ type: "hello", protocol: PROTOCOL, version: VERSION }).then((reply) => {
+  hostReply = reply;
+  setIssueLinks();
+  render();
+});

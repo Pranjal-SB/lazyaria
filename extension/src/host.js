@@ -2,7 +2,7 @@ import { HOST_NAME } from "./names.js";
 
 const MISSING = {
   ok: false,
-  error: { code: "host_missing", text: "lazyaria is not connected to this browser. Run `laria doctor`." },
+  error: { code: "host_missing", text: "lazyaria is not connected to this browser. Run laria doctor." },
 };
 
 // makeSender wraps runtime.sendNativeMessage. A host that cannot be started

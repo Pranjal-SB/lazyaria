@@ -1,14 +1,16 @@
 import { DOCS_URL, ISSUES_URL } from "./names.js";
+import { issueUrl } from "./issues.js";
 
 const api = globalThis.browser ?? globalThis.chrome;
 const $ = (id) => document.getElementById(id);
 $("docs").href = DOCS_URL;
-$("issues").href = ISSUES_URL;
+const isFirefox = typeof globalThis.browser !== "undefined" && typeof globalThis.browser.runtime.getBrowserInfo === "function";
 
 async function render() {
   const { enabled = true, neverSites = [], hostState = null } = await api.storage.local.get({ enabled: true, neverSites: [], hostState: null });
   // lazyaria's version is shown only when the host has already told the extension (hostState).
   const host = hostState && hostState.reply && hostState.reply.version;
+  $("issues").href = issueUrl(ISSUES_URL, { browser: isFirefox ? "firefox" : "chromium", userAgent: navigator.userAgent, extension: api.runtime.getManifest().version, lazyaria: host || "" });
   $("versions").textContent = "extension " + api.runtime.getManifest().version + (host ? " · lazyaria " + host : "");
   $("enabled").checked = enabled !== false;
   document.querySelector(".wm").classList.toggle("off", enabled === false);
