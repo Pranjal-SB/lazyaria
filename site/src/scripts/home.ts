@@ -53,7 +53,7 @@ initKeys({
   pause: () => { paused = !paused; field.setPaused(paused); readout(); return paused; },
   replay: () => { field.start(reduced); },
 });
-watchIdle(30_000,
+watchIdle(120_000,
   () => { idle = true; field.setPaused(true); readout(); toast('Idle. The daemon would exit now. Any key wakes it.'); },
   () => { idle = false; field.setPaused(paused); readout(); toast('Awake. The daemon started again.'); });
 

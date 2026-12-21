@@ -42,7 +42,7 @@ async function open(path, fn) {
   assert.deepEqual(errors, []);
 }
 
-const keys = 'a q r ? ';
+const keys = 'a q r ? p';
 // Nothing the page does on these keys: no scroll, no copy, no overlay, no toast.
 async function untouched(page, y) {
   assert.equal(await page.evaluate(() => scrollY), y);
@@ -65,7 +65,7 @@ test('docs pages keep the static favicon', async () => {
   });
 });
 
-test('typing a q r ? and space in the Starlight search box does nothing to the page', async () => {
+test('typing a q r ? and p in the Starlight search box does nothing to the page', async () => {
   await open('/docs/guides/terminal-interface/', async (page) => {
     await page.evaluate(() => scrollTo(0, 300));
     const y = await page.evaluate(() => scrollY);
@@ -78,7 +78,7 @@ test('typing a q r ? and space in the Starlight search box does nothing to the p
   });
 });
 
-test('typing a q r ? and space in the interactive pane does nothing to the page', async () => {
+test('typing a q r ? and p in the interactive pane does nothing to the page', async () => {
   await open('/', async (page) => {
     await page.evaluate(() => new Promise((r) => (window.lazyaria ? r() : addEventListener('lazyaria:ready', r, { once: true }))));
     await page.evaluate(() => {
@@ -91,7 +91,7 @@ test('typing a q r ? and space in the interactive pane does nothing to the page'
     const y = await page.evaluate(() => scrollY);
     await page.keyboard.press('a'); // the add form opens inside the terminal; the rest is typed into it
     await page.waitForFunction(() => /paste one or more links/.test(document.querySelector('#paneTerm .xterm-rows').innerText));
-    await page.keyboard.type('q r ? ');
+    await page.keyboard.type('q r ? p');
     await page.waitForTimeout(300);
     assert.match(await page.locator('#paneTerm .xterm-rows').innerText(), /q r \?/);
     await untouched(page, y);
