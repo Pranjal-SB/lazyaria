@@ -3,6 +3,14 @@
 All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.2] - 2026-12-22
+
+### Fixed
+
+- On macOS, the daemon finds tools installed with Homebrew or MacPorts when a
+  browser starts it. The browser extension no longer reports that aria2c was
+  not found.
+
 ## [0.4.1] - 2026-12-22
 
 ### Added
