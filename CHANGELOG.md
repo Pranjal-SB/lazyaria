@@ -3,6 +3,48 @@
 All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.1] - 2026-12-22
+
+### Added
+
+- `--version` and `--help` work at the top level, and `lazyaria help <command>`
+  shows that command's help.
+- `--json` for `add`, `remove`, `version` and `config get`.
+- `lazyaria service status`.
+- `laria doctor` says so when it finds no supported browser.
+- The key help in the terminal interface scrolls, and each dialog shows its
+  own keys in the footer.
+- The browser extension shows a "Not connected" note when lazyaria is not
+  reachable, and a link to ask for support for an unsupported browser.
+- New guides: Download videos and Change settings.
+- The home page shows each section's finished terminal screen on phones, and
+  has link preview tags and a preview image.
+
+### Changed
+
+- `laria doctor` no longer fails when the download folder does not exist yet,
+  rows that pass no longer print a fix, and `--json` gives each row a state.
+- `laria add` refuses a bad torrent, magnet or `ftp://` link, and an `--out`
+  that is a path, with exit 2.
+- `lazyaria version` prints the version alone; `--verbose` adds the protocol.
+- `config list` hides settings that do nothing yet, and `config keys` lists the
+  keys.
+- `move` on a download that is not queued fails with exit 1.
+- The terminal interface hides unused settings, checks folder paths when you
+  save them, and says why a key does nothing. The tabs are named Browser and
+  Connect.
+- Space scrolls the home page again; `p` pauses its animation.
+- The home page keeps its live terminal in step with fast scrolling.
+
+### Fixed
+
+- Pressing `R` right after `P` in the terminal interface could answer
+  "Nothing to resume" while a download was paused.
+- `laria service install` checks for a user session before it stops the
+  running daemon.
+- `laria daemon --detach` says when the daemon was already running and
+  `--mode` was not applied.
+
 ## [0.4.0] - 2026-12-17
 
 ### Added
