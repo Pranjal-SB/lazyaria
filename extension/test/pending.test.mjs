@@ -37,7 +37,7 @@ test("Start from the popup keeps the card and returns the error text when the ho
   const s = area();
   await addPending(s, { token: "a", name: "one" });
   const bad = await startPending(s, "a", async () => ({ ok: false, error: { text: "gone" } }));
-  assert.equal(bad, "gone");
+  assert.equal(bad, "gone Open lazyaria and start it there.");
   assert.ok(s.m.pending.a);
   const good = await startPending(s, "a", async () => ({ ok: true }));
   assert.equal(good, "");

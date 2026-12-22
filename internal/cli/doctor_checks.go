@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
@@ -92,9 +93,16 @@ func checkDB(p config.Paths) checkDoc {
 }
 
 func checkDownloadDir(dir string) checkDoc {
+	if _, err := os.Stat(dir); errors.Is(err, os.ErrNotExist) {
+		return checkDoc{Check: "download dir", OK: true, Idle: true, Detail: dir + " does not exist yet; it is created on the first download"}
+	}
 	f, err := os.CreateTemp(dir, ".lazyaria-doctor-*")
 	if err != nil {
-		return checkDoc{Check: "download dir", Detail: err.Error(), Fix: "create " + dir + " or make it writable, or set downloads.dir"}
+		reason := err
+		if pe, ok := errors.AsType[*fs.PathError](err); ok {
+			reason = pe.Err
+		}
+		return checkDoc{Check: "download dir", Detail: dir + " is not writable: " + reason.Error(), Fix: "make it writable, or set downloads.dir"}
 	}
 	f.Close()
 	os.Remove(f.Name())
@@ -104,6 +112,9 @@ func checkDownloadDir(dir string) checkDoc {
 }
 
 func checkXattr(dir string, s *config.Settings) checkDoc {
+	if _, err := os.Stat(dir); errors.Is(err, os.ErrNotExist) {
+		return checkDoc{Check: "xattr", OK: true, Idle: true, Detail: "not checked, the download folder does not exist yet"}
+	}
 	if xattr.Supported(dir) {
 		return checkDoc{Check: "xattr", OK: true, Detail: "supported; finished files get their origin URL"}
 	}

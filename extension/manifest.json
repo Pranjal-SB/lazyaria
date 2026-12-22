@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "lazyaria",
-  "description": "Sends your browser's downloads to lazyaria.",
+  "description": "Sends your browser's downloads to lazyaria, a terminal download manager. Needs the lazyaria app installed.",
   "permissions": [
     "downloads",
     "cookies",

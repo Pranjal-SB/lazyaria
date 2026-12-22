@@ -21,9 +21,10 @@ func Daemon(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if len(args) > 0 && args[0] == "stop" {
 		return daemonStop(ctx, args[1:], out, errOut)
 	}
-	fs := newFlags("daemon", errOut)
+	fs := newFlags("daemon", out, errOut)
 	detach := fs.Bool("detach", false, "run in the background and return once the daemon is up")
 	mode := fs.String("mode", "", "on-demand or always (overrides daemon.mode)")
+	askHelp(fs, args)
 	if err := fs.Parse(args); err != nil {
 		return flagExit(err)
 	}
@@ -45,7 +46,7 @@ func Daemon(ctx context.Context, args []string, out, errOut io.Writer) int {
 		if _, _, err := resolveLocal(os.Environ(), flags); err != nil {
 			return fail(errOut, "daemon", err)
 		}
-		return detachDaemon(*mode, errOut)
+		return detachDaemon(ctx, *mode, out, errOut)
 	}
 
 	flags := map[string]string{}
@@ -64,7 +65,7 @@ func Daemon(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if err != nil {
 		if _, lost := errors.AsType[*ipc.ErrAlreadyRunning](err); lost {
 			// Losing the race to another daemon is fine: one is serving.
-			fmt.Fprintln(errOut, "lazyaria:", err)
+			fmt.Fprintln(errOut, "lazyaria daemon:", err)
 			st.ready()
 			return 0
 		}

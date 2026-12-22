@@ -28,7 +28,7 @@ func TestFirstLastUsage(t *testing.T) {
 	f.jobs = sampleJobs()
 	for _, args := range [][]string{{"3"}, {"3", "maybe"}} {
 		code, _, errOut := run(t, FirstLast, "", args...)
-		if code != 2 || !strings.Contains(errOut, "give on or off last") {
+		if code != 2 || !strings.Contains(errOut, "first-last <job>... on|off") {
 			t.Errorf("%v: exit %d, want 2 with the usage: %s", args, code, errOut)
 		}
 	}

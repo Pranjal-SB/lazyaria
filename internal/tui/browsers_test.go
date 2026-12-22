@@ -237,8 +237,8 @@ func TestBrowsersGolden(t *testing.T) {
 	}
 	secs := len(settingsModel(t, 120, 32).set.sections())
 	for _, tc := range []goldenCase{
-		{name: "browsers_80x24_ansi", w: 80, h: 24, d: settingsDaemon(t), set: set, keys: next(secs), settle: "remember_last_dir", wait: "Helium"},
-		{name: "browsers_40x12_ansi", w: 40, h: 12, d: settingsDaemon(t), set: set, keys: next(secs), settle: "remember_last_dir", wait: "Helium"},
+		{name: "browsers_80x24_ansi", w: 80, h: 24, d: settingsDaemon(t), set: set, keys: next(secs), settle: "max_concurrent", wait: "Helium"},
+		{name: "browsers_40x12_ansi", w: 40, h: 12, d: settingsDaemon(t), set: set, keys: next(secs), settle: "Download directory", wait: "Helium"},
 	} {
 		tc.profile = colorprofile.ANSI
 		t.Run(tc.name, func(t *testing.T) { runGolden(t, tc) })

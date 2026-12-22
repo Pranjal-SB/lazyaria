@@ -9,4 +9,5 @@ const (
 	btnRefresh      = "Refresh"
 	fmtRefreshed    = "Refreshed #%d %s"
 	textNoNewLink   = "Paste the new link first"
+	textRefreshOnly = "Only failed downloads can take a new link"
 )

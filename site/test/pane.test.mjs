@@ -61,7 +61,7 @@ test('the real interface follows the scroll: refresh mid-beat shows the expired 
     await jumpTo(page, 'refresh.html', 0.45);
     await settle(page, 'refresh.html');
     await until(page, /refresh\.html[\s\S]*expired|expired[\s\S]*refresh\.html/i);
-    assert.ok(await page.locator('#paneTerm.live').count());
+    await page.locator('#paneTerm.live').waitFor(); // shown once the program has finished drawing the section
     // text from the current simulator, so a stale wasm fails here
     await until(page, /\/home\/you\/Downloads|lazyaria\.psb/);
     await page.waitForTimeout(400);

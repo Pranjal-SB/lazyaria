@@ -39,16 +39,27 @@ func TestConfigSetInvalid(t *testing.T) {
 	}
 }
 
-// Settings nothing reads yet are marked in the list, and setting one warns
-// but still saves it, so a config written for a later version keeps working.
+// Settings nothing reads yet are left out of the list unless --all asks,
+// and setting one warns but still saves it, so a config written for a later
+// version keeps working.
 func TestConfigNotUsedYet(t *testing.T) {
 	startFake(t)
-	_, out, _ := run(t, Config, "", "list")
-	want := map[string]bool{"ui.sort": true, "ui.units": false, "remove.confirm": true, "downloads.dir": false, "remove.undo_seconds": false}
-	for _, line := range strings.Split(out, "\n") {
-		k, _, _ := strings.Cut(line, " ")
-		if w, ok := want[k]; ok && strings.HasSuffix(line, "(not used yet)") != w {
-			t.Errorf("line %q: want marked %v", line, w)
+	listed := func(args ...string) map[string]string {
+		_, out, _ := run(t, Config, "", append([]string{"list"}, args...)...)
+		m := map[string]string{}
+		for _, line := range strings.Split(out, "\n") {
+			k, _, _ := strings.Cut(line, " ")
+			m[k] = line
+		}
+		return m
+	}
+	def, all := listed(), listed("--all")
+	for k, unused := range map[string]bool{"ui.sort": true, "ui.units": false, "remove.confirm": true, "downloads.dir": false, "remove.undo_seconds": false} {
+		if _, ok := def[k]; ok == unused {
+			t.Errorf("config list shows %s = %v, want %v", k, ok, !unused)
+		}
+		if line, ok := all[k]; !ok || strings.Contains(line, "not used yet") != unused {
+			t.Errorf("config list --all line for %s = %q", k, line)
 		}
 	}
 	code, _, errOut := run(t, Config, "", "set", "ui.sort", "name")
@@ -231,11 +242,12 @@ func TestConfigSetSaysWhenItApplies(t *testing.T) {
 		args []string
 		want string
 	}{
-		{[]string{"set", "downloads.dir", dir}, "downloads.dir saved; it takes effect after the daemon restarts\n"},
-		{[]string{"reset", "downloads.dir"}, "downloads.dir reset; it takes effect after the daemon restarts\n"},
-		{[]string{"set", "ui.glyphs", "ascii"}, ""},
-		{[]string{"set", "downloads.max_concurrent", "2"}, ""},
+		{[]string{"set", "downloads.dir", dir}, "downloads.dir = DIR; takes effect after the daemon restarts\n"},
+		{[]string{"reset", "downloads.dir"}, "downloads.dir reset to its default; takes effect after the daemon restarts\n"},
+		{[]string{"set", "ui.glyphs", "ascii"}, "ui.glyphs = ascii; applied now\n"},
+		{[]string{"set", "downloads.max_concurrent", "2"}, "downloads.max_concurrent = 2; applied now\n"},
 	} {
+		tc.want = strings.ReplaceAll(tc.want, "DIR", dir)
 		if code, out, errOut := run(t, Config, "", tc.args...); code != 0 || out != tc.want {
 			t.Errorf("config %v: exit %d, out %q (stderr %q), want %q", tc.args, code, out, errOut, tc.want)
 		}

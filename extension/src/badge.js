@@ -3,8 +3,8 @@ export const MISSES = new Set(["post", "error", "refused", "unseen", "no-access"
 
 export function badgeLook(state) {
   const { caught = 0, missed = false } = state || {};
-  if (missed) return { text: "!", color: "#d97706" };
-  return { text: caught > 0 ? String(Math.min(caught, 99)) : "", color: "#16a34a" };
+  if (missed) return { text: "!", color: "#d97706", title: "lazyaria: a download stayed in the browser. Click to see why." };
+  return { text: caught > 0 ? String(Math.min(caught, 99)) : "", color: "#16a34a", title: "lazyaria" };
 }
 
 export function nextState(state, event) {
@@ -18,4 +18,5 @@ export function nextState(state, event) {
 export async function applyBadge(action, look) {
   await action.setBadgeBackgroundColor({ color: look.color });
   await action.setBadgeText({ text: look.text });
+  await action.setTitle({ title: look.title });
 }

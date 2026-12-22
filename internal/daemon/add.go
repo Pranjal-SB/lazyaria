@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"net/url"
 	"os"
@@ -150,7 +151,11 @@ func (m *Manager) add(ctx context.Context, p AddParams, x addExtra) (*store.Job,
 	}
 	// Before the row: a crash in between leaves an orphan folder Reconcile clears.
 	if err := os.MkdirAll(stagingDir(j), 0o755); err != nil {
-		return nil, fmt.Errorf("create the staging folder: %w; nothing was added. Check that %s is writable", err, dir)
+		reason := err
+		if pe, ok := errors.AsType[*fs.PathError](err); ok {
+			reason = pe.Err
+		}
+		return nil, &BadRequestError{fmt.Errorf("cannot create %s (%v); nothing was added. Choose another folder with --dir", dir, reason)}
 	}
 	if err := m.st.InsertJob(ctx, j, keys...); err != nil {
 		os.Remove(stagingDir(j))

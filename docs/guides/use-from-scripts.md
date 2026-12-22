@@ -1,7 +1,5 @@
 ---
 title: Use lazyaria from scripts
-parent: Guides
-nav_order: 3
 ---
 
 # Use lazyaria from scripts
@@ -12,16 +10,11 @@ matter for scripts.
 
 ## Exit codes
 
-| Code | Meaning |
-|---|---|
-| 0 | It worked. |
-| 1 | Something failed, for example a download under `--wait`. |
-| 2 | The command line was wrong. Nothing was done. |
-| 3 | lazyaria could not reach or start its daemon. |
-| 4 | lazyaria refused: a duplicate, a file that exists, or not enough disk space. |
-
-When `add` gets several links and more than one thing goes wrong, it exits
-with the highest code. The full list is in [Exit codes](../reference/exit-codes.md).
+Scripts can rely on five exit codes: 0 worked, 1 failed (for example a
+download under `--wait`), 2 wrong command line, 3 daemon unreachable and
+4 refused (a duplicate, an existing file or no space). When `add` gets
+several links and more than one thing goes wrong, it exits with the
+highest code. The full list is in [Exit codes](../reference/exit-codes.md).
 
 ## Wait until downloads finish
 
@@ -81,15 +74,17 @@ yt-dlp:
 lazyaria add --video https://example.com/watch/123
 ```
 
-Without `--video`, a plain link is never sent to yt-dlp, unless the page
-is HTML and yt-dlp is installed. See
-[Capture downloads from your browser](browser-capture.md#video-pages) for
-what yt-dlp needs.
+Without `--video`, lazyaria sends a link to yt-dlp only when the link has
+no file extension, the server answers with an HTML page and yt-dlp is
+installed. If yt-dlp has no extractor for the page, the link is added as
+it is. See [Download videos](videos.md) for what yt-dlp needs.
 
 ## Read the state as JSON
 
-`list`, `status`, `doctor` and `config list` take `--json`. The output is
-one JSON document:
+`list`, `status`, `doctor`, `config list` and `config get` take `--json`, and so do
+`add`, `remove` and `version`. The output is
+one JSON document. `add --json` prints the jobs it added in the same shape as
+`list --json`:
 
 ```sh
 lazyaria list --all --json | jq -r '.jobs[] | select(.state == "error") | "#\(.num) \(.name)"'
@@ -108,7 +103,9 @@ is still uploading), `done` or `error`. `list` without `--all` leaves out
 `done` jobs. Removed jobs are not listed.
 
 `doctor --json` prints one object per check, with `check`, `ok`,
-`detail` and `fix`, and exits with 1 when a check failed:
+`state` (`ok`, `info` for something not set up, `warn` for a passing check
+with a hint, or `fail`), `detail`, `fix` (only on a failing check) and
+`hint`. It exits with 1 when a check failed:
 
 ```sh
 lazyaria doctor --json | jq -r '.[] | select(.ok | not) | .check + ": " + .fix'

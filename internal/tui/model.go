@@ -68,6 +68,7 @@ type Model struct {
 	addSeq      int       // numbers add batches, so a stale one is known
 	selMoved    time.Time // when the daemon last moved the selection to another job
 	help        bool      // the key help is open
+	helpTop     int       // the first help line shown when it scrolls
 	detTop      int       // the first details line shown
 	detView     int       // the torrent view the pane shows: detInfo, detPeers or detTrackers
 	dumb        bool      // TERM=dumb: ASCII glyphs, no links

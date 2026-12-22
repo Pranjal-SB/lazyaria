@@ -89,6 +89,9 @@ export function initPane(reduced: boolean, heroProgress: () => number) {
   addEventListener('scroll', run, { passive: true });
   addEventListener('resize', () => { scale(); run(); });
   new ResizeObserver(scale).observe(view);
+  // Arriving mid-page: start on the section under the reading line, not the hero.
+  for (const it of items) { const r = it.el.getBoundingClientRect(); if (r.top <= innerHeight * 0.7 && r.bottom > innerHeight * 0.7) cur = it; }
+  document.body.classList.toggle('in-hero', cur === items[0] && scrollY < innerHeight * 0.65);
   update();
   return { refresh: run, beatOf: () => ({ file: cur.file, beat: cur.beat, hero: cur.file === 'hero.webp' }) };
 }

@@ -1,18 +1,18 @@
 /* Homepage. Tokens come from tokens.css; the terminal frames from frames.css. */
 *{box-sizing:border-box}
-html{scroll-padding-top:64px;--head:44px}
+html{scroll-padding-top:64px;scroll-padding-bottom:56px;--head:45px}
 body{margin:0;background:var(--bg);color:var(--fg);font:400 17px/1.6 var(--font-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit}
 code,kbd{font-family:var(--font-mono)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:3px}
 ::selection{background:var(--accent);color:#fff}
-.lab{font:500 11px/1.4 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.lab{font:500 12px/1.4 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 
 /* header, reads like the TUI header */
 .top{position:fixed;top:0;left:0;right:0;z-index:50;height:var(--head);padding-left:var(--gutter-l);padding-right:var(--gutter-r);
   background:linear-gradient(var(--bg),color-mix(in srgb,var(--bg) 82%,transparent));backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .top-in{max-width:1320px;margin:0 auto;height:100%;display:flex;align-items:center;gap:18px;font:400 12.5px/1 var(--font-mono);color:var(--fg-2);white-space:nowrap}
-.brand{display:inline-flex;align-items:center;font-weight:700;color:var(--fg);text-decoration:none}
+.brand{display:inline-flex;align-items:center;height:100%;font-weight:700;color:var(--fg);text-decoration:none}
 .brand.drawn .brand-txt{display:none}
 .brand canvas{display:block}
 .brand canvas[hidden]{display:none}
@@ -20,15 +20,15 @@ code,kbd{font-family:var(--font-mono)}
 .spd b{font-weight:400;color:var(--fg);display:inline-block;min-width:9.5ch}
 .hbar{width:84px;height:12px;background:var(--ghost);position:relative}
 .hbar i{position:absolute;inset:0 auto 0 0;width:0;background:var(--accent);transition:width .25s linear}
-.up{color:var(--faint)}
+.up{color:var(--dim)}
 .eta{flex:1;text-align:right;color:var(--dim);overflow:hidden;text-overflow:ellipsis}
 .eng{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .eng i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--done);margin-right:7px;vertical-align:1px}
 .eng.bad,.eng.warn{color:var(--warn)} .eng.bad i,.eng.warn i{background:var(--warn)}
 .eng.off{color:var(--dim)} .eng.off i{background:transparent;box-shadow:inset 0 0 0 1px var(--dim)}
 .eta.warn{color:var(--warn)}
-.top nav{display:flex;gap:16px;padding-left:16px;border-left:1px solid var(--line)}
-.top nav a{text-decoration:none} .top nav a:hover{color:var(--fg)}
+.top nav{display:flex;gap:8px;padding-left:8px;border-left:1px solid var(--line);align-self:stretch}
+.top nav a{display:flex;align-items:center;padding:0 8px;text-decoration:none} .top nav a:hover{color:var(--fg)}
 
 /* hero */
 .hero{position:relative;min-height:100vh;min-height:100svh;padding:calc(var(--head) + 40px) var(--gutter-r) 84px var(--gutter-l);
@@ -76,10 +76,12 @@ h1 .ln{display:block;width:max-content;white-space:nowrap}
 /* story: sections on the left, the pane on the right */
 .story{max-width:1320px;margin:0 auto;padding:0 var(--gutter-r) 0 var(--gutter-l);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(32px,5vw,80px)}
 .col{min-width:0}
-.sec{min-height:78vh;padding:12vh 0 8vh;max-width:540px}
-.sec.tall{min-height:150vh;padding-top:0}
-.sec.tall>.in{position:sticky;top:calc(var(--head) + 14vh);padding-top:2vh}
-.sec .rule{display:flex;align-items:center;gap:10px;font:400 11.5px/1 var(--font-mono);color:var(--dim);margin:0 0 26px;white-space:nowrap}
+.sec{min-height:56vh;padding:8vh 0 6vh;max-width:540px}
+.sec.tall{min-height:110vh;padding:0 0 12vh}
+/* The pinned text and the pane stick near the middle of the space under the header, so a short section
+   does not leave the lower half of the screen bare; the text block is about 18rem tall. */
+.sec.tall>.in{position:sticky;top:calc(var(--head) + (100svh - var(--head)) / 2 - 9rem);padding-top:2vh}
+.sec .rule{display:flex;align-items:center;gap:10px;font:400 12px/1 var(--font-mono);color:var(--dim);margin:0 0 26px;white-space:nowrap}
 .sec .rule .no{color:var(--accent)}
 .sec .rule .fn{color:var(--fg-2)}
 .sec .rule .ln{flex:1 1 0;width:0;min-width:24px;overflow:hidden;color:var(--line-2)}
@@ -94,8 +96,8 @@ h1 .ln{display:block;width:max-content;white-space:nowrap}
 .sec .fcmd{font:400 13px/1.5 var(--font-mono);color:var(--fg-2);margin:0 0 18px;overflow-wrap:anywhere}
 .sec .fcmd .ps{color:var(--accent)}
 .sec .fcmd code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
-.sec .more{margin:26px 0 0}
-.sec .more a{font:400 12px/1 var(--font-mono);color:var(--dim);text-decoration:none}
+.sec .more{margin:10px 0 0}
+.sec .more a{display:inline-block;padding:16px 0;font:400 12px/1 var(--font-mono);color:var(--dim);text-decoration:none}
 .sec .more a:hover{color:var(--fg)}
 .sec .more a::after{content:' →'}
 .sec.landing h2{animation:ink .7s ease-out}
@@ -113,15 +115,15 @@ h1 .ln{display:block;width:max-content;white-space:nowrap}
 .end h2{font:var(--head-w) clamp(34px,4vw,56px)/1.02 var(--font-display);letter-spacing:var(--head-track);margin:0 0 20px}
 .end p{color:var(--fg-2)}
 .end .install{margin:28px 0 22px;font-size:13px}
-@media (max-width:479px){.install,.end .install{font-size:12.5px}.install code .u{white-space:normal;overflow-wrap:anywhere}.install .ps{padding-left:12px}.install code{padding:15px 8px}.install button{width:42px}}
+@media (max-width:479px){.install,.end .install{font-size:12.5px}.install code .u{white-space:normal;overflow-wrap:anywhere}.install .ps{padding-left:12px}.install code{padding:15px 8px}.install button{width:44px}}
 .links{display:flex;gap:14px;flex-wrap:wrap;margin-top:22px}
-.links a{font:500 12px/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--fg-2);text-decoration:none;padding:12px 16px;border:1px solid var(--line-2)}
+.links a{display:inline-flex;align-items:center;min-height:44px;font:500 12px/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--fg-2);text-decoration:none;padding:0 16px;border:1px solid var(--line-2)}
 .links a:hover{color:var(--fg);border-color:var(--accent)}
 .foot{margin:0;padding:28px 0 72px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 /* the pane */
-.pane{container-type:inline-size;position:sticky;align-self:start;top:calc(var(--head) + 16px);margin-top:14vh;border:1px solid var(--line-2);background:var(--panel);box-shadow:0 30px 80px -30px rgba(0,0,0,.7);min-width:0}
-.pane-title{position:relative;display:flex;align-items:center;gap:12px;white-space:nowrap;flex-wrap:nowrap;padding:4px 14px;border-bottom:1px solid var(--line);font-size:10.5px}
+.pane{container-type:inline-size;position:sticky;align-self:start;top:calc(var(--head) + (100svh - var(--head)) / 2);margin-top:calc(14vh + 22vh);translate:0 -50%;border:1px solid var(--line-2);background:var(--panel);box-shadow:0 30px 80px -30px rgba(0,0,0,.7);min-width:0}
+.pane-title{position:relative;display:flex;align-items:center;gap:12px;white-space:nowrap;flex-wrap:nowrap;padding:4px 14px;border-bottom:1px solid var(--line);font-size:12px}
 .pane-bar{flex:1 1 auto;min-width:40px;max-width:160px;height:8px;background:var(--ghost)}
 .pane-bar i{display:block;height:100%;width:0;background:var(--accent)}
 @container (max-width:600px){.pane-x{display:none}}
@@ -132,13 +134,17 @@ h1 .ln{display:block;width:max-content;white-space:nowrap}
 .strip{display:none}
 
 /* key bar */
-.keybar{position:fixed;left:0;right:0;bottom:0;z-index:50;height:40px;padding-left:var(--gutter-l);padding-right:var(--gutter-r);background:linear-gradient(transparent,var(--bg) 40%);pointer-events:none}
+.keybar{position:fixed;left:0;right:0;bottom:0;z-index:50;height:44px;padding-left:var(--gutter-l);padding-right:var(--gutter-r);background:linear-gradient(transparent,var(--bg) 40%);pointer-events:none}
 .keybar-in{max-width:1320px;margin:0 auto;height:100%;display:flex;align-items:center;gap:6px;font:400 12.5px/1 var(--font-mono);color:var(--dim);white-space:nowrap}
 #toast{margin-right:auto;color:var(--fg);opacity:0;transition:opacity .3s;overflow:hidden;text-overflow:ellipsis}
 #toast.on{opacity:1}
 .hints{display:none}
 .js .hints{display:inline}
-.keybar button{all:unset;cursor:pointer;padding:6px 8px;border-radius:3px;pointer-events:auto}
+.skip{position:fixed;left:16px;top:8px;z-index:60;padding:12px 16px;background:var(--panel-2);border:1px solid var(--accent);color:var(--fg);font:500 12px/1 var(--font-mono);text-decoration:none;transform:translateY(-200%)}
+.skip:focus{transform:none}
+/* dead decoration without JavaScript: the readout and the art's counter have nothing to follow */
+html:not(.js) :is(.spd,.hbar,.up,.hero-stat,.caret){display:none}
+.keybar button{all:unset;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border-radius:3px;pointer-events:auto}
 .keybar button:hover{color:var(--fg-2);background:var(--panel-2)}
 .keybar button:focus-visible{outline:2px solid var(--accent)}
 .keybar b{color:var(--fg);font-weight:700;margin-right:6px}
@@ -147,8 +153,8 @@ dialog.keys::backdrop{background:color-mix(in srgb,var(--bg) 75%,transparent);ba
 .keys-in{width:min(440px,calc(100vw - 32px));border:1px solid var(--accent-2);background:var(--panel);padding:18px 20px;font:400 13px/1.9 var(--font-mono)}
 .keys-in:focus{outline:none}
 .keys-in .mt{color:var(--accent);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
-.keys-x{all:unset;cursor:pointer;color:var(--fg-2);padding:2px 8px;border:1px solid var(--line-2);border-radius:3px;font-size:12px;line-height:1.6}
-.keys-x:hover{color:var(--fg);border-color:var(--accent-2)}
+.keys-x{all:unset;cursor:pointer;box-sizing:border-box;display:inline-grid;place-items:center;min-width:44px;min-height:44px;margin:-12px -8px -12px 0;padding:0 12px;color:var(--fg-2);font-size:12px}
+.keys-x:hover{color:var(--fg)}
 .keys-x:focus-visible{outline:2px solid var(--accent)}
 .kl div{display:grid;grid-template-columns:8ch 1fr} .kl b{color:var(--fg)} .kl span{color:var(--fg-2)}
 .keys-in p{color:var(--dim);margin:10px 0 0;font-size:12px}
@@ -162,12 +168,14 @@ dialog.keys::backdrop{background:color-mix(in srgb,var(--bg) 75%,transparent);ba
   .lede{font-size:17px;width:auto}
   .story{display:block}
   .sec{min-height:auto;padding:9vh 0 3vh}
-  .sec.tall{min-height:auto;padding-top:9vh}
+  .sec.tall{min-height:auto;padding:9vh 0 3vh}
   .sec.tall>.in{position:static;padding-top:0}
+  .sec-shot{overflow:hidden;margin-top:20px;border:1px solid var(--line-2);background:var(--panel)}
+  .sec-shot .tui{width:max-content;overflow:visible;transform-origin:top left}
   .next{padding-top:0}
   .hints{display:none!important}
   .keybar{bottom:45px;height:36px;transition:bottom .35s ease}
-  .pane{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;z-index:40;border-width:1px 0 0;box-shadow:none;transition:transform .35s ease}
+  .pane{position:fixed;left:0;right:0;bottom:0;top:auto;translate:none;margin:0;z-index:40;border-width:1px 0 0;box-shadow:none;transition:transform .35s ease}
   .pane-title,.pane-view{display:none}
   .js .strip{display:flex;align-items:center;gap:12px;margin:0;height:44px;padding:0 var(--gutter-r) 0 var(--gutter-l);font:400 12.5px/1 var(--font-mono);white-space:nowrap;padding-bottom:env(safe-area-inset-bottom,0px)}
   .strip .sf{color:var(--fg);font-weight:700;overflow:hidden;text-overflow:ellipsis}
@@ -198,11 +206,11 @@ dialog.keys::backdrop{background:color-mix(in srgb,var(--bg) 75%,transparent);ba
 .ico:hover{color:var(--fg)}
 .ico[aria-pressed="true"]{color:var(--accent);background:var(--accent-deep)}
 .ico:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.chip{font:500 10.5px/1.4 var(--font-mono);border:1px solid var(--line-2);padding:2px 6px;min-width:9ch;text-align:center;text-transform:none;letter-spacing:0}
+.chip{font:500 12px/1.4 var(--font-mono);border:1px solid var(--line-2);padding:2px 6px;min-width:9ch;text-align:center;text-transform:none;letter-spacing:0}
 .tip{display:none;position:absolute;top:100%;right:8px;z-index:5;max-width:32ch;white-space:normal;padding:8px 10px;background:var(--panel-2);border:1px solid var(--line-2);color:var(--fg-2);font:400 12px/1.4 var(--font-body);letter-spacing:0;text-transform:none}
 .ico:is(:hover,:focus-visible)+.tip{display:block}
 .pane-ctl [hidden]{display:none}
-.pane-term{position:absolute;left:0;top:0;width:max-content;padding:14px 16px;box-sizing:content-box;background:var(--panel);transform-origin:top left;opacity:0;pointer-events:none;transition:opacity .3s}
+.pane-term{position:absolute;left:0;top:0;width:max-content;padding:14px 16px;box-sizing:content-box;background:var(--panel);transform-origin:top left;opacity:0;pointer-events:none}
 .pane-term.live{opacity:1}
 .pane-term.on{box-shadow:inset 0 0 0 1px var(--accent)}
 /* The program draws a cursor in its text fields; only the visitor typing sees it. */
@@ -210,4 +218,3 @@ dialog.keys::backdrop{background:color-mix(in srgb,var(--bg) 75%,transparent);ba
 #paneTerm:not(.on) .xterm-rows .xterm-cursor{background:transparent!important;color:inherit!important;outline:none!important;box-shadow:none!important}
 .pane-term .xterm-viewport{overflow:hidden!important}
 .pane-term:empty{display:none}
-@media (prefers-reduced-motion:reduce){.pane-term{transition:none}}

@@ -99,7 +99,7 @@ func TestLinksFileErrors(t *testing.T) {
 	big := writeTmp(t, "big.txt", make([]byte, linksFileMax+1))
 	none := writeTmp(t, "none.txt", []byte("no links here"))
 	for _, c := range []struct{ path, want string }{
-		{filepath.Join(dir, "missing"), "Could not read"},
+		{filepath.Join(dir, "missing"), "No such file"},
 		{dir, "Could not read"},
 		{big, "big.txt is larger than 4 MiB"},
 		{none, "No links found in none.txt"},

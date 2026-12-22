@@ -18,7 +18,7 @@ import (
 // updates it. A running daemon moves to the new binary at once, through
 // the upgrade hand-off that keeps downloads running.
 func Update(ctx context.Context, args []string, out, errOut io.Writer) int {
-	fs := newFlags("update", errOut)
+	fs := newFlags("update", out, errOut)
 	if err := parseNoArgs(fs, args); err != nil {
 		return flagExit(err)
 	}
@@ -38,7 +38,7 @@ func Update(ctx context.Context, args []string, out, errOut io.Writer) int {
 	have := buildinfo.Version
 	switch {
 	case have == "dev":
-		fmt.Fprintf(out, "The latest release is %s. This is a development build, which does not update itself.\n", latest)
+		fmt.Fprintf(out, "The latest release is %s. This is a development build, which does not update itself. Install a release with the install script from the lazyaria website.\n", latest)
 		return exitOK
 	case !ipc.Older(have, latest):
 		fmt.Fprintf(out, "lazyaria %s is the latest version.\n", have)

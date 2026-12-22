@@ -494,7 +494,7 @@ func TestDaemonStopGraceful(t *testing.T) {
 		t.Errorf("database still locked after shutdown: %v", err)
 	}
 	out, err = e.cmd("daemon", "stop").CombinedOutput()
-	if err != nil || !strings.Contains(string(out), "lazyaria is not running") {
+	if err != nil || !strings.Contains(string(out), "daemon is not running") {
 		t.Fatalf("second stop: %v, %q", err, out)
 	}
 }

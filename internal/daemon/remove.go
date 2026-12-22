@@ -21,7 +21,7 @@ import (
 var ErrUndoUnknown = errors.New("no undo with that token: check that you copied all of it; tokens also end when the daemon restarts. Add the link again with `lazyaria add`; files that were deleted are in the Trash")
 
 // ErrUndoExpired means the token's undo window has passed.
-var ErrUndoExpired = errors.New("the undo has expired")
+var ErrUndoExpired = errors.New("the undo window has passed")
 
 // undoKeep is how long an expired token is still recognised as expired
 // rather than unknown.
@@ -32,7 +32,7 @@ func undoExpired(secs int) error {
 	if secs == 1 {
 		unit = "second"
 	}
-	return fmt.Errorf("%w: undo works for %d %s after a remove (remove.undo_seconds). Add the link again with `lazyaria add`; files that were deleted are in the Trash", ErrUndoExpired, secs, unit)
+	return fmt.Errorf("%w (%d %s, remove.undo_seconds). Add the link again with `lazyaria add`; deleted files are in the Trash", ErrUndoExpired, secs, unit)
 }
 
 type undoRecord struct {

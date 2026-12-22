@@ -10,8 +10,8 @@ const (
 	fmtNewerVersion  = "lazyaria %s, newer"
 	fmtUpdateWith    = "To update: %s"
 	fmtRestartToUse  = "Installed. Quit and start %s again to use it."
-	textNoNotes      = "Nothing is written down for this version."
+	textNoNotes      = "No release notes for this build."
 	textLoadingNotes = "Loading the release notes..."
 	fmtNotesFailed   = "Could not load the release notes (%v). Read them at %s"
-	textWhatsNewKeys = "j k scroll   esc close"
+	textWhatsNewKeys = "↑ ↓ scroll   esc close"
 )

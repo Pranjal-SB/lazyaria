@@ -129,7 +129,7 @@ func TestUndoExpiredTokenSaysHowLong(t *testing.T) {
 		if !errors.Is(err, ErrUndoExpired) || errors.Is(err, ErrUndoUnknown) {
 			t.Fatalf("got %v", err)
 		}
-		for _, want := range []string{"expired", "10 seconds", "remove.undo_seconds", "lazyaria add"} {
+		for _, want := range []string{"window", "10 seconds", "remove.undo_seconds", "lazyaria add"} {
 			if !strings.Contains(err.Error(), want) {
 				t.Errorf("%q does not mention %q", err, want)
 			}

@@ -1,7 +1,5 @@
 ---
 title: Speed limits
-parent: Guides
-nav_order: 5
 ---
 
 # Speed limits

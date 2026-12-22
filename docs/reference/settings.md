@@ -1,7 +1,5 @@
 ---
 title: Settings
-parent: Reference
-nav_order: 5
 ---
 
 # Settings
@@ -31,8 +29,8 @@ In the config file, each section below is a TOML table:
 version = 1
 
 [downloads]
-max_concurrent = 3
-min_split_size = "8M"
+max_concurrent = 2
+min_split_size = "16M"
 ```
 
 Sizes are a number with an optional K, M, G or T (1K is 1024 bytes).

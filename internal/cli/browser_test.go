@@ -92,7 +92,7 @@ func TestBrowserNoneFound(t *testing.T) {
 	isolate(t)
 	t.Setenv("PATH", t.TempDir())
 	code, _, errOut := run(t, Browser, "", "status")
-	if code != exitRuntime || !strings.Contains(errOut, "no supported browser found (looked for: Chromium, Helium, Chrome, Brave, Vivaldi, Firefox, Zen)") {
+	if code != exitOK || !strings.Contains(errOut, "lazyaria browser: no supported browser found (looked for: Chromium, Helium, Chrome, Brave, Vivaldi, Firefox, Zen)") {
 		t.Fatalf("exit %d: %s", code, errOut)
 	}
 	if code, _, _ := run(t, Browser, "", "install"); code != exitRuntime {
@@ -113,7 +113,7 @@ func TestDoctorBrowserRows(t *testing.T) {
 	crxFile := browserSetup(t)
 	code, m := doctorJSON(t)
 	row := m["browser: Chromium"]
-	if !row.OK || !strings.Contains(row.Fix, "browser install") {
+	if !row.OK || !strings.Contains(row.Hint, "browser install") {
 		t.Fatalf("not connected row = %+v (exit %d)", row, code)
 	}
 	if _, out, _ := run(t, Doctor, ""); !strings.Contains(out, "○ browser: Chromium") {

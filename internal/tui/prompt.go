@@ -238,7 +238,12 @@ func (m Model) promptView(maxW int) overlay {
 			label = t.accent.Bold(true).Render(f.Label)
 		}
 		hits = append(hits, hitArea{layerModal + promptFieldID(i), 3, len(lines), in, 2})
-		add(label)
+		if i == p.focus {
+			label = t.accent.Render(t.G.sel) + " " + label
+			lines = append(lines, label)
+		} else {
+			add(label)
+		}
 		add(f.View())
 		lines = append(lines, "")
 	}

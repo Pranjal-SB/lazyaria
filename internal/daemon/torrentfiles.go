@@ -101,6 +101,9 @@ func torrentPaths(b []byte, dir string) []string {
 	return out
 }
 
+// ValidTorrent reports whether b is a .torrent file with an info dictionary.
+func ValidTorrent(b []byte) bool { return infoHash(b) != "" }
+
 // infoHash is the lower-case hex SHA-1 of a .torrent's info dictionary as
 // written (the v1 info-hash a magnet carries), or "" when it cannot be read.
 func infoHash(b []byte) string {

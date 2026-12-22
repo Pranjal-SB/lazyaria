@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/Pranjal-SB/lazyaria/internal/daemon"
@@ -37,16 +39,36 @@ func Params(link string) (daemon.AddParams, error) {
 		return File(path)
 	}
 	if strings.HasSuffix(strings.ToLower(link), ".torrent") {
-		if b, err := readTorrent(link); err == nil {
-			return daemon.AddParams{Torrent: b}, nil
-		} else if !strings.Contains(link, "://") {
-			return daemon.AddParams{}, fmt.Errorf("read %s: %w", link, err)
+		if !strings.Contains(link, "://") {
+			return File(link)
 		}
 	}
-	if !strings.Contains(link, "://") && !strings.HasPrefix(strings.ToLower(link), "magnet:") {
+	switch {
+	case strings.HasPrefix(strings.ToLower(link), "magnet:"):
+		if !hasInfoHash(link) {
+			return daemon.AddParams{}, fmt.Errorf("%q is not a magnet link (it needs xt=urn:btih:...)", link)
+		}
+	case !strings.Contains(link, "://"):
 		return daemon.AddParams{}, fmt.Errorf("%q: %w", link, ErrNotLink)
+	default:
+		if u, err := url.Parse(link); err == nil && slices.Contains([]string{"ftp", "sftp"}, strings.ToLower(u.Scheme)) && u.Host != "" && strings.Trim(u.Path, "/") == "" {
+			return daemon.AddParams{}, fmt.Errorf("%q has no file path", link)
+		}
 	}
 	return daemon.AddParams{URIs: []string{link}}, nil
+}
+
+// hasInfoHash reports whether a magnet link names a torrent by hash.
+func hasInfoHash(link string) bool {
+	_, query, _ := strings.Cut(link, "?")
+	q, err := url.ParseQuery(query)
+	if err != nil {
+		return false
+	}
+	return slices.ContainsFunc(q["xt"], func(xt string) bool {
+		h, ok := strings.CutPrefix(strings.ToLower(xt), "urn:btih:")
+		return ok && h != ""
+	})
 }
 
 // File reads a local torrent file whatever its name, with the same checks
@@ -56,6 +78,9 @@ func File(path string) (daemon.AddParams, error) {
 	if err != nil {
 		return daemon.AddParams{}, err
 	}
+	if !daemon.ValidTorrent(b) {
+		return daemon.AddParams{}, fmt.Errorf("%s is not a valid .torrent file", path)
+	}
 	return daemon.AddParams{Torrent: b}, nil
 }
 
@@ -64,22 +89,30 @@ func File(path string) (daemon.AddParams, error) {
 func readTorrent(path string) ([]byte, error) {
 	st, err := os.Stat(path) // follows links: the target must be a plain file
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", path, err)
+		return nil, readError(path, err)
 	}
 	if !st.Mode().IsRegular() {
-		return nil, fmt.Errorf("read %s: not a regular file", path)
+		return nil, fmt.Errorf("cannot read %s: not a regular file", path)
 	}
 	f, err := os.Open(path)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", path, err)
+		return nil, readError(path, err)
 	}
 	defer f.Close()
 	b, err := io.ReadAll(io.LimitReader(f, MaxTorrent+1))
 	switch {
 	case err != nil:
-		return nil, fmt.Errorf("read %s: %w", path, err)
+		return nil, readError(path, err)
 	case len(b) > MaxTorrent:
-		return nil, fmt.Errorf("read %s: larger than %d MiB, so not a .torrent file", path, MaxTorrent>>20)
+		return nil, fmt.Errorf("cannot read %s: larger than %d MiB, so not a .torrent file", path, MaxTorrent>>20)
 	}
 	return b, nil
+}
+
+// readError names the path once and gives the reason without the system call.
+func readError(path string, err error) error {
+	if pe, ok := errors.AsType[*fs.PathError](err); ok {
+		err = pe.Err
+	}
+	return fmt.Errorf("cannot read %s: %w", path, err)
 }

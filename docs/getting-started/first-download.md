@@ -1,7 +1,5 @@
 ---
 title: Your first download
-parent: Getting started
-nav_order: 2
 ---
 
 # Your first download
@@ -23,18 +21,20 @@ added #1 ubuntu.iso
 
 `add` returns at once. The download runs in the background, in the
 lazyaria daemon, so you can close the terminal. Each download in the list
-is called a job, and `#1` is its number. Other commands take the number,
-with or without the `#`. Numbers are never reused.
+has a number, `#1` here. Other commands call it a job and take that
+number, with or without the `#`. Numbers are never reused.
 
-The file goes to your download directory: `~/Downloads`, or the folder
-your desktop set as its download folder. While it downloads, it is kept in
-a hidden `.laria` folder there, and `ubuntu.iso.laria` shows that it is
-on its way; the file itself appears when it is finished. Use `--dir` to
-pick another folder, and `--out` to pick the file name:
+The file lands in your download folder: `~/Downloads`, or the folder your
+desktop sets. Use `--dir` to pick another folder and `--out` to pick the
+file name:
 
 ```sh
 lazyaria add --dir ~/isos --out ubuntu-24.04.iso https://example.com/files/ubuntu.iso
 ```
+
+While a download runs, it lives in a hidden `.laria` folder there, and
+`ubuntu.iso.laria` points at the unfinished file. The real file appears
+when the download finishes.
 
 `add` also takes several links at once, a `.torrent` file, or a magnet
 link.
@@ -50,7 +50,7 @@ lazyaria list
 #3  active  6%    190.7 MiB  big.img
 ```
 
-`list` shows the jobs that are not finished. Add `--all` to include the
+`list` shows the downloads that are not finished. Add `--all` to include the
 finished ones:
 
 ```sh
@@ -63,8 +63,11 @@ lazyaria list --all
 #1  done   100%  2.9 MiB   ubuntu.iso
 ```
 
-Each job also has a long ID, shown by `list --json`. Commands accept its
-first characters too, as long as they match only one job.
+Each download also has a long ID, shown by `list --json`. Commands accept
+its first characters too, as long as they match only one.
+
+Use `lazyaria show 3` for one download in full: its files, sources, piece
+map and history. `lazyaria list --limit 10` shows at most ten.
 
 ## Wait for a download
 
@@ -101,20 +104,20 @@ resumed #3
 ```
 
 A resumed download carries on from where it stopped, as long as the
-server supports it. Paused jobs stay paused when the daemon stops and
+server supports it. Paused downloads stay paused when the daemon stops and
 starts again.
 
 ## When a download fails
 
-A failed job shows the state `error` and the reason in brackets:
+A failed download shows the state `error` and the reason in brackets:
 
 ```text
 #   STATE   DONE  SIZE  NAME
 #4  error   -     -     later.bin  (Reached max-file-not-found count=3)
 ```
 
-`lazyaria resume` tries a failed job again, from where it stopped. If the
-link itself expired, give the job a new one with `lazyaria refresh`; see
+`lazyaria resume` tries a failed download again, from where it stopped. If
+the link itself expired, give it a new one with `lazyaria refresh`; see
 [Refresh an expired link](../guides/refresh-an-expired-link.md). Other
 errors are explained in [Troubleshooting](../reference/troubleshooting.md).
 
@@ -129,37 +132,31 @@ removed #3
 undo: lazyaria undo KJY3SB2H4I2VYVUFLL4DC3QIXK
 ```
 
-This takes the job off the list and keeps its file. A finished file stays
-where it is. An unfinished one is moved into the download folder with
-`(unfinished)` before its extension, such as `movie (unfinished).mkv`.
-aria2's `.aria2` control file for it goes to the trash, where undo finds
-it.
-
-To remove the file too, add `--delete-files`. lazyaria does not delete
-it. It moves it to the trash; an unfinished download goes there as a
-folder with the same kind of name, such as `movie (unfinished).mkv`,
-holding the file and its `.aria2` control file:
+This takes the download off the list and keeps its file. Add
+`--delete-files` to move the file to the trash as well; lazyaria never
+deletes it for good:
 
 ```sh
 lazyaria remove --delete-files 4
 ```
 
-It only takes files the job downloaded itself. See
-[Where files go](../concepts/files.md).
+Unfinished downloads are renamed `name (unfinished).ext` so nothing
+mistakes them for finished files. Details are in
+[Where files go](../concepts/files.md#removing-a-job-and-its-files).
 
 ## Undo a remove
 
 `remove` prints an undo command. Run it within 10 seconds:
 
 ```sh
-lazyaria undo VCDLIKHYM7PNFOM5FLMGY6FZ2Q
+lazyaria undo KJY3SB2H4I2VYVUFLL4DC3QIXK
 ```
 
 ```text
 undone; jobs that were running are paused, resume them with `lazyaria resume`
 ```
 
-The job comes back, and so do its files if they went to the trash. A
+The download comes back, and so do its files if they went to the trash. A
 download that was running comes back paused. The undo window is the
 `remove.undo_seconds` setting.
 

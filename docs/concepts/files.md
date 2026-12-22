@@ -1,7 +1,5 @@
 ---
 title: Where files go
-parent: Concepts
-nav_order: 3
 ---
 
 # Where files go
@@ -89,8 +87,9 @@ Torrents are downloaded into `.laria/<job id>/` too. Seeding is off by
 default (`bt.seed_minutes` is `0`), so a finished torrent is moved into
 the download folder like any other download.
 
-When seeding is on (`bt.seed_minutes` above `0`), the files appear in the download folder as soon as
-the download finishes, and aria2 goes on seeding. The files in the
+When seeding is on (`bt.seed_minutes` above `0`), the files appear in
+the download folder as soon as the download finishes, and aria2 keeps
+seeding. The files in the
 download folder and the ones aria2 seeds from in `.laria` are the same
 files on disk (hard links), so they take up space only once. This means:
 
@@ -218,7 +217,7 @@ try.
 After that, undo exits with 1:
 
 ```text
-lazyaria undo: the undo has expired: undo works for 10 seconds after a remove (remove.undo_seconds). Add the link again with `lazyaria add`; files that were deleted are in the Trash
+lazyaria undo: the undo window has passed (10 seconds, remove.undo_seconds). Add the link again with `lazyaria add`; deleted files are in the Trash
 ```
 
 A token the daemon does not know, because it was mistyped or the daemon

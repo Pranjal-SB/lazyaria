@@ -1,4 +1,4 @@
-// Key bar: a copy install, space pause the art, r replay the hero, q top, ? keys.
+// Key bar: a copy install, p pause the art, r replay the hero, q top, ? keys.
 // Ignored while anything that takes text has focus.
 export interface KeyActions { pause(): boolean; replay(): void; reduced: boolean }
 
@@ -44,7 +44,7 @@ export function initKeys(act: KeyActions): void {
   const run = (k: string) => {
     if (k === '?') show(!keys.open);
     else if (k === 'a') copyInstall();
-    else if (k === ' ') toast(act.pause() ? 'Paused. Press space to resume.' : 'Resumed');
+    else if (k === 'p') toast(act.pause() ? 'Paused. Press p to resume.' : 'Resumed');
     else if (k === 'r') { top(); act.replay(); toast('Downloading the hero again'); }
     else if (k === 'q') top();
   };
@@ -53,7 +53,6 @@ export function initKeys(act: KeyActions): void {
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || typing(document.activeElement)) return;
     if (keys.open) { if (e.key === '?') { e.preventDefault(); show(false); } return; }
-    if (e.key === ' ' && /^(BUTTON|A)$/.test(document.activeElement?.tagName ?? '')) return;
-    if (['?', 'a', ' ', 'r', 'q'].includes(e.key)) { e.preventDefault(); run(e.key); }
+    if (['?', 'a', 'p', 'r', 'q'].includes(e.key)) { e.preventDefault(); run(e.key); }
   });
 }

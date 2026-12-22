@@ -20,9 +20,9 @@ usage: install.sh [options]
   --no-aria2     never install aria2 and never ask
   --with-ytdlp   install yt-dlp (video pages) if it is missing, without asking
   --no-ytdlp     never install yt-dlp and never ask
-  --js-runtime R install the JavaScript runtime R (deno, node, quickjs) if it
-                 is missing, without asking; R = none never asks
-  --no-js-runtime  same as --js-runtime none
+  --js-runtime R    install the JavaScript runtime R (deno, node, quickjs) if
+                    it is missing, without asking; R = none never asks
+  --no-js-runtime   same as --js-runtime none
   --uninstall    remove lazyaria, laria and the install receipt
   -h, --help     show this help
 
@@ -299,10 +299,9 @@ offer_browsers() {
 		say 'Run "lazyaria browser install" to connect your browsers.'
 		return 0
 	fi
-	if [ -n "${old:-}" ]; then ask='[y/N]' dflt=n; else ask='[Y/n]' dflt=y; fi
-	printf 'Connect your browsers? %s ' "$ask" >/dev/tty
+	printf 'Connect your browsers? [y/N] ' >/dev/tty
 	read -r answer </dev/tty || answer=n
-	case ${answer:-$dflt} in [yY]*) ;; *) return 0 ;; esac
+	case $answer in [yY]*) ;; *) return 0 ;; esac
 	"$bin_dir/lazyaria" browser install || warn "browser setup did not finish; run \"lazyaria doctor\""
 }
 
@@ -336,7 +335,10 @@ uninstall() {
 	fi
 	unit=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/lazyaria.service
 	[ -f "$unit" ] && warn "a systemd user service is set up; run \"lazyaria service uninstall\" first"
-	[ -e "$bin_dir/lazyaria" ] || warn "no lazyaria in $bin_dir"
+	if [ ! -e "$bin_dir/lazyaria" ]; then
+		say "Nothing to remove: no lazyaria in $bin_dir."
+		return 0
+	fi
 	# Disconnect the browsers and the desktop first, while there is a binary to do it.
 	[ -x "$bin_dir/lazyaria" ] && "$bin_dir/lazyaria" browser uninstall >/dev/null 2>&1 || true
 	if [ -x "$bin_dir/lazyaria" ] && ! "$bin_dir/lazyaria" desktop uninstall >/dev/null 2>&1; then
@@ -427,7 +429,7 @@ main() {
 	say "Downloading $asset ${version:+(v$version) }..."
 	fetch "$url/$asset" "$tmp/$asset" || {
 		[ $? -eq 4 ] || die "could not download $url/$asset"
-		[ -z "$version" ] || die "lazyaria v$version is not published (nothing at $url/$asset). Releases: $base"
+		[ -z "$version" ] || die "lazyaria v$version is not published. Releases: $base"
 		die "no lazyaria release is published yet (nothing at $url/$asset). Releases: $base"
 	}
 	fetch "$url/checksums.txt" "$tmp/checksums.txt" || die "could not download $url/checksums.txt"

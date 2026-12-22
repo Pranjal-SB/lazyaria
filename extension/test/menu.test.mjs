@@ -37,7 +37,7 @@ test("the menu is one entry for page, link, video and audio", () => {
   const menus = fakeMenus();
   registerMenus({ contextMenus: menus }, () => {});
   assert.equal(menus.created.id, MENU_ID);
-  assert.equal(menus.created.title, "Download video with lazyaria");
+  assert.equal(menus.created.title, "Send to lazyaria (video page)");
   assert.deepEqual(menus.created.contexts, ["page", "link", "video", "audio"]);
 });
 test("a click passes the menu's url to the handler", () => {

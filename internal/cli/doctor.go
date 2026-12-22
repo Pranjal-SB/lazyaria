@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -32,9 +33,9 @@ type daemonView struct {
 // folders, the daemon, BitTorrent ports and proxy variables.
 // It exits 1 when any check fails.
 func Doctor(ctx context.Context, args []string, out, errOut io.Writer) int {
-	fs := newFlags("doctor", errOut)
+	fs := newFlags("doctor", out, errOut)
 	asJSON := fs.Bool("json", false, "print JSON")
-	restart := fs.Bool("restart-engine", false, "restart aria2 with a freshly read config first")
+	restart := fs.Bool("restart-engine", false, "restart aria2 if it has stopped, with a freshly read config")
 	if err := parseNoArgs(fs, args); err != nil {
 		return flagExit(err)
 	}
@@ -43,7 +44,7 @@ func Doctor(ctx context.Context, args []string, out, errOut io.Writer) int {
 		return fail(errOut, "doctor", err)
 	}
 	rows := []checkDoc{checkAria2(s), checkRuntimeDir(p), checkSocket(p)}
-	d, drows := checkDaemon(ctx, p, *restart)
+	d, drows := checkDaemon(ctx, s, p, *restart)
 	rows = append(rows, drows...)
 	rows = append(rows, checkDB(p))
 	dir := p.DownloadDir
@@ -61,9 +62,20 @@ func Doctor(ctx context.Context, args []string, out, errOut io.Writer) int {
 	rows = append(rows, optionalTools()...)
 
 	code := exitOK
-	for _, r := range rows {
-		if !r.OK {
-			code = exitRuntime
+	for i := range rows {
+		r := &rows[i]
+		if r.OK {
+			r.Hint, r.Fix = cmp.Or(r.Hint, r.Fix), ""
+		}
+		switch {
+		case !r.OK:
+			code, r.State = exitRuntime, "fail"
+		case r.Idle:
+			r.State = "info"
+		case r.Hint != "":
+			r.State = "warn"
+		default:
+			r.State = "ok"
 		}
 	}
 	if *asJSON {
@@ -84,6 +96,9 @@ func Doctor(ctx context.Context, args []string, out, errOut io.Writer) int {
 		if r.Fix != "" {
 			fmt.Fprintf(tw, "\tfix: %s\n", r.Fix)
 		}
+		if r.Hint != "" {
+			fmt.Fprintf(tw, "\thint: %s\n", r.Hint)
+		}
 	}
 	tw.Flush()
 	return code
@@ -91,7 +106,7 @@ func Doctor(ctx context.Context, args []string, out, errOut io.Writer) int {
 
 // checkDaemon reports whether the daemon answers and collects what the
 // later checks need from it. Only --restart-engine may start a daemon.
-func checkDaemon(ctx context.Context, p config.Paths, restart bool) (daemonView, []checkDoc) {
+func checkDaemon(ctx context.Context, s *config.Settings, p config.Paths, restart bool) (daemonView, []checkDoc) {
 	var (
 		c    *ipc.Client
 		err  error
@@ -100,6 +115,10 @@ func checkDaemon(ctx context.Context, p config.Paths, restart bool) (daemonView,
 	if restart {
 		c, err = connect(ctx) // may start the daemon, which starts aria2
 	} else if _, serr := os.Stat(p.Socket); errors.Is(serr, os.ErrNotExist) {
+		if !s.Daemon.AutoStart {
+			return daemonView{}, []checkDoc{{Check: "daemon", OK: true, Idle: true, Detail: "not running, and daemon.auto_start is off",
+				Hint: "start it with `lazyaria daemon --detach`"}}
+		}
 		return daemonView{}, []checkDoc{{Check: "daemon", OK: true, Detail: "not running; it starts when a client needs it"}}
 	} else {
 		c, err = ipc.Dial(ctx, p)
@@ -114,7 +133,9 @@ func checkDaemon(ctx context.Context, p config.Paths, restart bool) (daemonView,
 	defer c.Close()
 	if restart {
 		row := checkDoc{Check: "engine restart", OK: true, Detail: "aria2 restarted with the current config"}
-		if err := c.RestartEngine(ctx); err != nil {
+		if h, _, herr := c.Hello(ctx, false); herr == nil && h.EngineState != supervisor.PhaseFailed {
+			row.Idle, row.Detail = true, "aria2 is running; nothing to restart"
+		} else if err := c.RestartEngine(ctx); err != nil {
 			row = checkDoc{Check: "engine restart", Detail: err.Error(), Fix: "fix the cause, then run `lazyaria doctor --restart-engine` again; see `lazyaria logs`"}
 		}
 		rows = append(rows, row)
@@ -156,7 +177,7 @@ func checkBT(d daemonView) (checkDoc, bool) {
 				ports = append(ports, "UDP "+fmtValue(d.settings["bt.dht_listen_port"])+" (DHT, bt.dht_listen_port)")
 			}
 			return checkDoc{Check: "bt ports", OK: true, Detail: "torrents are listening on " + strings.Join(ports, ", "),
-				Fix: "allow these ports through your firewall for incoming peers"}, true
+				Hint: "allow these ports through your firewall for incoming peers"}, true
 		}
 	}
 	return checkDoc{}, false

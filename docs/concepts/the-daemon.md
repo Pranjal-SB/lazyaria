@@ -1,18 +1,16 @@
 ---
 title: The daemon
-parent: Concepts
-nav_order: 1
 ---
 
 # The daemon
 
-A daemon is a program that runs in the background. lazyaria has one,
-started by the same `lazyaria` binary. The commands you type are small
+The daemon is a small program that runs in the background. It is started
+by the same `lazyaria` binary. The commands you type are small
 clients: they ask the daemon to do the work and print its answer.
 
 ## What the daemon does
 
-- It keeps the list of jobs in a small database (SQLite). The database is
+- It keeps the list of downloads in a small database (SQLite). The database is
   the record of what you asked for, so nothing is lost when a process
   stops.
 - It starts aria2, the program that downloads, and tells it what to do.
@@ -81,8 +79,8 @@ keeps printing new lines.
 
 ## Settings and the daemon
 
-`lazyaria config set` saves a value and tells the daemon at once.
-Settings marked *now* in the [settings reference](../reference/settings.md)
+`lazyaria config set` saves a value and tells the daemon at once (see
+[Change settings](../guides/settings.md)). Settings marked *now* in the [settings reference](../reference/settings.md)
 take effect immediately. The others take effect the next time the daemon
 starts.
 
@@ -102,13 +100,15 @@ lazyaria daemon stop
 ```
 
 This shuts aria2 down cleanly, closes the database, waits for the daemon
-to exit, and prints `stopped`. If the daemon is not running, it says so and exits with 0.
-Under the systemd user service, use `systemctl --user stop lazyaria`
-instead: `daemon stop` refuses (exit code 4), so that systemd stays in
-charge of the daemon. An open terminal interface waits for a key instead of starting the
-daemon again.
+to exit and prints `stopped`. If no daemon is running, it says so and
+exits 0.
 
-Running downloads are not lost. The next start picks them up again.
+Running downloads are not lost; the next start picks them up. An open
+terminal interface waits for a key instead of starting the daemon again.
+
+If the daemon runs as the systemd user service, `daemon stop` refuses
+(exit code 4) so systemd stays in charge. Use
+`systemctl --user stop lazyaria`.
 
 ## Keep it running
 

@@ -32,7 +32,11 @@ func (m *Manager) each(ctx context.Context, ids []string, fn func(context.Contex
 			err = fn(ctx, j)
 		}
 		if err != nil {
-			errs = append(errs, fmt.Errorf("job %s: %w", id, err))
+			if bad, ok := errors.AsType[*BadRequestError](err); ok {
+				errs = append(errs, bad) // names the job by number already
+			} else {
+				errs = append(errs, fmt.Errorf("job %s: %w", id, err))
+			}
 			if engineDown(err) {
 				down = err
 			}

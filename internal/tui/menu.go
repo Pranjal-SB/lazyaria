@@ -55,7 +55,7 @@ func (m Model) menuItems(j *store.Job) []menuItem {
 	if allows(j, daemon.ActStopSeeding) {
 		add(actStopSeeding, menuStopSeeding)
 	}
-	if allows(j, daemon.ActRefresh) {
+	if canRefresh(j) {
 		add(actRefresh, menuRefresh)
 	}
 	if allows(j, daemon.ActOpen) && j.Path != "" {

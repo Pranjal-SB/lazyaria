@@ -17,7 +17,7 @@ func TestRunVersion(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit code = %d, want 0 (stderr: %q)", code, errb.String())
 	}
-	if got, want := out.String(), "lazyaria dev (protocol 1)\n"; got != want {
+	if got, want := out.String(), "lazyaria dev\n"; got != want {
 		t.Fatalf("stdout = %q, want %q", got, want)
 	}
 }

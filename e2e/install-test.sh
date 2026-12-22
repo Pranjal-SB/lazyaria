@@ -53,13 +53,13 @@ check() {
 
 	echo "== a pinned version"
 	sh /install.sh --version "v$version" --bin-dir /tmp/p --no-aria2 </dev/null >/dev/null || fail "pinned install"
-	/tmp/p/lazyaria version | grep -q "^lazyaria $version " || fail "pinned: wrong version"
+	/tmp/p/lazyaria version | grep -qE "^lazyaria $version( |$)" || fail "pinned: wrong version"
 
 	# Last, so the receipt points here for --uninstall.
 	echo "== install, piped into sh, no terminal"
 	out=$(cat /install.sh | sh 2>&1) || fail "install: $out"
 	echo "$out"
-	"$bin/lazyaria" version | grep -q "^lazyaria $version " || fail "wrong version"
+	"$bin/lazyaria" version | grep -qE "^lazyaria $version( |$)" || fail "wrong version"
 	[ "$(readlink "$bin/laria")" = lazyaria ] || fail "laria is not a link to lazyaria"
 	"$bin/laria" version >/dev/null || fail "laria does not run"
 	grep -q '"source": "script"' "$HOME/.local/share/lazyaria/install.json" || fail "no receipt"

@@ -163,7 +163,7 @@ func TestFirstRunDesktopFitsTightScreen(t *testing.T) {
 		firstRunListMsg{toConnect: browsersToConnect(b), desk: f.Status()})
 	m.first.err = "config refused"
 	v := ansi.Strip(m.View().Content)
-	for _, w := range []string{"[ Start ]", "config refused", "enter start   tab next", labelDeskLinks, "Connect browsers"} {
+	for _, w := range []string{"Start", "config refused", "enter start   tab next", labelDeskLinks, "Connect browsers"} {
 		if !strings.Contains(v, w) {
 			t.Fatalf("no %q:\n%s", w, v)
 		}

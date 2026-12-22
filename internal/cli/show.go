@@ -18,7 +18,7 @@ const showCells = 40
 // Show runs `lazyaria show [--json] <job>`: one job's files, sources,
 // piece map and recent history.
 func Show(ctx context.Context, args []string, out, errOut io.Writer) int {
-	fs := newFlags("show", errOut)
+	fs := newFlags("show", out, errOut)
 	asJSON := fs.Bool("json", false, "print JSON")
 	pos, err := parseArgs(fs, args)
 	if err != nil {

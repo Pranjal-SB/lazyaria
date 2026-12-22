@@ -49,7 +49,9 @@ func (m Model) mouse(msg tea.MouseMsg) (Model, tea.Cmd) {
 		case m.first.open:
 		case m.add.open && m.add.list && m.add.dup == nil:
 			m.listScroll(delta)
-		case m.remove.open() || m.help || m.add.open || m.prompt.open() || m.menu.open() || m.upd.open:
+		case m.help:
+			m.helpScroll(delta)
+		case m.remove.open() || m.add.open || m.prompt.open() || m.menu.open() || m.upd.open:
 		case kind == "pane" && id == "details":
 			m.detTop = min(max(m.detTop+delta, 0), m.detailsMaxTop())
 		case kind == "row" || kind == "pane" && id == "list":

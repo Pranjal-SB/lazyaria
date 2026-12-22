@@ -1,13 +1,11 @@
 ---
 title: How lazyaria compares
-nav_order: 6
 ---
 
 # How lazyaria compares
 
-There are several good download managers. This page says how lazyaria
-relates to the ones people ask about most, as they are at the time of
-writing, and what lazyaria does not do today.
+Several good download managers exist. Here is how lazyaria relates to the
+ones people ask about most, and what it does not do yet.
 
 ## Other tools
 
@@ -21,16 +19,18 @@ writing, and what lazyaria does not do today.
   machines without a desktop.
 - **Internet Download Manager (IDM).** A paid Windows app with its own
   engine, deep browser integration and video capture. lazyaria runs on
-  Linux, captures downloads from Chromium, Helium, Firefox and Zen, and
-  cannot download from video pages yet.
+  Linux, captures downloads from Chromium-based browsers, Firefox and
+  Zen, and downloads video pages that hold a single file (through
+  yt-dlp). Streamed and split audio and video pages are not supported yet.
 - **Surge.** A terminal download manager written in Go, with its own HTTP
   engine, a terminal interface and a browser extension. lazyaria also has
   a browser extension, and adds torrents and magnet links through aria2.
-  Its command line is meant for scripts as much as for people.
+  lazyaria's own command line is built for scripts as much as for people.
 
-## What lazyaria does not do today
+## What lazyaria does not do yet
 
-- There is no downloading from video sites yet.
+- Video pages work only when the video is one plain file. Streamed video,
+  playlists and separate audio and video streams are not supported yet.
 - There is no graphical app, and no Windows support. macOS and FreeBSD
   builds exist, but nobody tests them yet.
 - There are prebuilt binaries and an install script, but no distribution
@@ -40,6 +40,6 @@ writing, and what lazyaria does not do today.
 
 ## Speed
 
-lazyaria makes no claim about download speed. It uses aria2's transfer
-code, with the same limits, such as at most 16 connections per server.
-See [The engine](concepts/the-engine.md).
+lazyaria uses aria2's transfer code, so it is as fast as aria2 with the
+same options, including the same limit of 16 connections per server. See
+[The engine](concepts/the-engine.md).

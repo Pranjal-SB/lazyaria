@@ -38,9 +38,13 @@ func fmtValue(v any) string {
 }
 
 // printJobs writes the human job table.
-func printJobs(out io.Writer, jobs []*store.Job) {
+func printJobs(out io.Writer, jobs []*store.Job, all bool) {
 	if len(jobs) == 0 {
-		fmt.Fprintln(out, "no jobs")
+		if all {
+			fmt.Fprintln(out, "no jobs")
+		} else {
+			fmt.Fprintf(out, "no active jobs; finished ones show with `%s list --all`\n", Prog)
+		}
 		return
 	}
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
@@ -54,8 +58,8 @@ func printJobs(out io.Writer, jobs []*store.Job) {
 			}
 		}
 		name := j.Name
-		if j.State == store.Error && j.ErrorMsg != nil {
-			name += "  (" + *j.ErrorMsg + ")"
+		if j.State == store.Error && j.Label != "" {
+			name += "  (" + j.Label + ")"
 		}
 		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", numRef(j), j.State, done, size, name)
 	}

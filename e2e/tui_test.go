@@ -167,10 +167,10 @@ func TestTUIActionsSmoke(t *testing.T) {
 	waitFor(t, 10*time.Second, "the job's limit", func() bool { return e.job(id).LimitDown == 64<<10 })
 
 	d.press("P")
-	d.wait(10*time.Second, "Paused all downloads")
+	d.wait(10*time.Second, "Paused 1 download")
 	e.waitState(id, 10*time.Second, store.Paused)
 	d.press("R")
-	d.wait(10*time.Second, "Resumed all downloads")
+	d.wait(10*time.Second, "Resumed 1 download")
 	e.waitState(id, 10*time.Second, store.Active, store.Queued)
 
 	d.press("/")

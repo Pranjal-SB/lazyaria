@@ -89,7 +89,7 @@ func TestCopyLinkOSC52(t *testing.T) {
 		seen = append(seen, b...)
 		return bytes.Contains(seen, want)
 	}, teatest.WithDuration(5*time.Second))
-	u.waitFor(t, "Sent the link to the terminal's clipboard")
+	u.waitFor(t, textSentLink)
 	u.quit(t)
 }
 
@@ -105,7 +105,7 @@ func TestCopyViaWlCopy(t *testing.T) {
 	if !slices.EqualFunc(r.args, [][]string{{"wl-copy"}}, slices.Equal) || string(stdin) != "https://example.com/ubuntu.iso" {
 		t.Fatalf("ran %q with %q on stdin", r.args, stdin)
 	}
-	if m.toast.text != "Copied the link" {
+	if m.toast.text != textCopiedLink {
 		t.Fatalf("toast %+v", m.toast)
 	}
 	r.err = errors.New("exit status 1")
@@ -157,7 +157,7 @@ func TestCopyPathFinished(t *testing.T) {
 	m := copyModel(t, "xclip", nil, done)
 	m.o.Exec = run
 	m = press(t, update(m, key("3")), key("Y"))
-	if m.toast.text != "Copied the path" {
+	if m.toast.text != textCopiedPath {
 		t.Fatalf("toast %+v", m.toast)
 	}
 	m = copyModel(t, "xclip", nil, linkJob()) // unfinished: the folder

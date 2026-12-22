@@ -13,9 +13,13 @@ func checkDesktop(e browser.Env) []checkDoc {
 	}
 	var rows []checkDoc
 	for _, s := range desktop.StatusAll(e) {
-		rows = append(rows, checkDoc{Check: "desktop: " + s.Name, OK: s.State != desktop.Broken,
+		row := checkDoc{Check: "desktop: " + s.Name, OK: s.State != desktop.Broken,
 			Idle:   s.State == desktop.NotInstalled || s.State == desktop.NotDefault,
-			Detail: s.Detail, Fix: s.Fix})
+			Detail: s.Detail, Fix: s.Fix}
+		if s.State == desktop.NotInstalled {
+			row.Detail = "not set up (optional)"
+		}
+		rows = append(rows, row)
 	}
 	return rows
 }
