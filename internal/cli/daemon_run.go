@@ -70,6 +70,7 @@ func (d *daemonProc) run(ctx context.Context, ready func()) (int, error) {
 	d.hup = make(chan os.Signal, 1)
 	signal.Notify(d.hup, syscall.SIGHUP)
 	defer signal.Stop(d.hup)
+	addToolDirs()
 	d.started, d.env = time.Now(), os.Environ()
 	d.wake, d.upgradeReq, d.stopReq = make(chan struct{}, 1), make(chan struct{}, 1), make(chan struct{}, 1)
 	d.flags = map[string]string{}
